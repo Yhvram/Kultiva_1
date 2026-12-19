@@ -1,0 +1,60 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+from app.audit import record_audit
+from app.database import get_db
+from app.dependencies import require_admin
+from app.models import Farm, FarmMembership, User
+from app.schemas import FarmCreate, FarmResponse, MembershipCreate, UserCreate, UserResponse
+from app.security import hash_password
+
+router = APIRouter(prefix="/admin", tags=["administrator"])
+
+
+@router.post("/users", response_model=UserResponse, status_code=201)
+def create_farmer(payload: UserCreate, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    email = payload.email.lower()
+    if db.scalar(select(User).where(User.email == email)):
+        raise HTTPException(status_code=409, detail="An account with this email already exists")
+    user = User(email=email, full_name=payload.full_name, password_hash=hash_password(payload.password), role="farmer")
+    db.add(user)
+    db.flush()
+    record_audit(db, admin, "user.created", "user", user.id, f"Created farmer account {email}")
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+@router.post("/farms", response_model=FarmResponse, status_code=201)
+def create_farm(payload: FarmCreate, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    farm = Farm(name=payload.name, location=payload.location)
+    db.add(farm)
+    db.flush()
+    record_audit(db, admin, "farm.created", "farm", farm.id, payload.name)
+    db.commit()
+    db.refresh(farm)
+    return farm
+
+
+@router.post("/memberships", status_code=201)
+def assign_farmer(payload: MembershipCreate, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    user = db.get(User, payload.user_id)
+    farm = db.get(Farm, payload.farm_id)
+    if user is None or user.role != "farmer" or farm is None:
+        raise HTTPException(status_code=404, detail="Farmer or farm not found")
+    existing = db.scalar(select(FarmMembership).where(
+        FarmMembership.user_id == payload.user_id,
+        FarmMembership.farm_id == payload.farm_id,
+    ))
+    if existing:
+        raise HTTPException(status_code=409, detail="Farmer is already assigned to this farm")
+    membership = FarmMembership(user_id=user.id, farm_id=farm.id)
+    db.add(membership)
+    record_audit(db, admin, "farm.membership.created", "farm_membership", f"{user.id}:{farm.id}")
+    db.commit()
+    return {"message": "Farmer assigned to farm"}
+
+
+@router.get("/farms", response_model=list[FarmResponse])
+def list_all_farms(db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    return list(db.scalars(select(Farm).order_by(Farm.id)).all())
