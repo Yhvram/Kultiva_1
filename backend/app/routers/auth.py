@@ -195,17 +195,23 @@ def read_me(user: User = Depends(get_current_user)):
 def mfa_setup(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if user.role != "admin":
         raise HTTPException(status_code=403, detail="MFA enrollment is reserved for administrators")
+    db.refresh(user, with_for_update=True)
+    if user.mfa_enabled:
+        raise HTTPException(status_code=409, detail="MFA is already enabled")
     secret = pyotp.random_base32()
     user.mfa_secret_encrypted = encrypt_mfa_secret(secret)
     user.mfa_enabled = False
     user.mfa_recovery_codes = None
     db.commit()
-    uri = pyotp.TOTP(secret).provisioning_uri(name=user.email, issuer_name="TerraTwin")
+    uri = pyotp.TOTP(secret).provisioning_uri(name=user.email, issuer_name="Kultiva")
     return {"secret": secret, "otpauth_uri": uri, "message": "Add this account to an authenticator app, then verify a code to enable MFA."}
 
 
 @router.post("/mfa/enable")
-def mfa_enable(payload: MfaCodeRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def mfa_enable(payload: MfaCodeRequest, response: Response, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    db.refresh(user, with_for_update=True)
+    if user.mfa_enabled:
+        raise HTTPException(status_code=409, detail="MFA is already enabled")
     if user.role != "admin" or not user.mfa_secret_encrypted:
         raise HTTPException(status_code=400, detail="Start administrator MFA enrollment first")
     if not verify_totp(user.mfa_secret_encrypted, payload.code):
@@ -213,8 +219,13 @@ def mfa_enable(payload: MfaCodeRequest, user: User = Depends(get_current_user), 
     codes, stored = new_recovery_codes()
     user.mfa_enabled = True
     user.mfa_recovery_codes = stored
+    # Password-only sessions must never inherit administrator privileges.
+    db.query(AuthSession).filter(AuthSession.user_id == user.id, AuthSession.revoked_at.is_(None)).update(
+        {"revoked_at": datetime.now(timezone.utc)}
+    )
     record_audit(db, user, "auth.mfa.enabled", "user", user.id)
     db.commit()
+    _clear_auth_cookies(response)
     return {"message": "Administrator MFA enabled", "recovery_codes": codes, "warning": "Store these recovery codes securely. They are shown only once."}
 
 

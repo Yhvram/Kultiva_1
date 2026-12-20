@@ -16,7 +16,11 @@ def create_farmer(payload: UserCreate, db: Session = Depends(get_db), admin: Use
     email = payload.email.lower()
     if db.scalar(select(User).where(User.email == email)):
         raise HTTPException(status_code=409, detail="An account with this email already exists")
-    user = User(email=email, full_name=payload.full_name, password_hash=hash_password(payload.password), role="farmer")
+    try:
+        password_hash = hash_password(payload.password)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    user = User(email=email, full_name=payload.full_name, password_hash=password_hash, role="farmer")
     db.add(user)
     db.flush()
     record_audit(db, admin, "user.created", "user", user.id, f"Created farmer account {email}")

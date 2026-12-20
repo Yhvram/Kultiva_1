@@ -7,7 +7,7 @@ from app.security import hash_password, create_access_token
 def seed_user(email, role, full_name):
     db = SessionLocal()
     try:
-        user = User(email=email, full_name=full_name, password_hash=hash_password("StrongPassword123!"), role=role)
+        user = User(email=email, full_name=full_name, password_hash=hash_password("StrongPassword123!"), role=role, mfa_enabled=(role == "admin"))
         db.add(user)
         db.commit()
         db.refresh(user)

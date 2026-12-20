@@ -2,18 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <script src="static/js/local-preview.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="TerraTwin — intelligent agriculture through connected farms, digital insights and robotics.">
-  <title>TerraTwin | Smarter agriculture, connected</title>
+  <meta name="description" content="Kultiva — intelligent agriculture through connected farms, digital insights and robotics.">
+  <title>Kultiva | Smarter agriculture, connected</title>
   <link rel="stylesheet" href="static/css/styles.css">
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="index.html"><span class="brand-mark">T</span><span>TerraTwin</span></a>
+    <a class="brand" href="index.html"><span class="brand-mark">K</span><span>Kultiva</span></a>
     <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
     <nav class="main-nav" aria-label="Main navigation">
-      <a href="#platform">Platform</a><a href="#capabilities">Capabilities</a><a href="#roadmap">Roadmap</a>
-      <a class="nav-login" href="app/farmer.html">Application preview</a>
+      <a href="#platform">Platform</a><a href="#capabilities">Capabilities</a><a href="#pricing">Pricing</a><a href="app/signup.html">Sign up</a>
+      <a class="nav-login" href="app/workspace.html">Sign in</a>
     </nav>
   </header>
 
@@ -22,12 +23,12 @@
       <div class="hero-copy">
         <p class="eyebrow">CONNECTED AGRICULTURE</p>
         <h1>Bring your farm operations into <span>one clear view.</span></h1>
-        <p class="hero-lead">TerraTwin is being developed to connect farm data, irrigation intelligence and field robotics through a unified platform.</p>
+        <p class="hero-lead">See your assigned farms, review irrigation estimates when available and plan your farm budget with Kultiva.</p>
         <div class="hero-actions">
-          <a class="button button-primary" href="#platform">Explore the platform</a>
-          <a class="button button-quiet" href="app/farmer.html">View application preview ↗</a>
+          <a class="button button-primary" href="app/signup.html">Create an account</a>
+          <a class="button button-quiet" href="#pricing">Estimate pricing ↓</a>
         </div>
-        <p class="micro-note">Product preview · Integration capabilities are under development</p>
+        <p class="micro-note"><a href="app/farmer.html">Explore the simulated farm preview ↗</a></p>
       </div>
       <div class="hero-visual" aria-label="Illustration of connected agricultural fields">
         <div class="visual-top"><span>FIELD OVERVIEW</span><span class="status-dot">DEMO</span></div>
@@ -47,12 +48,57 @@
       </div>
     </section>
 
-    <section class="split-section" id="roadmap">
-      <div><p class="eyebrow">BUILT IN STAGES</p><h2>Reliable foundations before advanced automation.</h2><p>TerraTwin is being developed in stages: interface foundation, secure backend, verified intelligence integration, robotics monitoring and controlled deployment.</p></div>
-      <div class="roadmap-list"><div><b>01</b><span><strong>Experience foundation</strong><small>Public site and role-specific application previews</small></span><em>Current phase</em></div><div><b>02</b><span><strong>Secure platform backend</strong><small>Identity, farm access and data services</small></span></div><div><b>03</b><span><strong>Verified integrations</strong><small>Brain services and UGV-first robotics monitoring</small></span></div></div>
+    <section class="split-section" id="pricing">
+      <div>
+        <p class="eyebrow">FARM PRICING</p>
+        <h2>Plan around your acreage.</h2>
+        <p id="explain">Compare monthly subscriptions for your farm. Rates are temporary examples in Indian rupees. Hardware, installation and taxes are excluded.</p>
+        <div class="plans">
+          <label><input form="quote" type="radio" name="plan" value="digital_twin" checked>
+            <span><strong>Digital Twin</strong><small>Review irrigation recommendations and water your fields yourself.</small><b id="digital_twin">Loading estimate…</b></span>
+          </label>
+          <label><input form="quote" type="radio" name="plan" value="automation">
+            <span><strong>Automation · Planned</strong><small>Digital Twin insights plus automated irrigation tasks with compatible equipment. Register interest for future availability.</small><b id="automation">Loading estimate…</b></span>
+          </label>
+        </div>
+
+        <div class="totals">
+          <span>Estimated monthly subscription</span><output id="monthly" aria-live="polite">—</output>
+          <span id="annual">Enter your details to calculate</span>
+        </div>
+      </div>
+      <form id="quote" method="post" class="panel">
+        <label>Area in acres<input name="area" type="number" min="0.01" max="1000000" step="0.01" required value="10"></label>
+        <strong id="selected"></strong>
+        <fieldset class="crops">
+          <legend>What do you grow?</legend>
+          <small>Select all that apply. Pricing uses your total acreage.</small>
+          <div>
+            <label><input type="checkbox" name="crop" value="Rice">Rice</label>
+            <label><input type="checkbox" name="crop" value="Wheat">Wheat</label>
+            <label><input type="checkbox" name="crop" value="Maize">Maize</label>
+            <label><input type="checkbox" name="crop" value="Cotton">Cotton</label>
+            <label><input type="checkbox" name="crop" value="Sugarcane">Sugarcane</label>
+            <label><input type="checkbox" name="crop" value="Millets">Millets</label>
+            <label><input type="checkbox" name="crop" value="Pulses">Pulses</label>
+            <label><input type="checkbox" name="crop" value="Groundnut">Groundnut</label>
+            <label><input type="checkbox" name="crop" value="Vegetables">Vegetables</label>
+            <label><input type="checkbox" name="crop" value="Fruits">Fruits</label>
+          </div>
+          <label>Other crop (optional)<input id="other-crop" maxlength="60" placeholder="e.g. Turmeric"></label>
+        </fieldset>
+        <h3>Request a quote</h3>
+        <label>Full name<input name="full_name" required minlength="2" maxlength="160" autocomplete="name"></label>
+        <label>Email<input name="email" required type="email" maxlength="255" autocomplete="email"></label>
+        <label>Farm needs (optional)<textarea name="message" maxlength="1500" rows="3" placeholder="Location or questions"></textarea></label>
+        <small>Kultiva saves your contact and farm details so our team can respond to your request.</small>
+        <button disabled class="button button-primary">Send inquiry →</button>
+        <div id="feedback" role="status"></div>
+      </form>
     </section>
   </main>
-  <footer class="site-footer"><a class="brand" href="#"><span class="brand-mark">T</span><span>TerraTwin</span></a><span>Building a more connected view of agriculture.</span><span>© <span id="year"></span> TerraTwin</span></footer>
+  <footer class="site-footer"><a class="brand" href="#"><span class="brand-mark">K</span><span>Kultiva</span></a><span>Building a more connected view of agriculture.</span><span>© <span id="year"></span> Kultiva</span></footer>
   <script src="static/js/main.js"></script>
+  <script type="module" src="static/js/public.js"></script>
 </body>
 </html>

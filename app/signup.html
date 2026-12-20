@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <script src="../static/js/local-preview.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create a farmer account | Kultiva</title>
+  <link rel="stylesheet" href="../static/css/styles.css">
+  <link rel="stylesheet" href="../static/css/workspace.css">
+  <script type="module" src="../static/js/public.js"></script>
+</head>
+<body class="app-body">
+  <header class="app-topbar">
+    <a class="brand" href="../index.html"><span class="brand-mark">K</span>Kultiva</a>
+    <a class="nav-login" href="workspace.html">Sign in</a>
+  </header>
+  <main>
+    <section class="panel compact">
+      <p class="eyebrow">FARMER WORKSPACE</p>
+      <h1>Create your account</h1>
+      <form id="signup" method="post">
+        <label>Full name<input required name="full_name" autocomplete="name" minlength="2" maxlength="160"></label>
+        <label>Email<input required type="email" name="email" autocomplete="email" maxlength="255"></label>
+        <label>Password<input required type="password" name="password" autocomplete="new-password" minlength="12" maxlength="128" aria-describedby="rule"></label>
+        <small id="rule">Use at least 12 characters including letters and numbers.</small>
+        <label>Confirm password<input required type="password" name="confirm" autocomplete="new-password" maxlength="128"></label>
+        <p>Kultiva saves your name and email for account access. An administrator assigns your farms separately.</p>
+        <button class="button button-primary">Create account</button>
+      </form>
+      <p role="status" id="feedback"></p>
+      <a id="continue" class="button button-primary" href="workspace.html" hidden>Sign in to Kultiva →</a>
+    </section>
+  </main>
+</body>
+</html>

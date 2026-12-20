@@ -1,0 +1,71 @@
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.dependencies import require_admin
+from app.models import PricingInquiry, User
+from app.security import hash_password
+
+router = APIRouter(tags=["Registration and pricing"])
+
+
+class Contact(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    full_name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=160, pattern=r"^[^\x00]+$")]
+    email: EmailStr = Field(max_length=255)
+
+
+class Signup(Contact):
+    password: str = Field(min_length=12, max_length=128)
+
+
+class Inquiry(Contact):
+    acres_hundredths: int = Field(strict=True, gt=0, le=100_000_000)
+    plan: Literal["digital_twin", "automation"]
+    message: str = Field(default="", max_length=1500, pattern=r"^[^\x00]*$")
+
+
+@router.post("/auth/signup", status_code=201)
+def signup(payload: Signup, db: Session = Depends(get_db)):
+    try:
+        hashed = hash_password(payload.password)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    db.add(User(full_name=payload.full_name, email=payload.email.lower(),
+                password_hash=hashed, role="farmer"))
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(409, "Unable to register this email. Try signing in.") from exc
+    return {"message": "Account created. Sign in to continue."}
+
+
+# Illustrative monthly INR rates per acre, expressed in paise.
+RATES = {"digital_twin": 10000, "automation": 25000}
+
+
+@router.get("/pricing")
+def pricing():
+    return {"rates": RATES, "currency": "INR", "period": "month", "provisional": True}
+
+
+@router.post("/inquiries", status_code=201)
+def inquire(payload: Inquiry, db: Session = Depends(get_db)):
+    inquiry = PricingInquiry(**payload.model_dump(), rate_paise=RATES[payload.plan])
+    db.add(inquiry)
+    db.commit()
+    return {"id": inquiry.id}
+
+
+@router.get("/admin/inquiries", dependencies=[Depends(require_admin)])
+def inquiries(before: int | None = Query(None, gt=0), db: Session = Depends(get_db)):
+    query = select(PricingInquiry).order_by(PricingInquiry.id.desc()).limit(25)
+    if before:
+        query = query.where(PricingInquiry.id < before)
+    return list(db.scalars(query))

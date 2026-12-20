@@ -80,3 +80,16 @@ class AuditLog(Base):
     target_id: Mapped[str] = mapped_column(String(80), nullable=False)
     details: Mapped[str] = mapped_column(Text, nullable=False, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class PricingInquiry(Base):
+    __tablename__ = "pricing_inquiries"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    full_name: Mapped[str] = mapped_column(String(160))
+    email: Mapped[str] = mapped_column(String(255))
+    acres_hundredths: Mapped[int] = mapped_column(Integer)
+    plan: Mapped[str] = mapped_column(String(24))
+    rate_paise: Mapped[int] = mapped_column(Integer)
+    message: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

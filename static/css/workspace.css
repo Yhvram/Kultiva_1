@@ -1,0 +1,20 @@
+[hidden]{display:none!important}
+main{width:min(1080px,92%);margin:4vh auto}
+.compact{max-width:440px;margin:6vh auto;padding:clamp(20px,4vw,38px)}
+h1{font-size:clamp(26px,4vw,38px);margin:12px 0 24px;overflow-wrap:anywhere}
+h2{font-size:18px;margin:0}
+form,label{display:grid;gap:8px;min-width:0}
+form{gap:18px;align-content:start}
+label{font-size:14px;font-weight:600}
+input,select,code,pre{padding:12px;border:1px solid #abbcb2;border-radius:7px;font-size:16px;background:#fff;color:var(--ink);width:100%;min-width:0}
+code,pre{display:block;background:var(--cream);margin:20px 0;overflow-wrap:anywhere}
+button{border:0;background:white;cursor:pointer;justify-content:center}
+button:disabled{opacity:.55;cursor:wait}
+button:hover{box-shadow:0 0 0 2px var(--green)}
+#manage{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:16px}
+#status{text-align:center;color:var(--green);font-weight:600}
+#status.error{color:#952f21}
+#farms article{padding:16px 0;margin:0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#farms button{display:block;margin-top:12px}
+.estimate:not(:empty){display:grid;gap:9px;margin-top:12px;padding:16px;border-radius:8px;background:var(--cream);font-size:14px}
+.estimate small{color:var(--muted)}

@@ -67,3 +67,28 @@ def test_password_change_revokes_sessions(client):
     assert response.status_code == 200
     me = client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
     assert me.status_code == 401
+
+
+def test_browser_enrollment_and_recovery(client):
+    import pyotp
+
+    email = "enroll@example.com"
+    create_user(email, "admin")
+    login = {"email": email, "password": "SecurePassword123"}
+    auth = "/api/v1/auth/"
+    old = client.post(auth + "login", json=login).json()["access_token"]
+    assert client.get("/api/v1/farms").status_code == 403
+    assert client.post(auth + "mfa/setup").status_code == 403
+    headers = {"X-CSRF-Token": client.cookies["tt_csrf"]}
+    secret = client.post(auth + "mfa/setup", headers=headers).json()["secret"]
+    otp = pyotp.TOTP(secret).now()
+    enabled = client.post(auth + "mfa/enable", headers=headers, json={"code": otp})
+    recovery = enabled.json()["recovery_codes"][0]
+    assert client.get("/api/v1/admin/farms", headers={"Authorization": f"Bearer {old}"}).status_code == 401
+    assert client.post(auth + "login", json=login).status_code == 401
+    assert client.post(auth + "login", json={**login, "otp": recovery}).status_code == 200
+    headers = {"X-CSRF-Token": client.cookies["tt_csrf"]}
+    assert client.post(auth + "mfa/setup", headers=headers).status_code == 409
+    assert client.get("/api/v1/admin/farms").status_code == 200
+    assert client.post(auth + "logout", headers=headers).status_code == 200
+    assert client.post(auth + "login", json={**login, "otp": recovery}).status_code == 401

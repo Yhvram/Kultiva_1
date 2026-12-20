@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <script src="../static/js/local-preview.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Workspace | Kultiva</title>
+  <link rel="stylesheet" href="../static/css/styles.css">
+  <link rel="stylesheet" href="../static/css/workspace.css">
+  <script type="module" src="../static/js/workspace.js"></script>
+</head>
+<body class="app-body">
+  <header class="app-topbar">
+    <a class="brand" href="../index.html"><span class="brand-mark">K</span>Kultiva</a>
+    <button id="logout" class="nav-login" hidden>Sign out</button>
+  </header>
+  <main>
+    <p id="status" role="status">Checking your session…</p>
+    <noscript>Enable JavaScript to sign in.</noscript>
+    <section id="signin" class="panel compact" hidden>
+      <p class="eyebrow">KULTIVA WORKSPACE</p>
+      <h1>Sign in</h1>
+      <form id="login" method="post">
+        <label>Email<input name="email" type="email" autocomplete="username" required></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+        <label>Administrator code (if enrolled)<input name="otp" autocomplete="one-time-code" minlength="6" maxlength="16" placeholder="Authenticator or recovery code"></label>
+        <button class="button button-primary">Sign in</button>
+      </form>
+      <p>New to Kultiva? <a class="button button-quiet" href="signup.html">Sign up →</a></p>
+    </section>
+    <section id="enroll" class="panel compact" hidden>
+      <p class="eyebrow">ADMINISTRATOR SECURITY</p>
+      <h1>Set up two-step sign-in</h1>
+      <p>Add a time-based account to your authenticator app using this private key.</p>
+      <button id="setup" class="button button-primary">Generate setup key</button><code id="secret" hidden></code>
+      <form id="verify" hidden method="post">
+        <label>Six-digit code<input name="code" inputmode="numeric" autocomplete="one-time-code" required pattern="[0-9]{6}"></label>
+        <button class="button button-primary">Verify and enable</button>
+      </form>
+    </section>
+    <section id="backup" class="panel compact" hidden>
+      <h1>Save your recovery codes</h1>
+      <p>Store these somewhere private. Each code works once and this list appears only now.</p>
+      <pre id="codes"></pre>
+      <button id="saved" class="button button-primary">I saved them. Sign in again</button>
+    </section>
+    <section id="dashboard" hidden>
+      <p class="eyebrow" id="role"></p>
+      <h1 id="person"></h1>
+      <div class="panel">
+        <div class="panel-heading"><h2 id="heading"></h2><button id="reload" class="nav-login">Refresh</button></div>
+        <div id="farms"></div>
+      </div>
+      <section id="inbox" class="panel" hidden>
+        <div class="panel-heading"><h2>Pricing inquiries</h2><button id="latest" class="nav-login">View latest</button></div>
+        <div id="leads"></div>
+        <button id="older" hidden class="nav-login">Older inquiries</button>
+      </section>
+      <div id="manage" hidden>
+        <form class="panel" method="post" data-route="farms">
+          <h2>Add farm</h2>
+          <label>Farm name<input required name="name" minlength="2" maxlength="160"></label>
+          <label>Location<input name="location" maxlength="255"></label>
+          <button class="button button-primary">Create farm</button>
+        </form>
+        <form class="panel" method="post" data-route="users">
+          <h2>Add farmer</h2>
+          <label>Full name<input required name="full_name" minlength="2" maxlength="160"></label>
+          <label>Email<input required type="email" name="email"></label>
+          <label>Initial password (include letters and digits)<input required type="password" name="password" autocomplete="new-password" minlength="12" maxlength="128"></label>
+          <button class="button button-primary">Create account</button>
+        </form>
+        <form class="panel" method="post" data-route="memberships">
+          <h2>Assign farmer</h2>
+          <label>Farmer ID<input required name="user_id" type="number" min="1"></label>
+          <label>Farm<select required name="farm_id" id="choices"></select></label>
+          <button class="button button-primary">Assign farm</button>
+        </form>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,8 +1,11 @@
+from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    app_name: str = "TerraTwin API"
+    app_name: str = "Kultiva API"
+    brain_evaluation_file: Path | None = None
+    brain_plan_dir: Path | None = None
     environment: str = "development"
     database_url: str = "sqlite:///./terratwin_dev.db"
     jwt_secret_key: str = "development-only-change-this-secret"

@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
-from app.routers import admin, auth, farms
+from app.routers import admin, auth, brain, farms, public
 
 app = FastAPI(title=settings.app_name, version="0.3.0")
 app.add_middleware(
@@ -21,11 +21,15 @@ async def security_headers(request, call_next):
     response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
     if settings.environment.lower() == "production":
         response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
     return response
 
 app.include_router(auth.router, prefix="/api/v1")
 app.include_router(admin.router, prefix="/api/v1")
 app.include_router(farms.router, prefix="/api/v1")
+app.include_router(public.router, prefix="/api/v1")
+app.include_router(brain.router, prefix="/api/v1")
 
 @app.get("/health", tags=["health"])
 def health():
