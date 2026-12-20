@@ -9,3 +9,5 @@ email-validator==2.2.0
 alembic==1.14.1
 pytest==8.3.4
 httpx==0.28.1
+pyotp==2.9.0
+cryptography>=44.0.0
