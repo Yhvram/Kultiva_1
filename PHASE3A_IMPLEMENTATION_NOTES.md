@@ -60,7 +60,7 @@ await fetch(`${API_BASE}/api/v1/auth/logout`, {
 });
 ```
 
-Do not store access or refresh tokens in localStorage. The existing frontend has not been automatically rewritten here because its current login form and API wiring need to be reviewed separately.
+Do not store access or refresh tokens in localStorage. The signed-in workspace uses cookie authentication with CSRF headers. See [Phase 3B](docs/PHASE3B.md).
 
 ## Verification
 Run:

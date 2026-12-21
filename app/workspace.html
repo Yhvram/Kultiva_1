@@ -8,6 +8,10 @@
   <link rel="stylesheet" href="../static/css/styles.css">
   <link rel="stylesheet" href="../static/css/workspace.css">
   <script type="module" src="../static/js/workspace.js"></script>
+  <link rel="stylesheet" href="../static/css/design.css">
+  <script src="../static/js/settings.js"></script>
+  <script defer src="../static/js/passwords.js"></script>
+  <script type="module" src="../static/js/providers.js"></script>
 </head>
 <body class="app-body">
   <header class="app-topbar">
@@ -20,12 +24,39 @@
     <section id="signin" class="panel compact" hidden>
       <p class="eyebrow">KULTIVA WORKSPACE</p>
       <h1>Sign in</h1>
+      <div id="providers">
+        <button type="button" class="method" id="google" disabled>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="#4285F4" d="M22.6 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.94a5.08 5.08 0 0 1-2.2 3.34v2.77h3.56c2.09-1.92 3.3-4.75 3.3-8.12Z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.3-2.63l-3.56-2.77c-.99.66-2.25 1.05-3.74 1.05-2.86 0-5.29-1.93-6.16-4.53H2.16v2.84A11 11 0 0 0 12 23Z"/><path fill="#FBBC05" d="M5.84 14.12a6.64 6.64 0 0 1 0-4.24V7.04H2.16a11 11 0 0 0 0 9.92Z"/><path fill="#EA4335" d="M12 5.35c1.62 0 3.06.56 4.2 1.64l3.14-3.14A10.5 10.5 0 0 0 12 1a11 11 0 0 0-9.84 6.04l3.68 2.84C6.71 7.28 9.14 5.35 12 5.35Z"/></svg>
+          Continue with Google
+        </button>
+        <div class="divider">or</div>
+        <div class="methods">
+          <button type="button" id="by-email" aria-pressed="true">Email</button>
+          <button type="button" id="by-phone" aria-pressed="false" disabled>Phone number</button>
+        </div>
+        <small id="availability" role="status"></small>
+        <form id="sms" method="post" hidden>
+
+          <label>Phone number<input type="tel" id="mobile" autocomplete="tel" placeholder="+91 98765 43210" maxlength="24" required></label>
+          <small>Include your country code. Google processes your number for verification and spam prevention. SMS charges may apply.</small>
+          <div id="captcha"></div>
+          <button class="button button-primary" id="send-code">Send code</button>
+        </form>
+        <form id="confirm-code" method="post" hidden>
+          <small id="destination"></small>
+          <label>SMS code<input id="digits" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>
+          <button class="button button-primary">Verify and continue</button>
+          <button type="button" class="nav-login" id="restart">Change number or resend</button>
+        </form>
+        <p id="provider-error" role="alert"></p>
+      </div>
       <form id="login" method="post">
         <label>Email<input name="email" type="email" autocomplete="username" required></label>
         <label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
-        <label>Administrator code (if enrolled)<input name="otp" autocomplete="one-time-code" minlength="6" maxlength="16" placeholder="Authenticator or recovery code"></label>
+        <details id="mfa"><summary>Administrator sign-in</summary><label>Administrator code (if enrolled)<input name="otp" autocomplete="one-time-code" minlength="6" maxlength="16" placeholder="Authenticator or recovery code"></label></details>
         <button class="button button-primary">Sign in</button>
       </form>
+      <details id="help"><summary>Forgot your password?</summary><p>Contact your farm administrator for help accessing your account. Never share your password or verification codes.</p></details>
       <p>New to Kultiva? <a class="button button-quiet" href="signup.html">Sign up →</a></p>
     </section>
     <section id="enroll" class="panel compact" hidden>
@@ -47,13 +78,39 @@
     <section id="dashboard" hidden>
       <p class="eyebrow" id="role"></p>
       <h1 id="person"></h1>
-      <div class="panel">
+      <nav class="dock" id="sections">
+        <a href="#dashboard">Overview</a><a href="#directory">My farms</a>
+        <a href="#manage" hidden>Manage</a><a href="#inbox" hidden>Inquiries</a>
+        <a href="farmer.html">View demo</a>
+      </nav>
+      <div class="stats">
+        <div><small>Farms</small><strong id="count">—</strong></div>
+        <div><small>Locations</small><strong id="places">—</strong></div>
+        <div><small>Last updated</small><strong id="updated">—</strong></div>
+      </div>
+      <div class="panel" id="directory">
+        <div id="welcome" hidden>
+          <h2>Connect your first farm</h2>
+          <p>Give your administrator the email or phone number you used to sign up. Once they assign your farm, select Refresh below.</p>
+          <a class="button button-primary" href="farmer.html">Explore demo farm</a>
+        </div>
         <div class="panel-heading"><h2 id="heading"></h2><button id="reload" class="nav-login">Refresh</button></div>
+        <div class="filters" id="filters" hidden>
+          <label>Search farms<input type="search" id="query" placeholder="Name or location"></label>
+          <label>Select a farm<select id="picker"></select></label>
+          <label>Sort<select id="sort"><option value="name">Farm name</option><option value="location">Location</option></select></label>
+        </div>
+        <p id="matches" role="status"></p>
         <div id="farms"></div>
+        <div id="pages" hidden>
+          <button class="nav-login" id="previous">Previous</button>
+          <span id="page"></span>
+          <button class="nav-login" id="following">Next</button>
+        </div>
       </div>
       <section id="inbox" class="panel" hidden>
         <div class="panel-heading"><h2>Pricing inquiries</h2><button id="latest" class="nav-login">View latest</button></div>
-        <div id="leads"></div>
+        <p id="hint">Select View latest to load inquiries.</p><div id="leads"></div>
         <button id="older" hidden class="nav-login">Older inquiries</button>
       </section>
       <div id="manage" hidden>
@@ -72,11 +129,20 @@
         </form>
         <form class="panel" method="post" data-route="memberships">
           <h2>Assign farmer</h2>
-          <label>Farmer ID<input required name="user_id" type="number" min="1"></label>
+          <label>Farmer<select required name="user_id" id="growers"></select></label>
           <label>Farm<select required name="farm_id" id="choices"></select></label>
           <button class="button button-primary">Assign farm</button>
         </form>
       </div>
+      <details class="panel" id="account">
+        <summary>Change password</summary>
+        <form id="change" method="post">
+          <label>Current password<input type="password" name="current_password" required autocomplete="current-password"></label>
+          <label>New password<input type="password" name="new_password" required minlength="12" maxlength="128" autocomplete="new-password"></label>
+          <small>Use at least 12 characters including letters and numbers.</small>
+          <button class="button button-primary">Save and sign out everywhere</button>
+        </form>
+      </details>
     </section>
   </main>
 </body>

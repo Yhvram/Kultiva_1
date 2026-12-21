@@ -8,10 +8,10 @@
 - [x] Keep robot controls out of the prototype
 - [x] Avoid unverified integration claims and pricing
 - [ ] Review branding, copy and imagery with the team
-- [ ] Test in current Chrome, Firefox and mobile viewport
+- [x] Chrome 159 and Firefox 162 smoke tests on all five pages at 1366 px and 390 px, 21 December 2026
 - [ ] Confirm content and role terminology
-- [ ] Commit the architecture and Phase 1 foundation to the website repository
+- [x] Commit the architecture and Phase 1 foundation to the website repository
 
 ## Important implementation boundary
 
-These pages are static UI previews. They do not implement authentication, authorization, backend tenant isolation, persistent data, live telemetry or control functions. Those belong to later phases and must not be represented as working until implemented and tested.
+The farmer and administrator preview pages use simulated data. The signed-in workspace uses FastAPI and database-backed access control. Pricing is provisional. See the [Phase 2 checklist](../PHASE2_CHECKLIST.md) for verification.

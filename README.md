@@ -1,32 +1,41 @@
-# TerraTwin Website
+# Kultiva · TerraTwin
 
-Phase 1 frontend foundation for the TerraTwin public website and authenticated application shells.
+Use the bundled FastAPI application to serve the website and API together. This checkout includes registration, pricing inquiries, administrator MFA, farm assignments and read-only irrigation estimates.
 
-## Current scope
+## Local development
 
-- Public landing page.
-- Separate farmer and platform-administrator dashboard previews.
-- Responsive HTML/CSS/JavaScript.
-- Sample data is explicitly marked as simulated.
-- No backend, live Brain integration, live Robotics integration or robot-control capability is included.
+Follow the [backend setup](backend/README.md) for Python, database and environment settings. For a new development database, run the migrations before starting the server. From the website directory on macOS or Linux, with the virtual environment installed:
 
-## Run locally
+```sh
+cd backend
+source .venv/bin/activate
+python -m alembic upgrade head
+python -m uvicorn app.web:app --host 127.0.0.1 --port 8010 --reload
+```
 
-No build tools or package installation are required.
+Open [Kultiva](http://127.0.0.1:8010/) directly. The VS Code Live Server shortcut on port 5500 redirects to this server when available. Otherwise it shows a static preview. Account and API features require FastAPI. To use another local port, open that server directly or set the Live Server origin's localStorage key `kultiva.previewPort` to that port.
 
-1. Open this folder in VS Code.
-2. Open `index.html` in a browser, or use the VS Code Live Server extension.
-3. Use the navigation to view the public page, farmer preview and administrator preview.
+- `app/workspace.html` provides authenticated access. Administrators enroll in MFA, then select a registered farmer and a farm under Manage.
+- `app/farmer.html` and `app/admin.html` show simulated data. Weather, soil moisture and the illustrated plots are examples.
+- Current estimates require valid per-farm JSON in the configured `BRAIN_PLAN_DIR`. Missing or expired estimates are unavailable. No equipment is controlled.
+- Prices are examples in INR. Area is submitted in hundredths of an acre.
 
-## Important
+See [architecture](docs/ARCHITECTURE.md) and [authentication notes](PHASE3A_IMPLEMENTATION_NOTES.md) for background.
 
-The dashboard previews are frontend prototypes only. They do not provide authentication, authorization or tenant isolation. Those must be implemented and tested in the backend before real users or data are connected.
+## Google and phone sign-in
 
-See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the proposed architecture and six-phase roadmap.
+Run the migrations above on existing databases too. The email and password flow works without Firebase. To enable the other methods, register a Firebase web app, enable Google and Phone under Authentication, authorize the website domain, and configure SMS regions and billing. Use HTTPS and Firebase test numbers for development.
 
+Copy the web app values into the bundled backend's local `.env` file and restart FastAPI. Each method can be enabled independently.
 
-## Phase 2 backend
+```dotenv
+FIREBASE_PROJECT_ID=your-project-id
+FIREBASE_API_KEY=your-web-api-key
+FIREBASE_APP_ID=your-web-app-id
+FIREBASE_GOOGLE_ENABLED=true
+FIREBASE_PHONE_ENABLED=true
+```
 
-The FastAPI backend is in [`backend/`](backend/README.md). The Phase 1 stylesheet remains at
-`static/css/styles.css`; the public and dashboard HTML pages reference this shared stylesheet.
-See [`PHASE2_CHECKLIST.md`](PHASE2_CHECKLIST.md) for the setup and validation sequence.
+Only public web app settings belong here. Never paste a service account key into these fields. Firebase handles Google and SMS verification. Kultiva checks the ID token and creates its own session. Choose Sign up on first use. Matching email addresses do not link existing accounts. Administrator accounts continue to use email and MFA.
+
+See [Google sign-in](https://firebase.google.com/docs/auth/web/google-signin), [phone authentication](https://firebase.google.com/docs/auth/web/phone-auth) and [ID token validation](https://firebase.google.com/docs/auth/admin/verify-id-tokens).

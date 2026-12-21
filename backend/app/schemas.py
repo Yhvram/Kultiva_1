@@ -20,7 +20,8 @@ class UserCreate(BaseModel):
 
 class UserResponse(BaseModel):
     id: int
-    email: EmailStr
+    email: EmailStr | None
+    phone: str | None = None
     full_name: str
     role: str
     is_active: bool

@@ -1,0 +1,337 @@
+// Translate only fixed interface copy. Keep form values and farm data intact.
+(() => {
+  const root = document.documentElement;
+  const storageKey = "kultiva.preferences";
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch {}
+  const prefs = {
+    language: ["hi", "te"].includes(saved?.language) ? saved.language : "en",
+    theme: ["light", "dark"].includes(saved?.theme) ? saved.theme : "system",
+    layout: saved?.layout === "desktop" ? "desktop" : "auto"
+  };
+  const system = matchMedia("(prefers-color-scheme: dark)");
+  function appearance() {
+    root.lang = prefs.language;
+    root.dataset.mode = prefs.theme === "system" ? (system.matches ? "dark" : "light") : prefs.theme;
+    root.dataset.layout = prefs.layout;
+    document.querySelector('meta[name="viewport"]').content = prefs.layout === "desktop"
+      ? "width=1200" : "width=device-width, initial-scale=1";
+  }
+  appearance();
+  system.addEventListener("change", appearance);
+
+  const copy = `Continue with Google|Google से जारी रखें|Google తో కొనసాగండి
+or|या|లేదా
+Phone number|फ़ोन नंबर|ఫోన్ నంబర్
+Send code|कोड भेजें|కోడ్ పంపండి
+SMS code|SMS कोड|SMS కోడ్
+Verify and continue|सत्यापित करें और आगे बढ़ें|ధృవీకరించి కొనసాగండి
+Change number or resend|नंबर बदलें या फिर से भेजें|నంబర్ మార్చండి లేదా మళ్లీ పంపండి
+Include your country code. Google processes your number for verification and spam prevention. SMS charges may apply.|देश कोड जोड़ें। Google सत्यापन और स्पैम रोकने के लिए नंबर का उपयोग करता है। SMS शुल्क लग सकता है।|దేశ కోడ్ చేర్చండి. ధృవీకరణ, స్పామ్ నివారణ కోసం Google మీ నంబర్‌ను ఉపయోగిస్తుంది. SMS ఛార్జీలు వర్తించవచ్చు.
+Google and phone are unavailable. Please use email.|Google और फ़ोन उपलब्ध नहीं हैं। ईमेल का उपयोग करें।|Google మరియు ఫోన్ అందుబాటులో లేవు. ఈమెయిల్ వాడండి.
+Previous|पिछला|మునుపటి
+Next|अगला|తదుపరి
+Change password|पासवर्ड बदलें|పాస్‌వర్డ్ మార్చండి
+Current password|वर्तमान पासवर्ड|ప్రస్తుత పాస్‌వర్డ్
+New password|नया पासवर्ड|కొత్త పాస్‌వర్డ్
+Save and sign out everywhere|सहेजें और सभी जगह से साइन आउट करें|భద్రపరిచి అన్ని చోట్ల సైన్ అవుట్ చేయండి
+Password changed. Sign in again.|पासवर्ड बदल गया। फिर से साइन इन करें।|పాస్‌వర్డ్ మారింది. మళ్లీ సైన్ ఇన్ చేయండి.
+View demo →|डेमो देखें →|డెమో చూడండి →
+View demo|डेमो देखें|డెమో చూడండి
+Show|दिखाएँ|చూపించు
+Hide|छिपाएँ|దాచు
+12+ characters|12 या अधिक अक्षर|కనీసం 12 అక్షరాలు
+One letter|एक अक्षर|ఒక అక్షరం
+One number|एक अंक|ఒక అంకె
+Good afternoon|नमस्कार|శుభ మధ్యాహ్నం
+Good evening|शुभ संध्या|శుభ సాయంత్రం
+Field overview|खेत का विवरण|పొలం వివరాలు
+28 °C · 34% soil moisture|28 °C · मिट्टी में 34% नमी|28 °C · నేలలో 34% తేమ
+Area unit|क्षेत्रफल की इकाई|విస్తీర్ణం ప్రమాణం
+Acres|एकड़|ఎకరాలు
+Hectares|हेक्टेयर|హెక్టార్లు
+Farm area|खेत का क्षेत्रफल|పొలం విస్తీర్ణం
+Retry pricing|कीमत फिर देखें|ధర మళ్లీ చూడండి
+Rates unavailable|दरें उपलब्ध नहीं हैं|ధరలు అందుబాటులో లేవు
+How Kultiva works|Kultiva कैसे काम करता है|Kultiva ఎలా పనిచేస్తుంది
+Connect your farm|अपना खेत जोड़ें|మీ పొలాన్ని జోడించండి
+Create an account. Your administrator assigns your farms.|खाता बनाएँ। प्रशासक आपके खेत जोड़ेंगे।|ఖాతా తెరవండి. నిర్వాహకులు మీ పొలాలను జోడిస్తారు.
+Plan your day|दिन की योजना बनाएँ|రోజు ప్రణాళిక
+Use the estimates to plan your work. You control irrigation.|अनुमान से काम की योजना बनाएँ। सिंचाई आपके नियंत्रण में है।|అంచనాలతో పని ప్లాన్ చేయండి. నీటిపారుదల మీ నియంత్రణలో ఉంటుంది.
+Common questions|आम सवाल|సాధారణ ప్రశ్నలు
+How do I connect a farm?|खेत कैसे जोड़ें?|పొలాన్ని ఎలా జోడించాలి?
+Does Kultiva control irrigation?|क्या Kultiva सिंचाई नियंत्रित करता है?|Kultiva నీటిపారుదలను నియంత్రిస్తుందా?
+How are my details used?|मेरी जानकारी का उपयोग कैसे होता है?|నా వివరాలను ఎలా ఉపయోగిస్తారు?
+Contact|संपर्क|సంప్రదించండి
+Farms|खेत|పొలాలు
+Locations|स्थान|ప్రాంతాలు
+Last updated|अंतिम अपडेट|చివరి మార్పు
+Manage|प्रबंधन|నిర్వహణ
+Inquiries|पूछताछ|విచారణలు
+Search farms|खेत खोजें|పొలాలు వెతకండి
+Name or location|नाम या स्थान|పేరు లేదా ప్రాంతం
+Sort|क्रम|క్రమం
+Farmer|किसान|రైతు
+Select a farmer|किसान चुनें|రైతును ఎంచుకోండి
+No matching farms|कोई खेत नहीं मिला|పొలాలు కనబడలేదు
+Connect your first farm|अपना पहला खेत जोड़ें|మీ మొదటి పొలాన్ని జోడించండి
+Explore demo farm|डेमो खेत देखें|నమూనా పొలం చూడండి
+Give your administrator the email or phone number you used to sign up. Once they assign your farm, select Refresh below.|प्रशासक को अपना पंजीकृत ईमेल या फ़ोन नंबर दें। खेत जुड़ने पर रीफ़्रेश करें।|మీ ఈమెయిల్ లేదా ఫోన్ నంబర్ నిర్వాహకులకు ఇవ్వండి. పొలం జోడించిన తర్వాత రిఫ్రెష్ చేయండి.
+Administrator sign-in|प्रशासक साइन इन|నిర్వాహకుల సైన్ ఇన్
+Forgot your password?|पासवर्ड भूल गए?|పాస్‌వర్డ్ మర్చిపోయారా?
+Contact your farm administrator for help accessing your account. Never share your password or verification codes.|अपने प्रशासक से सहायता लें। पासवर्ड या सत्यापन कोड साझा न करें।|నిర్వాహకులను సంప్రదించండి. పాస్‌వర్డ్ లేదా కోడ్‌లు పంచుకోవద్దు.
+After you sign in, your administrator can connect your farm using your email.|साइन इन के बाद प्रशासक आपके ईमेल से खेत जोड़ सकते हैं।|సైన్ ఇన్ తర్వాత మీ ఈమెయిల్‌తో నిర్వాహకులు పొలం జోడించవచ్చు.
+Select View latest to load inquiries.|पूछताछ के लिए नवीनतम देखें चुनें।|విచారణల కోసం తాజావి చూడండి ఎంచుకోండి.
+ADMINISTRATOR SECURITY|प्रशासक सुरक्षा|నిర్వాహకుల భద్రత
+Set up two-step sign-in|दो चरणों वाला साइन इन सेट करें|రెండు దశల సైన్ ఇన్ ఏర్పాటు
+Add a time-based account to your authenticator app using this private key.|इस गुप्त कुंजी से अपने ऑथेंटिकेटर ऐप में समय आधारित खाता जोड़ें।|ఈ రహస్య కీతో మీ ప్రామాణీకరణ యాప్‌లో సమయ ఆధారిత ఖాతా జోడించండి.
+Generate setup key|गुप्त कुंजी बनाएँ|రహస్య కీ సృష్టించండి
+Six-digit code|छह अंकों का कोड|ఆరు అంకెల కోడ్
+Verify and enable|पुष्टि करके चालू करें|నిర్ధారించి ప్రారంభించండి
+Save your recovery codes|रिकवरी कोड सहेजें|రికవరీ కోడ్‌లు భద్రపరచండి
+Store these somewhere private. Each code works once and this list appears only now.|इन्हें सुरक्षित जगह रखें। हर कोड एक बार काम करता है और सूची केवल अभी दिखेगी।|వీటిని సురక్షితంగా దాచండి. ప్రతి కోడ్ ఒక్కసారే పనిచేస్తుంది. జాబితా ఇప్పుడే కనిపిస్తుంది.
+I saved them. Sign in again|सहेज लिए। फिर साइन इन करें|భద్రపరిచాను. మళ్లీ సైన్ ఇన్ చేయండి
+Initial password (include letters and digits)|प्रारंभिक पासवर्ड (अक्षर और अंक)|ప్రారంభ పాస్‌వర్డ్ (అక్షరాలు, అంకెలు)
+Signed out.|साइन आउट हो गया।|సైన్ అవుట్ అయ్యారు.
+Incorrect email or password|ईमेल या पासवर्ड गलत है|ఇమెయిల్ లేదా పాస్‌వర్డ్ తప్పు
+Please sign in to continue.|जारी रखने के लिए साइन इन करें।|కొనసాగడానికి సైన్ ఇన్ చేయండి.
+A valid administrator MFA code is required|मान्य प्रशासक MFA कोड ज़रूरी है|సరైన నిర్వాహక MFA కోడ్ అవసరం
+Invalid authenticator code|प्रमाणीकरण कोड गलत है|ప్రామాణీకరణ కోడ్ తప్పు
+Unable to register this email. Try signing in.|यह ईमेल दर्ज नहीं हो सका। साइन इन करके देखें।|ఈ ఇమెయిల్ నమోదు కాలేదు. సైన్ ఇన్ ప్రయత్నించండి.
+Password must contain at least one letter and one number.|पासवर्ड में कम से कम एक अक्षर और एक अंक रखें।|పాస్‌వర్డ్‌లో కనీసం ఒక అక్షరం, ఒక అంకె ఉండాలి.
+No inquiries found.|कोई पूछताछ नहीं मिली।|విచారణలు లేవు.
+Create your first farm below.|नीचे अपना पहला खेत जोड़ें।|కింద మీ మొదటి పొలం జోడించండి.
+Farm created.|खेत जोड़ा गया।|పొలం జోడించారు.
+Farmer assigned.|किसान जोड़ा गया।|రైతును కేటాయించారు.
+Simulation only|केवल सिमुलेशन|నమూనా మాత్రమే
+Model estimate|मॉडल का अनुमान|నమూనా అంచనా
+Checking Kultiva Brain…|Kultiva Brain से जाँच जारी…|Kultiva Brain తనిఖీ జరుగుతోంది…
+Estimate expired. Check again.|अनुमान की अवधि समाप्त। फिर जाँचें।|అంచనా గడువు ముగిసింది. మళ్లీ చూడండి.
+Advisory only. No equipment commands sent.|केवल सुझाव। उपकरण को आदेश नहीं भेजे गए।|సూచన మాత్రమే. పరికరాలకు ఆదేశాలు పంపలేదు.
+SIMULATED DATA|नमूना डेटा|నమూనా సమాచారం
+PREVIEW ONLY|केवल पूर्वावलोकन|ముందస్తు వీక్షణ
+Prototype notice|प्रारूप की सूचना|నమూనా గమనిక
+FARM WORKSPACE|खेत कार्यक्षेत्र|పొలం కార్యస్థలం
+Overview|अवलोकन|అవలోకనం
+My fields|मेरे भूखंड|నా పొలాలు
+Irrigation plans|सिंचाई योजनाएँ|నీటిపారుదల ప్రణాళికలు
+My devices|मेरे उपकरण|నా పరికరాలు
+Reports|रिपोर्ट|నివేదికలు
+← Public website|← मुख्य वेबसाइट|← ప్రధాన వెబ్‌సైట్
+Good morning|सुप्रभात|శుభోదయం
+Here is an overview of your assigned farm workspace.|आपको सौंपे गए खेतों का सारांश।|మీకు కేటాయించిన పొలాల వివరాలు.
+This screen uses illustrative sample data. No real farm, sensor or device data is connected.|यह नमूना है। खेत, सेंसर या उपकरण का वास्तविक डेटा जुड़ा नहीं है।|ఇది నమూనా. పొలం, సెన్సర్ లేదా పరికరం నుంచి వాస్తవ సమాచారం లేదు.
+Assigned farms|सौंपे गए खेत|కేటాయించిన పొలాలు
+Sample account|नमूना खाता|నమూనా ఖాతా
+Fields|भूखंड|పొలాలు
+Illustrative count|नमूना संख्या|నమూనా సంఖ్య
+Sample plans|नमूना योजनाएँ|నమూనా ప్రణాళికలు
+Assigned devices|सौंपे गए उपकरण|కేటాయించిన పరికరాలు
+Simulated inventory|नमूना सूची|నమూనా జాబితా
+Only farms assigned to the signed-in farmer should appear here.|यहाँ केवल साइन इन किए किसान के खेत दिखने चाहिए।|ఇక్కడ సైన్ ఇన్ చేసిన రైతుకు కేటాయించిన పొలాలే కనిపించాలి.
+DEMO|नमूना|నమూనా
+Sample|नमूना|నమూనా
+3 fields · Sample location|3 भूखंड · नमूना स्थान|3 పొలాలు · నమూనా ప్రాంతం
+Illustrative plan status|योजना की नमूना स्थिति|నమూనా ప్రణాళిక స్థితి
+Draft|मसौदा|ముసాయిదా
+Review|समीक्षा|సమీక్ష
+Planned|प्रस्तावित|ప్రణాళికలో
+No live connection|लाइव कनेक्शन नहीं|ప్రత్యక్ష అనుసంధానం లేదు
+Simulated|नमूना|నమూనా
+Device actions are intentionally not available in this prototype.|इस प्रारूप में उपकरण नियंत्रण उपलब्ध नहीं है।|ఈ నమూనాలో పరికరాల నియంత్రణ లేదు.
+SIMULATION|सिमुलेशन|నమూనా
+Research benchmark only. No recommendation for your farm.|केवल शोध के आँकड़े। आपके खेत के लिए सुझाव नहीं।|పరిశోధన గణాంకాలు మాత్రమే. మీ పొలానికి సూచన కాదు.
+Recent reports|हाल की रिपोर्ट|ఇటీవలి నివేదికలు
+Sample report entries|नमूना रिपोर्ट|నమూనా నివేదికలు
+Weekly field summary|साप्ताहिक खेत सारांश|వారపు పొలం సారాంశం
+Irrigation overview|सिंचाई सारांश|నీటిపారుదల సారాంశం
+PLATFORM CONSOLE|प्रबंधन पटल|నిర్వహణ విభాగం
+Platform overview|प्लैटफ़ॉर्म का अवलोकन|వేదిక వివరాలు
+Farms & fields|खेत और भूखंड|పొలాలు, భూభాగాలు
+Device fleet|उपकरण समूह|పరికరాలు
+Farmer accounts|किसान खाते|రైతుల ఖాతాలు
+Alerts & audit|सूचनाएँ और समीक्षा|హెచ్చరికలు, తనిఖీ
+Illustrative platform-wide operational visibility.|प्लैटफ़ॉर्म की गतिविधियों का नमूना।|వేదిక కార్యకలాపాల నమూనా.
+All values below are simulated. Administrator visibility does not grant robot-control or farmer-plan approval permissions.|सभी आँकड़े नमूने हैं। देखने से रोबोट नियंत्रण या योजना मंज़ूरी का अधिकार नहीं मिलता।|అన్నీ నమూనా వివరాలు. వీక్షణతో రోబో నియంత్రణ లేదా ప్రణాళిక అనుమతులు రావు.
+Registered farms|पंजीकृत खेत|నమోదైన పొలాలు
+Illustrative|उदाहरण|ఉదాహరణ
+UGV devices|UGV उपकरण|UGV పరికరాలు
+Not live fleet data|उपकरणों का नमूना डेटा|నమూనా పరికరాల సమాచారం
+Open alerts|लंबित सूचनाएँ|పెండింగ్ హెచ్చరికలు
+Example alerts|नमूना सूचनाएँ|నమూనా హెచ్చరికలు
+Farm network|खेतों का नेटवर्क|పొలాల నెట్‌వర్క్
+Platform-wide sample overview|नमूना अवलोकन|నమూనా అవలోకనం
+Sample · 3 fields|नमूना · 3 भूखंड|నమూనా · 3 పొలాలు
+Sample · 5 fields|नमूना · 5 भूखंड|నమూనా · 5 పొలాలు
+Fleet status|उपकरणों की स्थिति|పరికరాల స్థితి
+Simulated inventory only|केवल नमूना सूची|నమూనా జాబితా మాత్రమే
+Unavailable|अनुपलब्ध|అందుబాటులో లేదు
+Roadmap|आगामी योजना|భవిష్యత్ ప్రణాళిక
+Example account summary|खातों का नमूना सारांश|ఖాతాల నమూనా సారాంశం
+Active sample accounts|सक्रिय नमूना खाते|క్రియాశీల నమూనా ఖాతాలు
+Pending sample invitations|लंबित नमूना निमंत्रण|పెండింగ్ నమూనా ఆహ్వానాలు
+Account management and assignments require authenticated backend permissions.|खाते और आवंटन के लिए अनुमति आवश्यक है।|ఖాతాల నిర్వహణ, కేటాయింపులకు అనుమతి అవసరం.
+Alerts & audit activity|सूचनाएँ और समीक्षा गतिविधि|హెచ్చరికలు, తనిఖీలు
+Illustrative entries|नमूना प्रविष्टियाँ|నమూనా నమోదులు
+Example: device heartbeat delayed|उदाहरण · उपकरण के संकेत में देरी|ఉదాహరణ · పరికర సంకేతం ఆలస్యం
+Example: farm assignment updated|उदाहरण · खेत का आवंटन बदला|ఉదాహరణ · పొలం కేటాయింపు మారింది
+Audit logging|ऑडिट रिकॉर्ड|తనిఖీ నమోదు
+Not implemented|लागू नहीं|అమలు కాలేదు
+Settings|सेटिंग्स|సెట్టింగ్‌లు
+Language|भाषा|భాష
+Appearance|रंग योजना|రంగుల అమరిక
+System|डिवाइस के अनुसार|పరికరం ప్రకారం
+Light|हल्का|లైట్
+Dark|गहरा|డార్క్
+Page layout|पेज का आकार|పేజీ అమరిక
+Automatic|स्क्रीन के अनुसार|స్వయంచాలకం
+Desktop|डेस्कटॉप|డెస్క్‌టాప్
+Done|हो गया|పూర్తయింది
+Platform|प्लैटफ़ॉर्म|వేదిక
+Pricing|कीमतें|ధరలు
+Sign up|खाता बनाएँ|నమోదు
+Sign in|साइन इन करें|సైన్ ఇన్
+Sign out|साइन आउट|సైన్ అవుట్
+Your farm,|आपका खेत,|మీ పొలం,
+in one clear view.|एक नज़र में।|ఒకే చూపులో.
+See your assigned farms, review irrigation estimates when available and plan your farm budget with Kultiva.|Kultiva में अपने खेत देखें, उपलब्ध सिंचाई अनुमानों की समीक्षा करें और खेती का बजट बनाएँ।|Kultivaలో మీ పొలాలను చూడండి, అందుబాటులో ఉన్న నీటిపారుదల అంచనాలను పరిశీలించి బడ్జెట్ రూపొందించండి.
+Create an account|खाता बनाएँ|ఖాతా తెరవండి
+Estimate pricing ↓|कीमत का अनुमान ↓|ధర అంచనా ↓
+Explore the simulated farm preview ↗|खेत का नमूना देखें ↗|నమూనా పొలం చూడండి ↗
+From field to decision.|खेत से फ़ैसले तक।|పొలం నుంచి నిర్ణయం వరకు.
+Farm visibility|खेतों का विवरण|పొలాల వివరాలు
+Organize farms, fields and operational information in a single workspace.|अपने खेत, भूखंड और काम का विवरण एक जगह रखें।|పొలాలు, భూభాగాలు, పనుల వివరాలు ఒకేచోట నిర్వహించండి.
+Irrigation intelligence|सिंचाई की जानकारी|నీటిపారుదల సమాచారం
+Review available estimates for each zone before you irrigate.|सिंचाई से पहले हर क्षेत्र के उपलब्ध अनुमान देखें।|నీరు పెట్టే ముందు ప్రతి ప్రాంతానికి అందుబాటులో ఉన్న అంచనాలు చూడండి.
+Field robotics|खेती में रोबोटिक्स|వ్యవసాయ రోబోటిక్స్
+Monitoring for ground vehicles and drones is planned.|वाहनों और ड्रोन की निगरानी की सुविधा प्रस्तावित है।|వాహనాలు, డ్రోన్ల పర్యవేక్షణ ప్రణాళికలో ఉంది.
+Plan around your acreage.|रकबे के अनुसार योजना चुनें।|విస్తీర్ణాన్ని బట్టి పథకం ఎంచుకోండి.
+Compare monthly subscriptions for your farm. Rates are temporary examples in Indian rupees. Hardware, installation and taxes are excluded.|मासिक योजनाओं की तुलना करें। भारतीय रुपये में दरें अस्थायी हैं। उपकरण, स्थापना और कर अलग हैं।|నెలవారీ పథకాలను పోల్చండి. రూపాయల్లో చూపిన ధరలు తాత్కాలికం. పరికరాలు, అమరిక, పన్నులు అదనం.
+Digital Twin|डिजिटल ट्विन|డిజిటల్ ట్విన్
+Review irrigation recommendations and water your fields yourself.|सिंचाई के सुझाव देखकर अपने खेत में खुद पानी दें।|సూచనలు చూసి మీరే పొలానికి నీరు పెట్టండి.
+Automation · Planned|स्वचालन · प्रस्तावित|ఆటోమేషన్ · ప్రణాళికలో
+Automation (planned)|स्वचालन (प्रस्तावित)|ఆటోమేషన్ (ప్రణాళికలో)
+Digital Twin insights plus automated irrigation tasks with compatible equipment. Register interest for future availability.|डिजिटल ट्विन के सुझाव और संगत उपकरणों से स्वचालित सिंचाई। भविष्य के लिए रुचि दर्ज करें।|డిజిటల్ ట్విన్ సూచనలతో పాటు అనుకూల పరికరాలతో స్వయంచాలక నీటిపారుదల. మీ ఆసక్తిని నమోదు చేయండి.
+Estimated monthly subscription|अनुमानित मासिक शुल्क|అంచనా నెలవారీ రుసుము
+Area in acres|क्षेत्रफल (एकड़)|విస్తీర్ణం (ఎకరాలు)
+What do you grow?|आप क्या उगाते हैं?|మీరు ఏ పంటలు పండిస్తారు?
+Select all that apply. Pricing uses your total acreage.|सभी लागू फ़सलें चुनें। कीमत कुल रकबे पर आधारित है।|అన్ని పంటలను ఎంచుకోండి. ధర మొత్తం విస్తీర్ణంపై ఆధారపడుతుంది.
+Rice|धान|వరి
+Wheat|गेहूँ|గోధుమ
+Maize|मक्का|మొక్కజొన్న
+Cotton|कपास|పత్తి
+Sugarcane|गन्ना|చెరకు
+Millets|मोटे अनाज|చిరుధాన్యాలు
+Pulses|दालें|పప్పుధాన్యాలు
+Groundnut|मूँगफली|వేరుశెనగ
+Vegetables|सब्ज़ियाँ|కూరగాయలు
+Fruits|फल|పండ్లు
+Other crop (optional)|अन्य फ़सल (वैकल्पिक)|ఇతర పంట (ఐచ్ఛికం)
+e.g. Turmeric|जैसे हल्दी|ఉదా. పసుపు
+Request a quote|कीमत पूछें|ధర వివరాలు అడగండి
+Full name|पूरा नाम|పూర్తి పేరు
+Email|ईमेल|ఇమెయిల్
+Farm needs (optional)|खेत की ज़रूरतें (वैकल्पिक)|పొలం అవసరాలు (ఐచ్ఛికం)
+Location or questions|स्थान या सवाल|ప్రాంతం లేదా ప్రశ్నలు
+Kultiva saves your contact and farm details so our team can respond to your request.|जवाब देने के लिए Kultiva आपके संपर्क और खेत का विवरण सहेजता है।|మీకు జవాబు ఇవ్వడానికి Kultiva మీ సంప్రదింపు, పొలం వివరాలను భద్రపరుస్తుంది.
+Send inquiry →|पूछताछ भेजें →|విచారణ పంపండి →
+Building a more connected view of agriculture.|खेती की जानकारी एक जगह।|వ్యవసాయ సమాచారం ఒకేచోట.
+/acre/month|/एकड़/माह|/ఎకరం/నెల
+/month|/माह|/నెల
+per year|प्रति वर्ष|సంవత్సరానికి
+Enter a valid area|सही क्षेत्रफल भरें|సరైన విస్తీర్ణం ఇవ్వండి
+FARMER WORKSPACE|किसान कार्यक्षेत्र|రైతు కార్యస్థలం
+KULTIVA WORKSPACE|Kultiva कार्यक्षेत्र|Kultiva కార్యస్థలం
+Create your account|अपना खाता बनाएँ|మీ ఖాతా తెరవండి
+Password|पासवर्ड|పాస్‌వర్డ్
+Confirm password|पासवर्ड दोहराएँ|పాస్‌వర్డ్ నిర్ధారించండి
+Use at least 12 characters including letters and numbers.|कम से कम 12 वर्ण रखें, अक्षर और अंक शामिल करें।|అక్షరాలు, అంకెలతో కనీసం 12 అక్షరాలు వాడండి.
+Kultiva saves your name and email for account access. An administrator assigns your farms separately.|Kultiva खाते के लिए आपका नाम और ईमेल सहेजता है। प्रशासक आपके खेत अलग से जोड़ता है।|ఖాతా కోసం Kultiva మీ పేరు, ఇమెయిల్ భద్రపరుస్తుంది. నిర్వాహకులు మీ పొలాలను విడిగా కేటాయిస్తారు.
+Create account|खाता बनाएँ|ఖాతా తెరవండి
+Sign in to Kultiva →|Kultiva में साइन इन करें →|Kultivaలో సైన్ ఇన్ చేయండి →
+Administrator code (if enrolled)|प्रशासक कोड (यदि पंजीकृत हैं)|నిర్వాహక కోడ్ (నమోదైతే)
+Authenticator or recovery code|प्रमाणीकरण या रिकवरी कोड|ప్రామాణీకరణ లేదా రికవరీ కోడ్
+New to Kultiva?|Kultiva पर नए हैं?|Kultivaకి కొత్తా?
+Sign up →|खाता बनाएँ →|నమోదు →
+Refresh|ताज़ा करें|తాజా సమాచారం
+My farms|मेरे खेत|నా పొలాలు
+All farms|सभी खेत|అన్ని పొలాలు
+Irrigation estimate|सिंचाई अनुमान|నీటిపారుదల అంచనా
+Irrigation estimate unavailable.|सिंचाई अनुमान उपलब्ध नहीं है।|నీటిపారుదల అంచనా అందుబాటులో లేదు.
+No farms assigned yet.|अभी कोई खेत नहीं जोड़ा गया है।|ఇంకా పొలాలు కేటాయించలేదు.
+PLATFORM ADMINISTRATOR|प्लैटफ़ॉर्म प्रशासक|వేదిక నిర్వాహకులు
+Pricing inquiries|कीमत संबंधी पूछताछ|ధర విచారణలు
+View latest|नवीनतम देखें|తాజావి చూడండి
+Older inquiries|पुरानी पूछताछ|పాత విచారణలు
+Add farm|खेत जोड़ें|పొలం జోడించండి
+Farm name|खेत का नाम|పొలం పేరు
+Location|स्थान|ప్రాంతం
+Create farm|खेत बनाएँ|పొలం నమోదు
+Add farmer|किसान जोड़ें|రైతును జోడించండి
+Assign farmer|किसान चुनें|రైతును కేటాయించండి
+Farmer ID|किसान आईडी|రైతు ఐడీ
+Farm|खेत|పొలం
+Assign farm|खेत सौंपें|పొలం కేటాయించండి
+Select a farm|खेत चुनें|పొలం ఎంచుకోండి
+Saving…|सहेजा जा रहा है…|భద్రపరుస్తున్నాం…
+Passwords do not match.|पासवर्ड मेल नहीं खाते।|పాస్‌వర్డ్‌లు సరిపోలలేదు.
+Account created. Sign in to continue.|खाता बन गया। साइन इन करें।|ఖాతా తెరిచారు. సైన్ ఇన్ చేయండి.
+Inquiry|पूछताछ|విచారణ
+saved. Thank you for contacting Kultiva.|सहेजी गई। Kultiva से संपर्क करने के लिए धन्यवाद।|భద్రపరిచాం. Kultivaని సంప్రదించినందుకు ధన్యవాదాలు.`;
+  const messages = new Map(copy.split("\n").map(row => {
+    const [en, hi, te] = row.split("|");
+    return [en, {en, hi, te}];
+  }));
+  window.translate = key => messages.get(key)?.[prefs.language] ?? key;
+
+  document.addEventListener("DOMContentLoaded", () => {
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "preferences";
+    trigger.setAttribute("aria-haspopup", "dialog");
+    trigger.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.6" fill="none"><path d="M2 7h5m6 0h9M2 17h10m6 0h4"/><circle cx="10" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg><span>Settings</span>';
+    document.querySelector("header").append(trigger);
+    const dialog = document.createElement("dialog");
+    dialog.setAttribute("aria-labelledby", "settings-heading");
+    dialog.innerHTML = `
+      <h2 id="settings-heading">Settings</h2>
+      <label>Language<select name="language">
+        <option value="en">English</option><option value="hi">हिन्दी</option><option value="te">తెలుగు</option>
+      </select></label>
+      <label>Appearance<select name="theme">
+        <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
+      </select></label>
+      <label>Page layout<select name="layout">
+        <option value="auto">Automatic</option><option value="desktop">Desktop</option>
+      </select></label>
+      <button class="button button-primary">Done</button>`;
+    document.body.append(dialog);
+    trigger.onclick = () => dialog.showModal();
+    dialog.querySelector("button").onclick = () => dialog.close();
+    const nodes = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (node.parentElement.closest("#person,#farms,#codes,#secret,#leads,#choices")) continue;
+      const key = node.data.trim();
+      if (messages.has(key)) nodes.push([node, key, node.data]);
+    }
+    const placeholders = Array.from(document.querySelectorAll("[placeholder]"), el => [el, el.placeholder]);
+    function update() {
+      appearance();
+      trigger.setAttribute("aria-label", translate("Settings"));
+      for (const [node, key, original] of nodes) node.data = original.replace(key, translate(key));
+      for (const [el, key] of placeholders) el.placeholder = translate(key);
+      window.dispatchEvent(new Event("kultiva-settings"));
+    }
+    for (const select of dialog.querySelectorAll("select")) {
+      select.value = prefs[select.name];
+      select.onchange = () => {
+        prefs[select.name] = select.value;
+        try { localStorage.setItem(storageKey, JSON.stringify(prefs)); } catch {}
+        update();
+      };
+    }
+    update();
+  });
+})();

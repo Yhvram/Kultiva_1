@@ -11,3 +11,8 @@ if (menuButton && nav) {
 
 const year = document.querySelector("#year");
 if (year) year.textContent = new Date().getFullYear();
+
+nav?.addEventListener("click", () => {
+  nav.classList.remove("nav-open");
+  menuButton.setAttribute("aria-expanded", "false");
+});

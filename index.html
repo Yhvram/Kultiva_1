@@ -7,13 +7,15 @@
   <meta name="description" content="Kultiva — intelligent agriculture through connected farms, digital insights and robotics.">
   <title>Kultiva | Smarter agriculture, connected</title>
   <link rel="stylesheet" href="static/css/styles.css">
+  <link rel="stylesheet" href="static/css/design.css">
+  <script src="static/js/settings.js"></script>
 </head>
 <body>
   <header class="site-header">
     <a class="brand" href="index.html"><span class="brand-mark">K</span><span>Kultiva</span></a>
     <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
     <nav class="main-nav" aria-label="Main navigation">
-      <a href="#platform">Platform</a><a href="#capabilities">Capabilities</a><a href="#pricing">Pricing</a><a href="app/signup.html">Sign up</a>
+      <a href="#platform">Platform</a><a href="#pricing">Pricing</a><a href="app/signup.html">Sign up</a>
       <a class="nav-login" href="app/workspace.html">Sign in</a>
     </nav>
   </header>
@@ -21,36 +23,31 @@
   <main>
     <section class="hero">
       <div class="hero-copy">
-        <p class="eyebrow">CONNECTED AGRICULTURE</p>
-        <h1>Bring your farm operations into <span>one clear view.</span></h1>
+        <h1>Your farm, <span>in one clear view.</span></h1>
         <p class="hero-lead">See your assigned farms, review irrigation estimates when available and plan your farm budget with Kultiva.</p>
         <div class="hero-actions">
           <a class="button button-primary" href="app/signup.html">Create an account</a>
-          <a class="button button-quiet" href="#pricing">Estimate pricing ↓</a>
+          <a class="button button-quiet" href="app/farmer.html">View demo →</a>
         </div>
-        <p class="micro-note"><a href="app/farmer.html">Explore the simulated farm preview ↗</a></p>
+        <p class="micro-note"><a href="#pricing">Estimate pricing ↓</a></p>
       </div>
-      <div class="hero-visual" aria-label="Illustration of connected agricultural fields">
-        <div class="visual-top"><span>FIELD OVERVIEW</span><span class="status-dot">DEMO</span></div>
-        <div class="field-art"><div class="field-line l1"></div><div class="field-line l2"></div><div class="field-line l3"></div><div class="field-line l4"></div><div class="field-node node-a"></div><div class="field-node node-b"></div><div class="field-node node-c"></div></div>
-        <div class="visual-footer"><span>Connected farm concept</span><span>SIMULATED</span></div>
-      </div>
+      <a class="preview" href="app/farmer.html"><img class="landscape" src="static/fields.svg" width="640" height="540" alt="">
+          <span class="sample"><small>SIMULATED DATA</small><strong>North Field Farm</strong><span>Zone B · 1 h</span><b>View demo →</b></span>
+        </a>
     </section>
 
-    <section class="trust-strip"><span>ONE PLATFORM</span><span>FARM INTELLIGENCE</span><span>FIELD ROBOTICS</span><span>OPERATIONAL VISIBILITY</span></section>
-
     <section class="section" id="platform">
-      <div class="section-heading"><p class="eyebrow">THE PLATFORM</p><h2>From field information to informed action.</h2><p>Bring farm operations, decision support and robotics status together while keeping people, permissions and safety at the centre.</p></div>
+      <div class="section-heading"><h2>How Kultiva works</h2></div>
       <div class="feature-grid" id="capabilities">
-        <article class="feature-card"><span class="feature-number">01</span><h3>Farm visibility</h3><p>Organize farms, fields and operational information in a single workspace.</p></article>
-        <article class="feature-card"><span class="feature-number">02</span><h3>Irrigation intelligence</h3><p>Present irrigation insights and plans when supported by verified Brain services.</p></article>
-        <article class="feature-card"><span class="feature-number">03</span><h3>Robotics awareness</h3><p>Work toward secure UGV and UAV status monitoring through a dedicated gateway.</p></article>
+        <article class="feature-card"><span class="feature-number">01</span><h3>Connect your farm</h3><p>Create an account. Your administrator assigns your farms.</p></article>
+        <article class="feature-card"><span class="feature-number">02</span><h3>Irrigation intelligence</h3><p>Review available estimates for each zone before you irrigate.</p></article>
+        <article class="feature-card"><span class="feature-number">03</span><h3>Plan your day</h3><p>Use the estimates to plan your work. You control irrigation.</p></article>
       </div>
     </section>
 
     <section class="split-section" id="pricing">
       <div>
-        <p class="eyebrow">FARM PRICING</p>
+
         <h2>Plan around your acreage.</h2>
         <p id="explain">Compare monthly subscriptions for your farm. Rates are temporary examples in Indian rupees. Hardware, installation and taxes are excluded.</p>
         <div class="plans">
@@ -68,13 +65,12 @@
         </div>
       </div>
       <form id="quote" method="post" class="panel">
-        <label>Area in acres<input name="area" type="number" min="0.01" max="1000000" step="0.01" required value="10"></label>
-        <strong id="selected"></strong>
-        <fieldset class="crops">
-          <legend>What do you grow?</legend>
+        <label>Area unit<select id="unit"><option value="1">Acres</option><option value="2.4710538147">Hectares</option></select></label><label>Farm area<input name="area" type="number" min="0.01" max="1000000" step="0.01" required value="10"></label>
+        <button type="button" id="retry" class="nav-login" hidden>Retry pricing</button><strong id="selected" aria-live="polite"></strong>
+        <details><summary>What do you grow?</summary><fieldset class="crops">
+
           <small>Select all that apply. Pricing uses your total acreage.</small>
           <div>
-            <label><input type="checkbox" name="crop" value="Rice">Rice</label>
             <label><input type="checkbox" name="crop" value="Wheat">Wheat</label>
             <label><input type="checkbox" name="crop" value="Maize">Maize</label>
             <label><input type="checkbox" name="crop" value="Cotton">Cotton</label>
@@ -86,7 +82,7 @@
             <label><input type="checkbox" name="crop" value="Fruits">Fruits</label>
           </div>
           <label>Other crop (optional)<input id="other-crop" maxlength="60" placeholder="e.g. Turmeric"></label>
-        </fieldset>
+        </fieldset></details>
         <h3>Request a quote</h3>
         <label>Full name<input name="full_name" required minlength="2" maxlength="160" autocomplete="name"></label>
         <label>Email<input name="email" required type="email" maxlength="255" autocomplete="email"></label>
@@ -96,8 +92,16 @@
         <div id="feedback" role="status"></div>
       </form>
     </section>
+    <section class="section" id="faq">
+      <h2>Common questions</h2>
+      <div>
+        <details><summary>How do I connect a farm?</summary><p>Create an account. Your administrator assigns your farms.</p></details>
+        <details><summary>Does Kultiva control irrigation?</summary><p>Advisory only. No equipment commands sent.</p><p>Monitoring for ground vehicles and drones is planned.</p></details>
+        <details id="privacy"><summary>How are my details used?</summary><p>Kultiva saves your name and email for account access. An administrator assigns your farms separately.</p><p>Kultiva saves your contact and farm details so our team can respond to your request.</p></details>
+      </div>
+    </section>
   </main>
-  <footer class="site-footer"><a class="brand" href="#"><span class="brand-mark">K</span><span>Kultiva</span></a><span>Building a more connected view of agriculture.</span><span>© <span id="year"></span> Kultiva</span></footer>
+  <footer class="site-footer"><a class="brand" href="#"><span class="brand-mark">K</span><span>Kultiva</span></a><a href="#quote">Contact</a><a href="#faq">Common questions</a><span>© <span id="year"></span> Kultiva</span></footer>
   <script src="static/js/main.js"></script>
   <script type="module" src="static/js/public.js"></script>
 </body>

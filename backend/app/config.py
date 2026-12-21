@@ -3,6 +3,11 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
+    firebase_project_id: str = ""
+    firebase_api_key: str = ""
+    firebase_app_id: str = ""
+    firebase_google_enabled: bool = False
+    firebase_phone_enabled: bool = False
     app_name: str = "Kultiva API"
     brain_evaluation_file: Path | None = None
     brain_plan_dir: Path | None = None
@@ -12,7 +17,7 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 10
     refresh_token_expire_days: int = 14
-    cors_origins: str = "http://localhost:5500,http://127.0.0.1:5500"
+    cors_origins: str = "http://127.0.0.1:8010,http://localhost:8010"
     cookie_secure: bool | None = None
     cookie_samesite: str = "lax"
     cookie_domain: str | None = None

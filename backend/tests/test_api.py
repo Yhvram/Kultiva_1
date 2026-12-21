@@ -1,13 +1,13 @@
-from sqlalchemy.orm import Session
+import pyotp
 from app.database import SessionLocal
 from app.models import User, Farm, FarmMembership
 from app.security import hash_password, create_access_token
 
 
-def seed_user(email, role, full_name):
+def seed_user(email, role, full_name, *, enrolled=True):
     db = SessionLocal()
     try:
-        user = User(email=email, full_name=full_name, password_hash=hash_password("StrongPassword123!"), role=role, mfa_enabled=(role == "admin"))
+        user = User(email=email, full_name=full_name, password_hash=hash_password("StrongPassword123!"), role=role, mfa_enabled=(role == "admin" and enrolled))
         db.add(user)
         db.commit()
         db.refresh(user)
@@ -62,3 +62,46 @@ def test_farmer_cannot_create_farm(client):
         headers=auth_header(farmer_id),
     )
     assert response.status_code == 403
+
+
+def test_assignment_directory(client):
+    admin = seed_user("staff@example.com", "admin", "Staff")
+    farmer = seed_user("grower@example.com", "farmer", "Grower")
+    url = "/api/v1/admin/users"
+    assert client.get(url, headers=auth_header(farmer)).status_code == 403
+    assert client.get(url, headers=auth_header(admin)).json() == [
+        dict(id=farmer, email="grower@example.com", full_name="Grower",
+             role="farmer", is_active=True)
+    ]
+
+
+def test_phase2_session_and_assignment_workflow(client):
+    auth = "/api/v1/auth/"
+    admin = "/api/v1/admin/"
+    email = "first-admin@example.org"
+    seed_user(email, "admin", "Administrator", enrolled=False)
+
+    def post(path, **data):
+        return client.post(path, json=data, headers={"X-CSRF-Token": client.cookies["tt_csrf"]})
+
+    password = "StrongPassword123!"
+    credentials = dict(email=email, password=password)
+    assert client.post(auth + "login", json=credentials).status_code == 200
+    key = post(auth + "mfa/setup").json()["secret"]
+    totp = pyotp.TOTP(key)
+    assert post(auth + "mfa/enable", code=totp.now()).status_code == 200
+    assert client.post(auth + "login", json=dict(**credentials, otp=totp.now())).status_code == 200
+    assert client.get(auth + "me").json()["role"] == "admin"
+    farmer = post(admin + "users", full_name="Farm Owner", email="owner@example.org", password=password)
+    assert farmer.status_code == 201
+    assigned = post(admin + "farms", name="North").json()
+    other = post(admin + "farms", name="South").json()
+    assert post(admin + "memberships", user_id=farmer.json()["id"], farm_id=assigned["id"]).status_code == 201
+    assert post(auth + "logout").status_code == 200
+    login = client.post(auth + "login", json=dict(email="owner@example.org", password=password))
+    assert login.status_code == 200
+    assert client.get(auth + "me").json()["role"] == "farmer"
+    assert client.get("/api/v1/farms").json() == [assigned]
+    assert client.get(f"/api/v1/farms/{other['id']}").status_code == 404
+    assert client.get(admin + "users").status_code == 403
+    assert post(admin + "farms", name="Denied").status_code == 403

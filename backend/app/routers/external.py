@@ -1,0 +1,101 @@
+"""Exchange fresh Firebase credentials for local farmer sessions."""
+import re
+import time
+from typing import Literal
+
+import jwt
+from fastapi import APIRouter, Depends, HTTPException, Response
+from pydantic import BaseModel, EmailStr, Field, TypeAdapter, ValidationError
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from app.config import settings
+from app.database import get_db
+from app.models import User
+from app.routers.auth import finish_login, LoginResponse
+
+router = APIRouter(prefix="/auth", tags=["authentication"])
+keys = jwt.PyJWKClient(
+    "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com",
+    timeout=5,
+)
+
+
+class Exchange(BaseModel):
+    token: str = Field(min_length=1, max_length=8192)
+    provider: Literal["google.com", "phone"]
+    action: Literal["signup", "login"]
+    full_name: str = Field(default="", max_length=160)
+
+
+@router.get("/providers")
+def providers():
+    project = settings.firebase_project_id
+    if not (project and settings.firebase_api_key and settings.firebase_app_id):
+        return {"google.com": False, "phone": False}
+    return {
+        "google.com": settings.firebase_google_enabled,
+        "phone": settings.firebase_phone_enabled,
+        "config": dict(projectId=project, apiKey=settings.firebase_api_key,
+                       appId=settings.firebase_app_id, authDomain=f"{project}.firebaseapp.com"),
+    }
+
+
+def verify(payload: Exchange):
+    project = settings.firebase_project_id
+    try:
+        key = keys.get_signing_key_from_jwt(payload.token)
+        claims = jwt.decode(
+            payload.token, key.key, algorithms=["RS256"], audience=project,
+            issuer=f"https://securetoken.google.com/{project}",
+            options={"require": ["exp", "iat", "sub", "auth_time"], "strict_aud": True},
+        )
+        now = time.time()
+        firebase = claims["firebase"]
+        if (not isinstance(firebase, dict) or firebase.get("tenant")
+                or firebase.get("sign_in_provider") != payload.provider
+                or not 0 < len(claims["sub"]) <= 128
+                or not 0 <= now - claims["auth_time"] <= 300):
+            raise ValueError
+        if payload.provider == "phone":
+            phone = claims["phone_number"]
+            if not re.fullmatch(r"\+[1-9][0-9]{7,14}", phone):
+                raise ValueError
+            return claims["sub"], None, phone
+        email = TypeAdapter(EmailStr).validate_python(claims["email"]).lower()
+        if claims.get("email_verified") is not True or len(email) > 255:
+            raise ValueError
+        return claims["sub"], email, None
+    except jwt.PyJWKClientConnectionError:
+        raise HTTPException(503, "Verification unavailable. Try again later.") from None
+    except (jwt.PyJWTError, ValidationError, KeyError, TypeError, ValueError):
+        raise HTTPException(401, "Please verify your identity again.") from None
+
+
+@router.post("/external", response_model=LoginResponse)
+def exchange(payload: Exchange, response: Response, db: Session = Depends(get_db)):
+    if not providers()[payload.provider]:
+        raise HTTPException(503, "This sign-in method is unavailable.")
+    subject, email, phone = verify(payload)
+    identity = f"{settings.firebase_project_id}:{payload.provider}:{subject}"
+    user = db.scalar(select(User).where(User.external_id == identity))
+    if user:
+        if (not user.is_active or user.role != "farmer" or user.mfa_enabled
+                or user.email != email or user.phone != phone):
+            raise HTTPException(403, "Use your original sign-in method or contact your administrator.")
+    elif payload.action == "login":
+        raise HTTPException(401, "Sign up first or use your original sign-in method.")
+    else:
+        name = payload.full_name.strip()
+        if len(name) < 2 or "\x00" in name:
+            raise HTTPException(422, "Enter your full name.")
+        user = User(email=email, phone=phone, external_id=identity, full_name=name,
+                    password_hash="!", role="farmer")
+        db.add(user)
+        try:
+            db.flush()
+        except IntegrityError:
+            db.rollback()
+            raise HTTPException(409, "Use your original sign-in method.") from None
+    return finish_login(db, user, response)

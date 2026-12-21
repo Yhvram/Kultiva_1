@@ -3,7 +3,7 @@ const quote = document.querySelector("#quote");
 const feedback = document.querySelector("#feedback");
 const form = signup || quote;
 const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
-const units = key => Math.round(100 * quote.elements[key].valueAsNumber);
+const units = key => Math.round(100 * quote.elements[key].valueAsNumber * Number(document.querySelector("#unit").value));
 
 let rates;
 function calculate() {
@@ -11,39 +11,72 @@ function calculate() {
   const plan = quote.elements.plan.value;
   for (const key of ["digital_twin", "automation"]) {
     const rate = rates[key] / 100;
-    document.getElementById(key).textContent = money.format(rate) + "/acre/month" +
-      (acres ? " · " + money.format(rate * acres / 100) + "/month" : "");
+    document.getElementById(key).textContent = money.format(rate) + translate("/acre/month") +
+      (acres ? " · " + money.format(rate * acres / 100) + translate("/month") : "");
   }
   const amount = acres * rates[plan] / 10000;
   document.querySelector("#monthly").textContent = amount ? money.format(amount) : "—";
   document.querySelector("#annual").textContent = amount
-    ? money.format(amount * 12) + " per year" : "Enter a valid area";
+    ? money.format(amount * 12) + " " + translate("per year") : translate("Enter a valid area");
   document.querySelector("#selected").textContent =
-    (plan === "automation" ? "Automation (planned)" : "Digital Twin") +
-    (amount ? " · " + money.format(amount) + "/month" : "");
+    translate(plan === "automation" ? "Automation (planned)" : "Digital Twin") +
+    (amount ? " · " + money.format(amount) + translate("/month") : "");
+}
+
+function setUnit(convert) {
+  const unit = document.querySelector("#unit");
+  const area = quote.elements.area;
+  const factor = Number(unit.value);
+  const hectares = factor !== 1;
+  area.step = hectares ? "0.00001" : "0.01";
+  area.min = hectares ? "0.00405" : "0.01";
+  area.max = (1000000 / factor).toFixed(hectares ? 5 : 2);
+  if (convert && area.value) {
+    const acres = area.valueAsNumber * (hectares ? 1 : Number(unit.options[1].value));
+    area.value = (acres / factor).toFixed(hectares ? 5 : 2);
+  }
 }
 
 if (quote) {
-  fetch("/api/v1/pricing").then(response => response.json()).then(data => {
-    rates = data.rates;
-    calculate();
-    quote.querySelector("button").disabled = false;
-    document.querySelector("#pricing").addEventListener("input", calculate);
-  }).catch(() => {
-    for (const id of ["digital_twin", "automation"]) document.getElementById(id).textContent = "Rates unavailable";
-    feedback.textContent = "Pricing service unavailable. Please reload to try again.";
-  });
+  window.addEventListener("kultiva-settings", () => { if (rates) calculate(); });
+  const retry = document.querySelector("#retry");
+  const unit = document.querySelector("#unit");
+  unit.onchange = () => {
+    setUnit(true);
+    if (rates) calculate();
+  };
+  setUnit(false);
+  function loadRates() {
+    retry.hidden = true;
+    feedback.textContent = "";
+    fetch("/api/v1/pricing", {signal: AbortSignal.timeout(10000)}).then(response => {
+      if (!response.ok) throw new Error();
+      return response.json();
+    }).then(data => {
+      rates = data.rates;
+      calculate();
+      quote.querySelector(".button-primary").disabled = false;
+      document.querySelector("#pricing").addEventListener("input", calculate);
+    }).catch(() => {
+      for (const id of ["digital_twin", "automation"]) document.getElementById(id).textContent = translate("Rates unavailable");
+      retry.hidden = false;
+      document.querySelector("#annual").textContent = translate("Rates unavailable");
+      document.querySelector("#monthly").textContent = "—";
+    });
+  }
+  retry.onclick = loadRates;
+  loadRates();
 }
 form.addEventListener("submit", async event => {
   event.preventDefault();
-  const button = form.querySelector("button");
+  const button = form.querySelector(".button-primary");
   const data = Object.fromEntries(new FormData(form));
   feedback.classList.remove("error");
   button.disabled = true;
-  feedback.textContent = "Saving…";
+  feedback.textContent = translate("Saving…");
   try {
     if (signup) {
-      if (data.password !== data.confirm) throw new Error("Passwords do not match.");
+      if (data.password !== data.confirm) throw new Error(translate("Passwords do not match."));
       delete data.confirm;
     } else {
       data.acres_hundredths = units("area");
@@ -71,15 +104,18 @@ form.addEventListener("submit", async event => {
     form.reset();
     if (signup) {
       form.hidden = true;
-      feedback.textContent = result.message;
+      document.querySelector("#providers").hidden = true;
+      document.querySelector("#next").hidden = false;
+      feedback.textContent = translate(result.message);
       document.querySelector("#continue").hidden = false;
     } else {
+      setUnit(false);
       calculate();
-      feedback.textContent = "Inquiry #" + result.id + " saved. Thank you for contacting Kultiva.";
+      feedback.textContent = translate("Inquiry") + " #" + result.id + " " + translate("saved. Thank you for contacting Kultiva.");
     }
   } catch (error) {
     feedback.classList.add("error");
-    feedback.textContent = error.message;
+    feedback.textContent = translate(error.message);
   } finally {
     button.disabled = false;
   }

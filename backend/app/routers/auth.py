@@ -118,6 +118,10 @@ def login(payload: LoginRequest, request: Request, response: Response, db: Sessi
         if not accepted:
             raise HTTPException(status_code=401, detail="A valid administrator MFA code is required")
 
+    return finish_login(db, user, response)
+
+
+def finish_login(db: Session, user: User, response: Response):
     user.failed_login_attempts = 0
     user.locked_until = None
     access, refresh, session_id = _issue_session(db, user)
@@ -188,7 +192,7 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
 
 @router.get("/me")
 def read_me(user: User = Depends(get_current_user)):
-    return {"id": user.id, "email": user.email, "full_name": user.full_name, "role": user.role, "mfa_enabled": user.mfa_enabled}
+    return {"id": user.id, "email": user.email, "full_name": user.full_name, "role": user.role, "mfa_enabled": user.mfa_enabled, "external": bool(user.external_id)}
 
 
 @router.post("/mfa/setup")

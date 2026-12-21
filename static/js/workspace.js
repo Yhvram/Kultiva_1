@@ -12,13 +12,16 @@ function show(id) {
 }
 
 function message(text, error = false) {
-  el("status").textContent = text;
+  el("status").textContent = translate(text);
   el("status").classList.toggle("error", error);
 }
 
 function signedOut() {
   document.querySelectorAll("form").forEach(form => form.reset());
-  for (const id of ["secret", "codes", "person", "leads", "farms", "choices"]) el(id).replaceChildren();
+  for (const id of ["secret", "codes", "person", "leads", "farms", "choices", "growers", "picker"]) el(id).replaceChildren();
+  window.dispatchEvent(new Event("reset-provider"));
+  el("account").open = el("mfa").open = false;
+  el("query").value = "";
   el("setup").hidden = false;
   el("verify").hidden = el("secret").hidden = true;
   show("signin");
@@ -62,12 +65,13 @@ async function run(task) {
   if (busy) return;
   busy = true;
   message("");
-  const buttons = document.querySelectorAll("button");
+  const buttons = document.querySelectorAll("main button, #logout");
   buttons.forEach(button => button.disabled = true);
   try {
     await task();
   } catch (error) {
     message(error.message, true);
+    el("status").scrollIntoView({block: "nearest"});
     if (el("signin").hidden && el("logout").hidden && el("backup").hidden) signedOut();
   } finally {
     buttons.forEach(button => button.disabled = false);
@@ -79,20 +83,20 @@ function addEstimate(row, farmId) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "nav-login";
-  button.textContent = "Irrigation estimate";
+  button.textContent = translate("Irrigation estimate");
   const output = document.createElement("div");
   output.className = "estimate";
   output.setAttribute("aria-live", "polite");
   let expiry;
-  button.onclick = () => run(async () => {
+  async function checkEstimate() {
     clearTimeout(expiry);
-    output.textContent = "Checking Kultiva Brain…";
+    output.textContent = translate("Checking Kultiva Brain…");
     try {
       const plan = await api("farms/" + farmId + "/recommendations");
       const remaining = Date.parse(plan.expires_at) - Date.now();
       if (!(remaining > 0)) throw new Error("Expired estimate");
       const heading = document.createElement("strong");
-      heading.textContent = plan.source === "simulated" ? "Simulation only" : "Model estimate";
+      heading.textContent = translate(plan.source === "simulated" ? "Simulation only" : "Model estimate");
       const details = document.createElement("small");
       details.textContent = plan.model_version + " · Observed " +
         new Date(plan.observed_at).toLocaleString() + " · Expires " +
@@ -100,44 +104,110 @@ function addEstimate(row, farmId) {
       output.replaceChildren(heading, details);
       for (const zone of plan.zones) {
         const item = document.createElement("div");
-        item.textContent = zone.zone + " · " + zone.hours + " h";
+        item.className = "zone";
+        const name = document.createElement("span");
+        name.textContent = zone.zone;
+        const duration = document.createElement("b");
+        duration.textContent = zone.hours + " h";
+        item.append(name, duration);
         output.append(item);
       }
-      output.append("Advisory only. No equipment commands sent.");
-      expiry = setTimeout(() => { output.textContent = "Estimate expired. Check again."; }, remaining);
+      output.append(translate("Advisory only. No equipment commands sent."));
+      expiry = setTimeout(() => { output.textContent = translate("Estimate expired. Check again."); }, remaining);
     } catch (error) {
-      output.textContent = "Irrigation estimate unavailable.";
-      throw error;
+      output.textContent = translate("Irrigation estimate unavailable.");
+      if (el("dashboard").hidden) throw error;
     }
-  });
+  }
+  button.onclick = () => run(checkEstimate);
   row.append(button, output);
+  return checkEstimate;
 }
 
 async function dashboard() {
   const user = await api("auth/me");
   const admin = user.role === "admin";
   if (admin && !user.mfa_enabled) return show("enroll");
-  el("role").textContent = admin ? "PLATFORM ADMINISTRATOR" : "FARMER WORKSPACE";
+  el("role").textContent = translate(admin ? "PLATFORM ADMINISTRATOR" : "FARMER WORKSPACE");
   el("person").textContent = user.full_name;
+  el("account").hidden = user.external;
   el("manage").hidden = !admin;
   el("inbox").hidden = !admin;
   el("leads").replaceChildren();
   el("older").hidden = true;
   el("farms").replaceChildren();
-  el("choices").replaceChildren(new Option("Select a farm", ""));
-  el("heading").textContent = admin ? "All farms" : "My farms";
+  el("choices").replaceChildren(new Option(translate("Select a farm"), ""));
+  el("heading").textContent = translate(admin ? "All farms" : "My farms");
   show("dashboard");
+  for (const link of document.querySelectorAll('#sections a[href="#manage"], #sections a[href="#inbox"]')) link.hidden = !admin;
+  el("pages").hidden = el("filters").hidden = el("welcome").hidden = true;
+  el("matches").textContent = "";
+  el("hint").hidden = false;
+  el("growers").replaceChildren(new Option(translate("Select a farmer"), ""));
+  for (const id of ["count", "places", "updated"]) el(id).textContent = "—";
   const farms = await api(admin ? "admin/farms" : "farms");
-  el("heading").textContent += " (" + farms.length + ")";
-  if (!farms.length) el("farms").textContent = admin ? "Create your first farm below." : "No farms assigned yet.";
+  el("count").textContent = farms.length;
+  el("places").textContent = new Set(farms.map(f => f.location.trim().toLowerCase()).filter(Boolean)).size || "—";
+  el("updated").textContent = new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
+  el("filters").hidden = farms.length < 2;
+  el("welcome").hidden = admin || farms.length > 0;
+  el("query").value = "";
+  el("picker").replaceChildren(new Option(translate("All farms"), ""));
+  if (!farms.length && admin) el("farms").textContent = translate("Create your first farm below.");
   for (const farm of farms) {
     const row = document.createElement("article");
-    row.textContent = [farm.name, farm.location].filter(Boolean).join(" · ");
-    addEstimate(row, farm.id);
+    row.dataset.id = farm.id;
+    row.dataset.name = farm.name;
+    row.dataset.location = farm.location;
+    const name = document.createElement("strong");
+    name.textContent = farm.name;
+    const location = document.createElement("small");
+    location.textContent = farm.location;
+    row.append(name, location);
+    const checkEstimate = addEstimate(row, farm.id);
     el("farms").append(row);
-    if (admin) el("choices").add(new Option(farm.name + " (#" + farm.id + ")", farm.id));
+    const title = farm.name + " (#" + farm.id + ")";
+    el("picker").add(new Option(title, farm.id));
+    if (admin) el("choices").add(new Option(title, farm.id));
+    else if (farms.length === 1) await checkEstimate();
   }
+  filterFarms();
+  if (admin) await loadFarmers();
 }
+
+async function loadFarmers(selected = "") {
+  const users = await api("admin/users");
+  el("growers").replaceChildren(new Option(translate("Select a farmer"), ""));
+  for (const user of users) {
+    el("growers").add(new Option(user.full_name + " · " + (user.email || user.phone), user.id));
+  }
+  el("growers").value = selected;
+}
+
+function filterFarms(page = 0) {
+  const query = el("query").value.trim().toLowerCase();
+  const id = el("picker").value;
+  const key = el("sort").value;
+  const rows = [...el("farms").querySelectorAll("article")];
+  rows.sort((a,b) => a.dataset[key].localeCompare(b.dataset[key]));
+  const size = 9;
+  let matches = 0;
+  for (const row of rows) {
+    const farm = row.dataset;
+    row.hidden = (id && id !== farm.id) || !(farm.name + " " + farm.location).toLowerCase().includes(query);
+    if (!row.hidden) row.hidden = Math.floor(matches++ / size) !== page;
+    el("farms").append(row);
+  }
+  const pages = Math.ceil(matches / size);
+  el("pages").hidden = pages <= 1;
+  el("page").textContent = (page + 1) + " / " + pages;
+  el("previous").hidden = page === 0;
+  el("following").hidden = page + 1 >= pages;
+  el("previous").onclick = () => filterFarms(page - 1);
+  el("following").onclick = () => filterFarms(page + 1);
+  el("matches").textContent = rows.length && !matches ? translate("No matching farms") : "";
+}
+el("filters").oninput = () => filterFarms();
 
 function submit(form, action) {
   form.addEventListener("submit", event => {
@@ -146,9 +216,25 @@ function submit(form, action) {
   });
 }
 
+submit(el("change"), async data => {
+  await api("auth/password/change", data);
+  signedOut();
+  channel?.postMessage("changed");
+  message("Password changed. Sign in again.");
+  window.scrollTo(0, 0);
+});
+
 submit(el("login"), async data => {
   if (!data.otp) delete data.otp;
-  await api("auth/login", data);
+  try {
+    await api("auth/login", data);
+  } catch (error) {
+    if (error.message.includes("MFA code")) {
+      el("mfa").open = true;
+      el("login").elements.otp.focus();
+    }
+    throw error;
+  }
   el("login").reset();
   channel?.postMessage("changed");
   await dashboard();
@@ -183,7 +269,9 @@ for (const form of document.querySelectorAll("[data-route]")) {
     const route = form.dataset.route;
     const result = await api("admin/" + route, data);
     form.reset();
+    if (route === "users") await loadFarmers(result.id);
     if (route === "farms") await dashboard();
+    el("status").scrollIntoView({block:"nearest"});
     message(route === "users" ? "Farmer created. Farmer ID " + result.id :
       route === "farms" ? "Farm created." : "Farmer assigned.");
   });
@@ -196,8 +284,9 @@ else { signedOut(); message(""); }
 async function inquiries(before) {
   const rows = await api("admin/inquiries" + (before ? "?before=" + before : ""));
   const list = el("leads");
+  el("hint").hidden = true;
   list.replaceChildren();
-  if (!rows.length) list.textContent = "No inquiries found.";
+  if (!rows.length) list.textContent = translate("No inquiries found.");
   for (const item of rows) {
     const entry = document.createElement("article");
     entry.textContent = [
@@ -214,3 +303,16 @@ async function inquiries(before) {
   el("older").onclick = () => run(() => inquiries(rows.at(-1).id));
 }
 el("latest").onclick = () => run(() => inquiries());
+
+
+window.addEventListener("kultiva-settings", () => {
+  if (el("dashboard").hidden) return;
+  const admin = !el("manage").hidden;
+  el("role").textContent = translate(admin ? "PLATFORM ADMINISTRATOR" : "FARMER WORKSPACE");
+  const rows = el("farms").querySelectorAll("article");
+  el("heading").textContent = translate(admin ? "All farms" : "My farms") + " (" + rows.length + ")";
+  for (const row of rows) row.querySelector("button").textContent = translate("Irrigation estimate");
+  if (el("picker").options.length) el("picker").options[0].text = translate("All farms");
+  if (el("growers").options.length) el("growers").options[0].text = translate("Select a farmer");
+  if (el("choices").options.length) el("choices").options[0].text = translate("Select a farm");
+});

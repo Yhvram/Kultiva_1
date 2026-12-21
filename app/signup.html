@@ -8,6 +8,10 @@
   <link rel="stylesheet" href="../static/css/styles.css">
   <link rel="stylesheet" href="../static/css/workspace.css">
   <script type="module" src="../static/js/public.js"></script>
+  <link rel="stylesheet" href="../static/css/design.css">
+  <script src="../static/js/settings.js"></script>
+  <script defer src="../static/js/passwords.js"></script>
+  <script type="module" src="../static/js/providers.js"></script>
 </head>
 <body class="app-body">
   <header class="app-topbar">
@@ -18,16 +22,43 @@
     <section class="panel compact">
       <p class="eyebrow">FARMER WORKSPACE</p>
       <h1>Create your account</h1>
+      <div id="providers">
+        <button type="button" class="method" id="google" disabled>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><path fill="#4285F4" d="M22.6 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.94a5.08 5.08 0 0 1-2.2 3.34v2.77h3.56c2.09-1.92 3.3-4.75 3.3-8.12Z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.3-2.63l-3.56-2.77c-.99.66-2.25 1.05-3.74 1.05-2.86 0-5.29-1.93-6.16-4.53H2.16v2.84A11 11 0 0 0 12 23Z"/><path fill="#FBBC05" d="M5.84 14.12a6.64 6.64 0 0 1 0-4.24V7.04H2.16a11 11 0 0 0 0 9.92Z"/><path fill="#EA4335" d="M12 5.35c1.62 0 3.06.56 4.2 1.64l3.14-3.14A10.5 10.5 0 0 0 12 1a11 11 0 0 0-9.84 6.04l3.68 2.84C6.71 7.28 9.14 5.35 12 5.35Z"/></svg>
+          Continue with Google
+        </button>
+        <div class="divider">or</div>
+        <div class="methods">
+          <button type="button" id="by-email" aria-pressed="true">Email</button>
+          <button type="button" id="by-phone" aria-pressed="false" disabled>Phone number</button>
+        </div>
+        <small id="availability" role="status"></small>
+        <form id="sms" method="post" hidden>
+          <label>Full name<input id="mobile-name" autocomplete="name" minlength="2" maxlength="160" required></label>
+          <label>Phone number<input type="tel" id="mobile" autocomplete="tel" placeholder="+91 98765 43210" maxlength="24" required></label>
+          <small>Include your country code. Google processes your number for verification and spam prevention. SMS charges may apply.</small>
+          <div id="captcha"></div>
+          <button class="button button-primary" id="send-code">Send code</button>
+        </form>
+        <form id="confirm-code" method="post" hidden>
+          <small id="destination"></small>
+          <label>SMS code<input id="digits" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>
+          <button class="button button-primary">Verify and continue</button>
+          <button type="button" class="nav-login" id="restart">Change number or resend</button>
+        </form>
+        <p id="provider-error" role="alert"></p>
+      </div>
       <form id="signup" method="post">
         <label>Full name<input required name="full_name" autocomplete="name" minlength="2" maxlength="160"></label>
         <label>Email<input required type="email" name="email" autocomplete="email" maxlength="255"></label>
         <label>Password<input required type="password" name="password" autocomplete="new-password" minlength="12" maxlength="128" aria-describedby="rule"></label>
-        <small id="rule">Use at least 12 characters including letters and numbers.</small>
+        <div id="rule" aria-live="polite"><span>12+ characters</span><span>One letter</span><span>One number</span></div>
         <label>Confirm password<input required type="password" name="confirm" autocomplete="new-password" maxlength="128"></label>
         <p>Kultiva saves your name and email for account access. An administrator assigns your farms separately.</p>
         <button class="button button-primary">Create account</button>
       </form>
       <p role="status" id="feedback"></p>
+      <p id="next" hidden>After you sign in, your administrator can connect your farm using your email.</p>
       <a id="continue" class="button button-primary" href="workspace.html" hidden>Sign in to Kultiva →</a>
     </section>
   </main>

@@ -1,5 +1,9 @@
 import os
-os.environ["DATABASE_URL"] = "sqlite:///./test_terratwin.db"
+from tempfile import TemporaryDirectory
+
+# Never drop tables in a developer's existing test database.
+_test_dir = TemporaryDirectory(prefix="kultiva-tests-")
+os.environ["DATABASE_URL"] = f"sqlite:///{_test_dir.name}/test.db"
 os.environ["JWT_SECRET_KEY"] = "test-only-secret-key-that-is-long-enough"
 
 import pytest
