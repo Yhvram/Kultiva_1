@@ -2,6 +2,28 @@
 
 Use one Render web service per environment. Each serves the HTML, JavaScript and API from the same HTTPS origin. Give each service an independent Neon PostgreSQL database. Keep the repository root as the build directory. The frontend lives outside backend. GitHub Pages alone cannot run this application.
 
+## Staging sign-in providers
+
+Apply Alembic through revision `20261224_06` before deploying. In Render, open
+**kultiva-staging → Environment**. Keep existing secrets and use staging credentials.
+
+1. For Google (including Gmail), register a web app in [Firebase](https://console.firebase.google.com/).
+   Enable Google in Authentication, set the support email and add
+   `kultiva-staging.onrender.com` to authorized domains. Copy the web app's
+   projectId, apiKey and appId into the corresponding FIREBASE settings in
+   [the README](../README.md#google-and-phone-sign-in). Enable Google independently.
+2. For phone login, enable Phone in Firebase, choose allowed SMS regions and
+   configure fictional test numbers. Set FIREBASE_PHONE_ENABLED=true only once
+   configured. [Real SMS requires billing](https://firebase.google.com/docs/auth/limits).
+   Use a separate test identity for each method. Sign up before signing in.
+3. [Render free services block standard SMTP ports](https://render.com/docs/free).
+   Verify a sending domain in [Resend](https://resend.com/domains), set
+   RESEND_API_KEY privately, SMTP_SENDER to a verified address, and PUBLIC_ORIGIN
+   to `https://kultiva-staging.onrender.com`. Leave SMTP_HOST empty.
+4. Redeploy and test with a controlled inbox. Confirm the email code arrives,
+   sign-in is blocked before verification, and the code cannot be reused.
+   Test Google and phone sign-up, logout and sign-in separately.
+
 ## 1. Prepare staging
 
 1. In [Neon](https://console.neon.tech), create a new PostgreSQL 16 project for staging. Choose a region close to the Render service. Pick Singapore on Render or edit the Blueprint region before provisioning. Use synthetic data only.

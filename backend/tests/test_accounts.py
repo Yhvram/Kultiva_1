@@ -25,11 +25,11 @@ def test_email_confirmation_and_recovery(client, outbox):
     assert client.post(AUTH + "signup", json=SIGNUP).status_code == 201
     assert client.post(AUTH + "login", json=LOGIN).status_code == 403
     email, purpose, token = outbox.pop()
-    assert purpose == "verify"
-    complete = dict(purpose=purpose, token=token, password=LOGIN["password"])
-    assert client.post(AUTH + "complete-link", json={**complete, "purpose": "reset"}).status_code == 400
-    assert client.post(AUTH + "complete-link", json=complete).status_code == 200
-    assert client.post(AUTH + "complete-link", json=complete).status_code == 400
+    assert purpose == "otp" and token.isdigit() and len(token) == 6
+    complete = dict(**LOGIN, code=token)
+    assert client.post(AUTH + "complete-link", json=dict(token=token, purpose="reset", password=LOGIN["password"])).status_code == 422
+    assert client.post(AUTH + "verify-email", json=complete).status_code == 200
+    assert client.post(AUTH + "verify-email", json=complete).status_code == 400
     assert client.post(AUTH + "login", json=LOGIN).status_code == 200
     for addr in [email, email, "unknown@example.org"]:
         assert client.post(AUTH + "request-link", json=dict(email=addr, purpose="reset")).status_code == 202
@@ -49,8 +49,46 @@ def test_expiry(client, outbox):
         assert link.digest != outbox[0][2]
         link.issued_at -= timedelta(hours=1)
         db.commit()
-    data = dict(token=outbox[0][2], purpose="verify", password=LOGIN["password"])
-    assert client.post(AUTH + "complete-link", json=data).status_code == 400
+    data = dict(**LOGIN, code=outbox[0][2])
+    assert client.post(AUTH + "verify-email", json=data).status_code == 400
     assert client.post(AUTH + "login", json=LOGIN).status_code == 403
     client.post(AUTH + "request-link", json=dict(email=LOGIN["email"], purpose="verify"))
     assert len(outbox) == 2
+
+
+def test_otp_limit_and_resend(client, outbox):
+    client.post(AUTH + "signup", json=SIGNUP)
+    code = outbox[0][2]
+    request = dict(email=LOGIN["email"], purpose="verify")
+    client.post(AUTH + "request-link", json=request)
+    assert len(outbox) == 1
+    url = AUTH + "verify-email"
+    assert client.post(url, json={**LOGIN, "password": "wrong", "code": code}).status_code == 400
+    wrong = f"{(int(code) + 1) % 1_000_000:06d}"
+    for _ in range(4):
+        assert client.post(url, json=dict(**LOGIN, code=wrong)).status_code == 400
+    assert client.post(url, json=dict(**LOGIN, code=code)).status_code == 400
+    with SessionLocal() as db:
+        link = db.scalar(select(AccountLink))
+        assert link.otp_attempts == 5 and link.pending
+        link.issued_at -= timedelta(minutes=2)
+        db.commit()
+    client.post(AUTH + "request-link", json=request)
+    assert len(outbox) == 2
+    assert client.post(url, json=dict(**LOGIN, code=outbox[-1][2])).status_code == 200
+
+
+def test_resend_https(client, monkeypatch):
+    sent = []
+    monkeypatch.setattr(settings, "resend_api_key", "example-key")
+    monkeypatch.setattr(settings, "smtp_sender", "test@example.org")
+    def capture(url, **kwargs):
+        assert url == "https://api.resend.com/emails"
+        assert kwargs["headers"]["Authorization"] == "Bearer example-key"
+        sent.append(kwargs["json"])
+        return accounts.httpx.Response(200, request=accounts.httpx.Request("POST", url))
+    monkeypatch.setattr(accounts.httpx, "post", capture)
+    monkeypatch.setattr(accounts.secrets, "randbelow", lambda _: 42)
+    response = client.post(AUTH + "signup", json=SIGNUP)
+    assert response.json()["verification_required"] and "000042" not in response.text
+    assert sent[0]["to"] == [LOGIN["email"]] and "000042" in sent[0]["text"]

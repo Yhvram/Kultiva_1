@@ -53,7 +53,11 @@ Invalid or expired link. Request a new email.|लिंक अमान्य �
 Email verified. Sign in to continue.|ईमेल की पुष्टि हुई। साइन इन करें।|ఇమెయిల్ ధృవీకరించారు. సైన్ ఇన్ చేయండి.
 Check your details and try again.|विवरण जाँचकर फिर प्रयास करें।|వివరాలు చూసి మళ్లీ ప్రయత్నించండి.
 Connection failed. Please retry.|कनेक्शन विफल। फिर प्रयास करें।|కనెక్షన్ విఫలమైంది. మళ్లీ ప్రయత్నించండి.
-Continue with Google|Google से जारी रखें|Google తో కొనసాగండి
+Continue with Google (Gmail)|Google (Gmail) से जारी रखें|Google (Gmail) తో కొనసాగండి
+Email verification code|ईमेल सत्यापन कोड|ఇమెయిల్ ధృవీకరణ కోడ్
+Check your inbox and spam folder. Your code expires in 10 minutes.|अपना इनबॉक्स और स्पैम फ़ोल्डर देखें। कोड 10 मिनट तक मान्य है।|ఇన్‌బాక్స్, స్పామ్ ఫోల్డర్ చూడండి. కోడ్ 10 నిమిషాల వరకు చెల్లుతుంది.
+Wait one minute before requesting a new code.|नया कोड माँगने से पहले एक मिनट रुकें।|కొత్త కోడ్ కోసం ఒక నిమిషం వేచి ఉండండి.
+Check your code and password or request a new code.|कोड और पासवर्ड जाँचें या नया कोड माँगें।|కోడ్, పాస్‌వర్డ్ తనిఖీ చేయండి లేదా కొత్త కోడ్ కోరండి.
 or|या|లేదా
 Phone number|फ़ोन नंबर|ఫోన్ నంబర్
 Send code|कोड भेजें|కోడ్ పంపండి

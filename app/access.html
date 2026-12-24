@@ -28,6 +28,15 @@
         </select></label>
         <button class="button button-primary">Send email</button>
       </form>
+      <form id="email-code" method="post" hidden>
+        <p>Check your inbox and spam folder. Your code expires in 10 minutes.</p>
+        <label>Email<input name="email" type="email" autocomplete="username" maxlength="255" required></label>
+        <label>Email verification code<input name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>
+        <label>Enter your signup password<input name="password" type="password" autocomplete="current-password" maxlength="128" required></label>
+        <button class="button button-primary">Verify email</button>
+        <a href="access.html?verify">Resend verification email</a>
+        <small>Wait one minute before requesting a new code.</small>
+      </form>
       <form id="complete" method="post" hidden>
         <label id="existing">Enter your signup password<input name="current" autocomplete="current-password" type="password" maxlength="128" required></label>
         <div id="new-fields">

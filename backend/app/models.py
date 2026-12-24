@@ -105,6 +105,7 @@ class AccountLink(Base):
 
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     email: Mapped[str] = mapped_column(String(255))
+    otp_attempts: Mapped[int] = mapped_column(Integer, server_default="0", nullable=False)
     pending: Mapped[bool] = mapped_column(Boolean, default=False)
     verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     purpose: Mapped[str | None] = mapped_column(String(10))

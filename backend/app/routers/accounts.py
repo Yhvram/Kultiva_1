@@ -1,5 +1,6 @@
 """Email ownership checks and password recovery for local credentials."""
 import hashlib
+import hmac
 import logging
 import secrets
 import smtplib
@@ -8,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from typing import Literal
 
+import httpx
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select, update
@@ -22,17 +24,37 @@ from app.security import hash_password, verify_password
 router = APIRouter(prefix="/auth", tags=["Account emails"])
 logger = logging.getLogger(__name__)
 TTL = timedelta(minutes=20)
+OTP_TTL = timedelta(minutes=10)
+MAX_ATTEMPTS = 5
+
+
+def otp_digest(uid, token):
+    return hmac.new(settings.jwt_secret_key.encode(), f"email-otp:{uid}:{token}".encode(),
+                    hashlib.sha256).hexdigest()
 
 
 def deliver(address: str, purpose: str, token: str):
-    title = "Verify your email" if purpose == "verify" else "Reset your password"
-    url = f"{settings.public_origin.rstrip('/')}/app/access.html#{purpose}={token}"
+    title = "Verify your email" if purpose == "otp" else "Reset your password"
+    if purpose == "otp":
+        body = f"Your Kultiva verification code is {token}. It expires in 10 minutes."
+    else:
+        body = f"Reset your password within 20 minutes.\n\n{settings.public_origin.rstrip('/')}/app/access.html#reset={token}"
+    body += "\n\nIf you did not request this, ignore this email. Never share this message."
+    if settings.resend_api_key:
+        try:
+            result = httpx.post("https://api.resend.com/emails", timeout=10,
+                                headers={"Authorization": "Bearer " + settings.resend_api_key},
+                                json={"from": settings.smtp_sender, "to": [address],
+                                      "subject": "Kultiva · " + title, "text": body})
+            result.raise_for_status()
+        except httpx.HTTPError:
+            logger.error("Account email delivery failed. Check Resend configuration.")
+        return
     message = EmailMessage()
     message["Subject"] = f"Kultiva · {title}"
     message["From"] = settings.smtp_sender
     message["To"] = address
-    message.set_content(f"{title} within 20 minutes.\n\n{url}\n\n"
-                        "If you did not request this, ignore this email. Never share the link.")
+    message.set_content(body)
     try:
         with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=10) as smtp:
             smtp.starttls(context=ssl.create_default_context())
@@ -53,8 +75,14 @@ def issue(db, user, purpose, tasks, *, pending=False):
         return
     elif link.digest and link.issued_at.replace(tzinfo=timezone.utc) > now - timedelta(minutes=1):
         return
-    token = secrets.token_urlsafe(32)
-    link.digest = hashlib.sha256(token.encode()).hexdigest()
+    if purpose == "verify":
+        purpose = "otp"
+        token = f"{secrets.randbelow(1_000_000):06d}"
+        link.digest = otp_digest(user.id, token)
+        link.otp_attempts = 0
+    else:
+        token = secrets.token_urlsafe(32)
+        link.digest = hashlib.sha256(token.encode()).hexdigest()
     link.purpose = purpose
     link.issued_at = now
     tasks.add_task(deliver, user.email, purpose, token)
@@ -73,13 +101,47 @@ class CompleteLink(BaseModel):
 
 @router.post("/request-link", status_code=202)
 def request_link(payload: RequestLink, tasks: BackgroundTasks, db: Session = Depends(get_db)):
-    if not settings.smtp_host:
+    if not settings.mail_enabled:
         raise HTTPException(503, "Email delivery is unavailable. Contact your administrator.")
     user = db.scalar(select(User).where(User.email == payload.email.lower()).with_for_update())
     if user and user.is_active and not user.external_id:
         issue(db, user, payload.purpose, tasks)
         db.commit()
     return {"message": "If eligible, you will receive an email. Check your inbox and spam folder."}
+
+
+class VerifyEmail(BaseModel):
+    email: EmailStr
+    code: str = Field(pattern=r"^[0-9]{6}$")
+    password: str = Field(min_length=1, max_length=128)
+
+
+@router.post("/verify-email")
+def verify_email(payload: VerifyEmail, db: Session = Depends(get_db)):
+    invalid = HTTPException(400, "Check your code and password or request a new code.")
+    user = db.scalar(select(User).where(User.email == payload.email.lower()).with_for_update())
+    if not user or not user.is_active or user.external_id:
+        raise invalid
+    link = db.get(AccountLink, user.id)
+    now = datetime.now(timezone.utc)
+    if (not link or link.email != user.email or link.purpose != "otp" or not link.digest
+            or link.otp_attempts >= MAX_ATTEMPTS or not link.issued_at
+            or link.issued_at.replace(tzinfo=timezone.utc) + OTP_TTL <= now):
+        raise invalid
+    claim = update(AccountLink).where(AccountLink.user_id == user.id,
+                                      AccountLink.digest == link.digest,
+                                      AccountLink.otp_attempts < MAX_ATTEMPTS)
+    if (not hmac.compare_digest(otp_digest(user.id, payload.code), link.digest)
+            or not verify_password(payload.password, user.password_hash)):
+        db.execute(claim.values(otp_attempts=AccountLink.otp_attempts + 1))
+        db.commit()
+        raise invalid
+    if db.execute(claim.values(digest=None, purpose=None, verified_at=now,
+                               pending=False, otp_attempts=0)).rowcount != 1:
+        raise invalid
+    record_audit(db, user, "auth.email.verify", "user", user.id)
+    db.commit()
+    return {"message": "Email verified. Sign in to continue."}
 
 
 @router.post("/complete-link")

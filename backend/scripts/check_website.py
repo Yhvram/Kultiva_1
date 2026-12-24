@@ -52,11 +52,10 @@ def check(browser, origin, mailbox, width):
     page.get_by_text("saved. Thank you", exact=False).wait_for()
     page.click(".hero-actions .button-primary")
     submit("#signup", username=f"Grower_{width}", full_name="Farm Owner", email=email, password=password, confirm=password)
-    page.wait_for_selector("#continue")
-    assert mailbox[-1][:2] == (email, "verify")
-    page.goto(origin + "/app/access.html#verify=" + mailbox[-1][2])
-    page.wait_for_selector("#complete")
-    submit("#complete", current=password)
+    page.wait_for_selector("#email-code")
+    assert mailbox[-1][:2] == (email, "otp")
+    assert page.input_value("#email-code [name=email]") == email
+    submit("#email-code", code=mailbox[-1][2], password=password)
     page.click("#continue")
     submit("#login", email=email, password=password)
     page.wait_for_selector("#welcome")
@@ -107,7 +106,7 @@ def check(browser, origin, mailbox, width):
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         os.environ.update(DATABASE_URL=f"sqlite:///{tmp}/check.db", ENVIRONMENT="development",
-                          COOKIE_SECURE="false", COOKIE_DOMAIN="", SMTP_HOST="",
+                          COOKIE_SECURE="false", COOKIE_DOMAIN="", RESEND_API_KEY="", SMTP_HOST="",
                           FIREBASE_GOOGLE_ENABLED="false", FIREBASE_PHONE_ENABLED="false",
                           JWT_SECRET_KEY="test-only-website-check-local-credentials")
         from app.web import app

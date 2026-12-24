@@ -120,6 +120,11 @@ form.addEventListener("submit", async event => {
     }
     form.reset();
     if (signup) {
+      if (result.verification_required) {
+        try { sessionStorage.setItem("kultiva.verifyEmail", data.email); } catch {}
+        location.replace("access.html?code");
+        return;
+      }
       form.hidden = true;
       document.querySelector("#providers").hidden = true;
       document.querySelector("#next").hidden = false;

@@ -41,7 +41,7 @@ window.addEventListener("kultiva-settings", showNotice);
 
 async function init() {
   try {
-    const response = await fetch("/api/v1/auth/providers", {signal: AbortSignal.timeout(8000)});
+    const response = await fetch("/api/v1/auth/providers", {signal: AbortSignal.timeout?.(90000)});
     if (!response.ok) throw new Error();
     const config = await response.json();
     if (!config["google.com"] && !config.phone) {
@@ -58,7 +58,10 @@ async function init() {
     available = config;
     google.disabled = !config["google.com"];
     phone.disabled = !config.phone;
-    notice = phone.disabled ? "Phone sign-in is unavailable." : google.disabled ? "Google sign-in is unavailable." : "";
+    google.hidden = google.disabled;
+    byId("providers").querySelector(".divider").hidden = google.disabled;
+    byId("providers").querySelector(".methods").hidden = phone.disabled;
+    byId("providers").hidden = false;
   } catch {
     notice = "Google and phone are unavailable. Please use email.";
   }
@@ -94,7 +97,7 @@ async function exchange(user, provider) {
   try {
     const response = await fetch("/api/v1/auth/external", {
       method: "POST", headers: {"Content-Type":"application/json"},
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout?.(90000),
       body: JSON.stringify({
         action: signup ? "signup" : "login", provider, token: await user.getIdToken(),
         full_name: signup ? (provider === "phone" ? byId("mobile-name").value.trim() :

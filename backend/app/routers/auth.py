@@ -110,7 +110,7 @@ def login(payload: LoginRequest, request: Request, response: Response, db: Sessi
 
     link = db.get(AccountLink, user.id)
     if link and link.pending:
-        raise HTTPException(403, "Verify your email before signing in. You can request another link.")
+        raise HTTPException(403, "Verify your email before signing in. You can request another code.")
 
     if user.role == "admin" and user.mfa_enabled:
         accepted = bool(payload.otp and user.mfa_secret_encrypted and verify_totp(user.mfa_secret_encrypted, payload.otp))

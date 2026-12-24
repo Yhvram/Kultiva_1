@@ -5,6 +5,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     public_origin: str = "http://127.0.0.1:8010"
+    resend_api_key: str = ""
     smtp_host: str = ""
     smtp_port: int = 587
     smtp_sender: str = ""
@@ -44,6 +45,10 @@ class Settings(BaseSettings):
         return value
 
     @property
+    def mail_enabled(self) -> bool:
+        return bool(self.smtp_host or self.resend_api_key)
+
+    @property
     def allowed_origins(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
@@ -73,7 +78,7 @@ if settings.environment.lower() == "production":
         raise RuntimeError("Set MFA_ENCRYPTION_KEY before starting in production.")
     Fernet(settings.mfa_encryption_key)
 
-if settings.smtp_host:
+if settings.mail_enabled:
     from urllib.parse import urlsplit
     origin = urlsplit(settings.public_origin)
     local = settings.environment == "development" and origin.hostname in {"localhost", "127.0.0.1"}
