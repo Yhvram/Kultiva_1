@@ -1,11 +1,13 @@
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.config import settings
+from app.routers.accounts import issue
 from app.database import get_db
 from app.dependencies import require_admin
 from app.models import PricingInquiry, User
@@ -31,18 +33,24 @@ class Inquiry(Contact):
 
 
 @router.post("/auth/signup", status_code=201)
-def signup(payload: Signup, db: Session = Depends(get_db)):
+def signup(payload: Signup, tasks: BackgroundTasks, db: Session = Depends(get_db)):
     try:
         hashed = hash_password(payload.password)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
-    db.add(User(full_name=payload.full_name, email=payload.email.lower(),
-                password_hash=hashed, role="farmer"))
+    user = User(full_name=payload.full_name, email=payload.email.lower(),
+                password_hash=hashed, role="farmer")
+    db.add(user)
     try:
+        db.flush()
+        if settings.smtp_host:
+            issue(db, user, "verify", tasks, pending=True)
         db.commit()
     except IntegrityError as exc:
         db.rollback()
         raise HTTPException(409, "Unable to register this email. Try signing in.") from exc
+    if settings.smtp_host:
+        return {"message": "Check your email to verify your account before signing in."}
     return {"message": "Account created. Sign in to continue."}
 
 

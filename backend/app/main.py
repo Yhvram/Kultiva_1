@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
-from app.routers import admin, auth, brain, external, farms, public
+from app.routers import accounts, admin, auth, brain, external, farms, public
 
 app = FastAPI(title=settings.app_name, version="0.3.0")
 app.add_middleware(
@@ -25,6 +25,7 @@ async def security_headers(request, call_next):
         response.headers["Cache-Control"] = "no-store"
     return response
 
+app.include_router(accounts.router, prefix="/api/v1")
 app.include_router(external.router, prefix="/api/v1")
 app.include_router(auth.router, prefix="/api/v1")
 app.include_router(admin.router, prefix="/api/v1")

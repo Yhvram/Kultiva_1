@@ -20,7 +20,40 @@
   appearance();
   system.addEventListener("change", appearance);
 
-  const copy = `Continue with Google|Google से जारी रखें|Google తో కొనసాగండి
+  const copy = `Toggle navigation|मेन्यू खोलें या बंद करें|మెనూ తెరవండి లేదా మూసివేయండి
+Open workspace|कार्यक्षेत्र खोलें|కార్యస్థలం తెరవండి
+No farmers assigned|कोई किसान नहीं जोड़ा गया|రైతులను కేటాయించలేదు
+Loading estimate…|अनुमान लोड हो रहा है…|అంచనా వస్తోంది…
+Checking your session…|खाता जाँच रहे हैं…|ఖాతాను పరిశీలిస్తున్నాం…
+Enter your details to calculate|गणना के लिए विवरण भरें|లెక్కించడానికి వివరాలు ఇవ్వండి
+An account with this email already exists|इस ईमेल का खाता पहले से है|ఈ ఇమెయిల్‌తో ఖాతా ఉంది
+Farmer is already assigned to this farm|किसान इस खेत से पहले से जुड़ा है|రైతు ఇప్పటికే ఈ పొలానికి కేటాయించబడ్డారు
+Current password is incorrect|मौजूदा पासवर्ड गलत है|ప్రస్తుత పాస్‌వర్డ్ తప్పు
+Password must contain between 12 and 128 characters.|पासवर्ड में 12 से 128 वर्ण रखें।|పాస్‌వర్డ్‌లో 12 నుండి 128 అక్షరాలు ఉండాలి.
+Password must contain at least one letter and one number.|पासवर्ड में कम से कम एक अक्षर और एक अंक रखें।|పాస్‌వర్డ్‌లో కనీసం ఒక అక్షరం, ఒక అంకె ఉండాలి.
+Simulation results unavailable.|सिमुलेशन परिणाम उपलब्ध नहीं हैं।|నమూనా ఫలితాలు అందుబాటులో లేవు.
+simulated farm-seasons|कृषि मौसम के सिमुलेशन|నమూనా పంట కాలాలు
+mm mean seasonal irrigation|मिमी औसत मौसमी सिंचाई|మి.మీ. సగటు కాలానుగుణ నీటిపారుదల
+mean relative yield|औसत सापेक्ष उपज|సగటు సాపేక్ష దిగుబడి
+Account access|खाता सहायता|ఖాతా సహాయం
+Choose an action|विकल्प चुनें|ఎంపికను ఎంచుకోండి
+Reset password|पासवर्ड रीसेट करें|పాస్‌వర్డ్ మార్చండి
+Resend verification email|पुष्टि ईमेल फिर भेजें|ధృవీకరణ ఇమెయిల్ మళ్లీ పంపండి
+Verify email|ईमेल की पुष्टि करें|ఇమెయిల్ ధృవీకరించండి
+Enter your signup password|खाता बनाते समय चुना पासवर्ड डालें|నమోదు చేసినప్పుడు ఇచ్చిన పాస్‌వర్డ్ నమోదు చేయండి
+Send email|ईमेल भेजें|ఇమెయిల్ పంపండి
+Request a new email|नया ईमेल मँगाएँ|కొత్త ఇమెయిల్ కోరండి
+Working…|कृपया प्रतीक्षा करें…|దయచేసి వేచి ఉండండి…
+Farmer created. Farmer ID|किसान जोड़ा गया। किसान आईडी|రైతును చేర్చారు. రైతు ఐడీ
+Email delivery is unavailable. Contact your administrator.|ईमेल सेवा उपलब्ध नहीं है। प्रशासक से संपर्क करें।|ఇమెయిల్ సేవ అందుబాటులో లేదు. నిర్వాహకులను సంప్రదించండి.
+Check your email to verify your account before signing in.|साइन इन से पहले ईमेल खोलकर खाते की पुष्टि करें।|సైన్ ఇన్ ముందు ఇమెయిల్ ద్వారా ఖాతా ధృవీకరించండి.
+Verify your email before signing in. You can request another link.|साइन इन से पहले ईमेल की पुष्टि करें। नया लिंक मँगा सकते हैं।|సైన్ ఇన్ ముందు ఇమెయిల్ ధృవీకరించండి. కొత్త లింక్ కోరవచ్చు.
+If eligible, you will receive an email. Check your inbox and spam folder.|यदि खाता पात्र है तो ईमेल मिलेगा। इनबॉक्स और स्पैम देखें।|అర్హత ఉంటే ఇమెయిల్ వస్తుంది. ఇన్‌బాక్స్, స్పామ్ చూడండి.
+Invalid or expired link. Request a new email.|लिंक अमान्य है या अवधि समाप्त हो गई है। नया ईमेल मँगाएँ।|లింక్ చెల్లదు లేదా గడువు ముగిసింది. కొత్త ఇమెయిల్ కోరండి.
+Email verified. Sign in to continue.|ईमेल की पुष्टि हुई। साइन इन करें।|ఇమెయిల్ ధృవీకరించారు. సైన్ ఇన్ చేయండి.
+Check your details and try again.|विवरण जाँचकर फिर प्रयास करें।|వివరాలు చూసి మళ్లీ ప్రయత్నించండి.
+Connection failed. Please retry.|कनेक्शन विफल। फिर प्रयास करें।|కనెక్షన్ విఫలమైంది. మళ్లీ ప్రయత్నించండి.
+Continue with Google|Google से जारी रखें|Google తో కొనసాగండి
 or|या|లేదా
 Phone number|फ़ोन नंबर|ఫోన్ నంబర్
 Send code|कोड भेजें|కోడ్ పంపండి
@@ -320,6 +353,7 @@ saved. Thank you for contacting Kultiva.|सहेजी गई। Kultiva स�
     function update() {
       appearance();
       trigger.setAttribute("aria-label", translate("Settings"));
+      document.querySelector(".menu-toggle")?.setAttribute("aria-label", translate("Toggle navigation"));
       for (const [node, key, original] of nodes) node.data = original.replace(key, translate(key));
       for (const [el, key] of placeholders) el.placeholder = translate(key);
       window.dispatchEvent(new Event("kultiva-settings"));

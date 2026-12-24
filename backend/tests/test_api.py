@@ -97,6 +97,9 @@ def test_phase2_session_and_assignment_workflow(client):
     assigned = post(admin + "farms", name="North").json()
     other = post(admin + "farms", name="South").json()
     assert post(admin + "memberships", user_id=farmer.json()["id"], farm_id=assigned["id"]).status_code == 201
+    assert client.get(admin + "memberships").json() == [
+        {"user_id": farmer.json()["id"], "farm_id": assigned["id"]}
+    ]
     assert post(auth + "logout").status_code == 200
     login = client.post(auth + "login", json=dict(email="owner@example.org", password=password))
     assert login.status_code == 200
@@ -104,4 +107,5 @@ def test_phase2_session_and_assignment_workflow(client):
     assert client.get("/api/v1/farms").json() == [assigned]
     assert client.get(f"/api/v1/farms/{other['id']}").status_code == 404
     assert client.get(admin + "users").status_code == 403
+    assert client.get(admin + "memberships").status_code == 403
     assert post(admin + "farms", name="Denied").status_code == 403

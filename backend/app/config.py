@@ -3,6 +3,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
+    public_origin: str = "http://127.0.0.1:8010"
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_sender: str = ""
+    smtp_username: str = ""
+    smtp_password: str = ""
     firebase_project_id: str = ""
     firebase_api_key: str = ""
     firebase_app_id: str = ""
@@ -43,3 +49,12 @@ if settings.environment.lower() == "production":
         raise RuntimeError("Set a strong JWT_SECRET_KEY before starting in production.")
     if not settings.mfa_encryption_key:
         raise RuntimeError("Set MFA_ENCRYPTION_KEY before starting in production.")
+
+if settings.smtp_host:
+    from urllib.parse import urlsplit
+    origin = urlsplit(settings.public_origin)
+    local = settings.environment == "development" and origin.hostname in {"localhost", "127.0.0.1"}
+    if (not settings.smtp_sender or not origin.hostname or origin.username or origin.password
+            or origin.path not in ("", "/") or origin.query or origin.fragment
+            or (origin.scheme != "https" and not (local and origin.scheme == "http"))):
+        raise RuntimeError("Set SMTP_SENDER and a trusted HTTPS PUBLIC_ORIGIN for account links.")

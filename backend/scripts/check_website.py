@@ -1,0 +1,150 @@
+"""Run from backend with python -m scripts.check_website and Playwright installed."""
+import os
+import tempfile
+import threading
+import time
+
+import pyotp
+import uvicorn
+from playwright.sync_api import sync_playwright
+
+
+def check(browser, origin, mailbox, width):
+    page = browser.new_page(viewport={"width": width, "height": 820})
+    page.set_default_timeout(10000)
+    errors = []
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    for path in ["/app/admin.html", "/app/farmer.html", "/app/access.html",
+                 "/app/workspace.html", "/app/signup.html", "/"]:
+        page.goto(origin + path)
+        page.wait_for_selector(".preferences")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), path
+        assert not page.evaluate("""Array.from(document.querySelectorAll('a[href^="#"]'))
+            .filter(a => a.hash && !document.getElementById(a.hash.slice(1))).map(a => a.hash)"""), path
+        if path == "/app/farmer.html":
+            page.click(".field-map button:first-child")
+            assert "Zone A" in page.inner_text("#reading")
+        if path == "/app/access.html":
+            page.wait_for_selector("#request")
+    if width < 500:
+        page.click(".menu-toggle")
+        page.click('.main-nav a[href="#pricing"]')
+    page.click(".preferences")
+    for language in ["te", "hi", "en"]:
+        page.select_option("[name=language]", language)
+        assert page.get_attribute("html", "lang") == language
+    page.select_option("[name=theme]", "dark")
+    page.click("dialog button")
+    page.wait_for_function("document.querySelector('#monthly').textContent.includes('1,000')")
+    page.check("[value=automation]")
+    page.click("#quote summary")
+    page.check("[value=Rice]")
+    assert "2,500" in page.inner_text("#monthly")
+    email = f"farmer{width}@example.org"
+    password = "BrowserExample123"
+
+    def submit(selector, **fields):
+        for key, value in fields.items():
+            page.fill(f"{selector} [name={key}]", value)
+        page.click(selector + " .button-primary")
+
+    submit("#quote", full_name="Farm Owner", email=email)
+    page.get_by_text("saved. Thank you", exact=False).wait_for()
+    page.click(".hero-actions .button-primary")
+    submit("#signup", full_name="Farm Owner", email=email, password=password, confirm=password)
+    page.wait_for_selector("#continue")
+    assert mailbox[-1][:2] == (email, "verify")
+    page.goto(origin + "/app/access.html#verify=" + mailbox[-1][2])
+    page.wait_for_selector("#complete")
+    submit("#complete", current=password)
+    page.click("#continue")
+    submit("#login", email=email, password=password)
+    page.wait_for_selector("#welcome")
+    page.click("#logout")
+    page.click('#help a[href="access.html"]')
+    submit("#request", email=email)
+    page.wait_for_selector("#continue")
+    assert mailbox[-1][:2] == (email, "reset")
+    page.goto(origin + "/app/access.html#reset=" + mailbox[-1][2])
+    changed = "ChangedExample456"
+    submit("#complete", password=changed, confirm=changed)
+    page.click("#continue")
+    submit("#login", email=f"admin{width}@example.org", password=password)
+    page.click("#setup")
+    page.wait_for_selector("#secret")
+    totp = pyotp.TOTP(page.inner_text("#secret"))
+    submit("#verify", code=totp.now())
+    page.click("#saved")
+    page.click("#mfa summary")
+    submit("#login", email=f"admin{width}@example.org", password=password, otp=totp.now())
+    page.click("#latest")
+    page.get_by_text("Crops · Rice", exact=False).first.wait_for()
+    submit("[data-route=farms]", name=f"Farm {width}", location="South")
+    page.get_by_text(f"Farm {width}", exact=True).first.wait_for()
+    page.select_option("#growers", label="Farm Owner · " + email)
+    page.select_option("#choices", value=page.locator("#choices option").filter(has_text=f"Farm {width}").get_attribute("value"))
+    submit("[data-route=memberships]")
+    page.get_by_text("Farmer assigned.").wait_for()
+    page.locator("#farms .assigned").filter(has_text="Farm Owner").first.wait_for()
+    page.click("#logout")
+    submit("#login", email=email, password=changed)
+    page.wait_for_selector("#farms article")
+    assert page.locator("#farms article").count() == 1
+    assert not page.is_visible("#manage")
+    page.context.clear_cookies(name="tt_access")
+    page.reload()
+    page.wait_for_selector("#farms article")
+    assert "Farm " + str(width) in page.inner_text("#farms")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.click("#logout")
+    page.wait_for_selector("#login")
+    assert not errors, errors
+    page.close()
+    print(browser.version, width, "passed")
+
+
+def main():
+    with tempfile.TemporaryDirectory() as tmp:
+        os.environ.update(DATABASE_URL=f"sqlite:///{tmp}/check.db", ENVIRONMENT="development",
+                          COOKIE_SECURE="false", COOKIE_DOMAIN="", SMTP_HOST="",
+                          FIREBASE_GOOGLE_ENABLED="false", FIREBASE_PHONE_ENABLED="false",
+                          JWT_SECRET_KEY="test-only-website-check-local-credentials")
+        from app.web import app
+        from app.config import settings
+        from app.database import Base, engine, SessionLocal
+        from app.routers import accounts
+        from app.models import User
+        from app.security import hash_password
+
+        if engine.url.database != f"{tmp}/check.db":
+            raise RuntimeError("Unexpected test database")
+        settings.brain_plan_dir = settings.brain_evaluation_file = None
+        settings.smtp_host = "capture.invalid"
+        mailbox = []
+        accounts.deliver = lambda *args: mailbox.append(args)
+        Base.metadata.create_all(engine)
+        with SessionLocal() as db:
+            for size in [390, 1366]:
+                db.add(User(email=f"admin{size}@example.org", role="admin", full_name="Admin",
+                            password_hash=hash_password("BrowserExample123")))
+            db.commit()
+        server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=0, log_level="error"))
+        thread = threading.Thread(target=server.run, daemon=True)
+        thread.start()
+        for _ in range(100):
+            if server.started:
+                break
+            time.sleep(.05)
+        try:
+            origin = "http://127.0.0.1:" + str(server.servers[0].sockets[0].getsockname()[1])
+            with sync_playwright() as pw:
+                check(pw.chromium.launch(channel="chrome"), origin, mailbox, 390)
+                check(pw.firefox.launch(), origin, mailbox, 1366)
+        finally:
+            server.should_exit = True
+            thread.join(timeout=5)
+            engine.dispose()
+
+
+if __name__ == "__main__":
+    main()

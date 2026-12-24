@@ -39,3 +39,5 @@ FIREBASE_PHONE_ENABLED=true
 Only public web app settings belong here. Never paste a service account key into these fields. Firebase handles Google and SMS verification. Kultiva checks the ID token and creates its own session. Choose Sign up on first use. Matching email addresses do not link existing accounts. Administrator accounts continue to use email and MFA.
 
 See [Google sign-in](https://firebase.google.com/docs/auth/web/google-signin), [phone authentication](https://firebase.google.com/docs/auth/web/phone-auth) and [ID token validation](https://firebase.google.com/docs/auth/admin/verify-id-tokens).
+
+See [Phase 5 website checks and email configuration](docs/PHASE5.md) for account verification, recovery and browser testing.

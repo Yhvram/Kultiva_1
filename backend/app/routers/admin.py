@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from app.audit import record_audit
 from app.database import get_db
 from app.dependencies import require_admin
-from app.models import Farm, FarmMembership, User
+from app.models import AccountLink, Farm, FarmMembership, User
 from app.schemas import FarmCreate, FarmResponse, MembershipCreate, UserCreate, UserResponse
 from app.security import hash_password
 
@@ -44,7 +44,9 @@ def create_farm(payload: FarmCreate, db: Session = Depends(get_db), admin: User 
 def assign_farmer(payload: MembershipCreate, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
     user = db.get(User, payload.user_id)
     farm = db.get(Farm, payload.farm_id)
-    if user is None or user.role != "farmer" or farm is None:
+    link = db.get(AccountLink, payload.user_id)
+    if (user is None or not user.is_active or user.role != "farmer" or farm is None
+            or (link and link.pending)):
         raise HTTPException(status_code=404, detail="Farmer or farm not found")
     existing = db.scalar(select(FarmMembership).where(
         FarmMembership.user_id == payload.user_id,
@@ -66,6 +68,14 @@ def list_all_farms(db: Session = Depends(get_db), admin: User = Depends(require_
 
 @router.get("/users", response_model=list[UserResponse], response_model_exclude_none=True)
 def list_farmers(db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    pending = select(AccountLink.user_id).where(AccountLink.pending.is_(True))
     return list(db.scalars(select(User).where(
-        User.role == "farmer", User.is_active.is_(True)
+        User.role == "farmer", User.is_active.is_(True), User.id.not_in(pending)
     ).order_by(User.full_name, User.id)))
+
+
+@router.get("/memberships", response_model=list[MembershipCreate])
+def list_memberships(db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    return list(db.scalars(select(FarmMembership).join(User).where(
+        User.role == "farmer", User.is_active.is_(True)
+    ).order_by(FarmMembership.id)))

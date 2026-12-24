@@ -13,8 +13,8 @@
 <body>
   <header class="site-header">
     <a class="brand" href="index.html"><span class="brand-mark">K</span><span>Kultiva</span></a>
-    <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
-    <nav class="main-nav" aria-label="Main navigation">
+    <button class="menu-toggle" aria-label="Toggle navigation" aria-controls="main-navigation" aria-expanded="false">☰</button>
+    <nav id="main-navigation" class="main-nav" aria-label="Main navigation">
       <a href="#platform">Platform</a><a href="#pricing">Pricing</a><a href="app/signup.html">Sign up</a>
       <a class="nav-login" href="app/workspace.html">Sign in</a>
     </nav>
@@ -71,6 +71,7 @@
 
           <small>Select all that apply. Pricing uses your total acreage.</small>
           <div>
+            <label><input type="checkbox" name="crop" value="Rice">Rice</label>
             <label><input type="checkbox" name="crop" value="Wheat">Wheat</label>
             <label><input type="checkbox" name="crop" value="Maize">Maize</label>
             <label><input type="checkbox" name="crop" value="Cotton">Cotton</label>

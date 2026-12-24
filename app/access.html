@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Account access | Kultiva</title>
+  <link rel="stylesheet" href="../static/css/styles.css">
+  <link rel="stylesheet" href="../static/css/workspace.css">
+  <link rel="stylesheet" href="../static/css/design.css">
+  <script src="../static/js/settings.js"></script>
+  <script defer src="../static/js/passwords.js"></script>
+  <script type="module" src="../static/js/access.js"></script>
+</head>
+<body class="app-body">
+  <header class="app-topbar">
+    <a class="brand" href="../index.html"><span class="brand-mark">K</span>Kultiva</a>
+    <a class="nav-login" href="workspace.html">Sign in</a>
+  </header>
+  <main>
+    <section class="panel compact">
+      <h1>Account access</h1>
+      <form id="request" method="post" hidden>
+        <label>Email<input type="email" name="email" autocomplete="email" maxlength="255" required></label>
+        <label>Choose an action<select name="purpose">
+          <option value="reset">Reset password</option>
+          <option value="verify">Resend verification email</option>
+        </select></label>
+        <button class="button button-primary">Send email</button>
+      </form>
+      <form id="complete" method="post" hidden>
+        <label id="existing">Enter your signup password<input name="current" autocomplete="current-password" type="password" maxlength="128" required></label>
+        <div id="new-fields">
+          <label>New password<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+          <small>Use at least 12 characters including letters and numbers.</small>
+          <label>Confirm password<input name="confirm" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+        </div>
+        <button class="button button-primary"><span id="verify-action">Verify email</span><span id="reset-action">Reset password</span></button>
+      </form>
+      <p id="feedback" role="status" tabindex="-1"></p>
+      <a id="again" href="access.html" hidden>Request a new email</a>
+      <a id="continue" href="workspace.html" class="button button-primary" hidden>Sign in to Kultiva →</a>
+    </section>
+  </main>
+</body>
+</html>

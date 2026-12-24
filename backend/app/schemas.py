@@ -12,8 +12,9 @@ class TokenResponse(BaseModel):
 
 
 class UserCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     email: EmailStr
-    full_name: str = Field(min_length=2, max_length=160)
+    full_name: str = Field(min_length=2, max_length=160, pattern=r"\S.*\S")
     password: str = Field(min_length=12, max_length=128)
     role: str = Field(default="farmer", pattern="^farmer$")
 
@@ -29,6 +30,7 @@ class UserResponse(BaseModel):
 
 
 class FarmCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
     name: str = Field(min_length=2, max_length=160)
     location: str = Field(default="", max_length=255)
 

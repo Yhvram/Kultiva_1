@@ -8,6 +8,7 @@ for (const input of document.querySelectorAll('input[type=password]')) {
   toggle.type = "button";
   toggle.className = "reveal";
   function visibility(show) {
+    toggle.setAttribute("aria-pressed", String(show));
     input.type = show ? "text" : "password";
     toggle.textContent = translate(show ? "Hide" : "Show");
   }

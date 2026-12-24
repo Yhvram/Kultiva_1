@@ -193,3 +193,51 @@ details p,#welcome p{line-height:1.6;color:var(--muted)}
 #provider-error{color:#a83624}
 #provider-error:empty,#captcha:empty{display:none}
 [data-mode=dark] #provider-error{color:#ffb7a6}
+
+/* Survey-paper grid. Align the major lines with the content gutter. */
+:root {
+  --grid-step: clamp(28px, 3.5vw, 56px);
+  --grid-fine: rgb(42 78 58 / 5%);
+  --grid-major: rgb(42 78 58 / 9%);
+}
+:root[data-mode=dark] {
+  --grid-fine: rgb(193 221 201 / 5%);
+  --grid-major: rgb(193 221 201 / 10%);
+}
+
+@media screen and (forced-colors: none) {
+  .app-body { min-height: 100vh; }
+  .hero, .app-body {
+    position: relative;
+    isolation: isolate;
+  }
+  .hero::before, .app-body::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    --major-step: calc(4 * var(--grid-step));
+    background-image:
+      linear-gradient(to right, var(--grid-major) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-major) 1px, transparent 1px),
+      linear-gradient(to right, var(--grid-fine) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-fine) 1px, transparent 1px);
+    background-size:
+      var(--major-step) var(--major-step), var(--major-step) var(--major-step),
+      var(--grid-step) var(--grid-step), var(--grid-step) var(--grid-step);
+    background-position: var(--gutter) -1px;
+    opacity: .65;
+  }
+  .hero::before {
+    opacity: 1;
+    mask-image: linear-gradient(100deg, #0006, #0008 32%, #000 62%, #000a);
+  }
+}
+
+#help a, #again {text-decoration:underline;text-underline-offset:3px}
+#new-fields:not([hidden]) {display:grid;gap:14px}
+#feedback:focus {outline-offset:5px}
+#status[aria-busy="true"] {color:var(--muted)}
+.notice .nav-login {flex-shrink:0;display:inline-flex;align-items:center}
+#farms .assigned {display:block;overflow-wrap:anywhere;color:var(--muted)}

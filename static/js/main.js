@@ -16,3 +16,11 @@ nav?.addEventListener("click", () => {
   nav.classList.remove("nav-open");
   menuButton.setAttribute("aria-expanded", "false");
 });
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && nav?.classList.contains("nav-open")) {
+    nav.classList.remove("nav-open");
+    menuButton.setAttribute("aria-expanded", "false");
+    menuButton.focus();
+  }
+});

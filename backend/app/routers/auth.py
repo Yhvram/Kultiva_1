@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.database import get_db
 from app.dependencies import get_current_user
-from app.models import AuthSession, User
+from app.models import AccountLink, AuthSession, User
 from app.audit import record_audit
 from app.security import (
     create_access_token, decrypt_mfa_secret, encrypt_mfa_secret, hash_password,
@@ -88,7 +88,7 @@ def _check_csrf(request: Request) -> None:
 @router.post("/login", response_model=LoginResponse)
 def login(payload: LoginRequest, request: Request, response: Response, db: Session = Depends(get_db)):
     email = payload.email.lower()
-    user = db.scalar(select(User).where(User.email == email))
+    user = db.scalar(select(User).where(User.email == email).with_for_update())
     now = datetime.now(timezone.utc)
     if user:
         locked = user.locked_until
@@ -107,6 +107,10 @@ def login(payload: LoginRequest, request: Request, response: Response, db: Sessi
             record_audit(db, user, "auth.login.failed", "user", user.id, "Invalid credentials")
             db.commit()
         raise HTTPException(status_code=401, detail="Incorrect email or password")
+
+    link = db.get(AccountLink, user.id)
+    if link and link.pending:
+        raise HTTPException(403, "Verify your email before signing in. You can request another link.")
 
     if user.role == "admin" and user.mfa_enabled:
         accepted = bool(payload.otp and user.mfa_secret_encrypted and verify_totp(user.mfa_secret_encrypted, payload.otp))
@@ -142,7 +146,7 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
     if not raw or "." not in raw:
         raise HTTPException(status_code=401, detail="Refresh session missing")
     session_id, secret = raw.split(".", 1)
-    session = db.get(AuthSession, session_id)
+    session = db.get(AuthSession, session_id, with_for_update=True)
     now = datetime.now(timezone.utc)
     if session is None:
         raise HTTPException(status_code=401, detail="Refresh session invalid")
@@ -181,7 +185,7 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
     raw = request.cookies.get("tt_refresh")
     if raw and "." in raw:
         session_id = raw.split(".", 1)[0]
-        session = db.get(AuthSession, session_id)
+        session = db.get(AuthSession, session_id, with_for_update=True)
         if session and session.revoked_at is None:
             session.revoked_at = datetime.now(timezone.utc)
             record_audit(db, db.get(User, session.user_id), "auth.logout", "auth_session", session_id)
@@ -234,7 +238,7 @@ def mfa_enable(payload: MfaCodeRequest, response: Response, user: User = Depends
 
 
 @router.post("/password/change")
-def change_password(payload: PasswordChangeRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def change_password(payload: PasswordChangeRequest, response: Response, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     if not verify_password(payload.current_password, user.password_hash):
         raise HTTPException(status_code=400, detail="Current password is incorrect")
     try:
@@ -244,8 +248,12 @@ def change_password(payload: PasswordChangeRequest, user: User = Depends(get_cur
     if verify_password(payload.new_password, user.password_hash):
         raise HTTPException(status_code=400, detail="New password must differ from the current password")
     user.password_hash = new_hash
+    link = db.get(AccountLink, user.id)
+    if link:
+        link.digest = link.purpose = None
     now = datetime.now(timezone.utc)
     db.query(AuthSession).filter(AuthSession.user_id == user.id, AuthSession.revoked_at.is_(None)).update({"revoked_at": now})
     record_audit(db, user, "auth.password.changed", "user", user.id)
     db.commit()
+    _clear_auth_cookies(response)
     return {"message": "Password changed. All existing sessions have been revoked; sign in again."}

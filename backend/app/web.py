@@ -19,6 +19,6 @@ def home():
 
 @app.get("/app/{page}", include_in_schema=False)
 def dashboard(page: str):
-    if page not in {"signup.html", "workspace.html", "farmer.html", "admin.html"}:
+    if page not in {"access.html", "signup.html", "workspace.html", "farmer.html", "admin.html"}:
         raise HTTPException(404)
     return FileResponse(ROOT / "app" / page, headers={"Cache-Control": "no-store"})

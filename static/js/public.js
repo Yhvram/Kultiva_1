@@ -72,6 +72,7 @@ form.addEventListener("submit", async event => {
   const button = form.querySelector(".button-primary");
   const data = Object.fromEntries(new FormData(form));
   feedback.classList.remove("error");
+  if (button.disabled) return;
   button.disabled = true;
   feedback.textContent = translate("Saving…");
   try {
@@ -99,7 +100,7 @@ form.addEventListener("submit", async event => {
     const result = await response.json().catch(() => null);
     if (response.status !== 201 || !result) {
       throw new Error(typeof result?.detail === "string" ? result.detail :
-        "Could not save. Check the form and your connection.");
+        "Check your details and try again.");
     }
     form.reset();
     if (signup) {
@@ -115,7 +116,8 @@ form.addEventListener("submit", async event => {
     }
   } catch (error) {
     feedback.classList.add("error");
-    feedback.textContent = translate(error.message);
+    feedback.textContent = translate(error.name === "Error" ? error.message : "Connection failed. Please retry.");
+    feedback.scrollIntoView({block:"nearest"});
   } finally {
     button.disabled = false;
   }

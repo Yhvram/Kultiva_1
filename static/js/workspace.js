@@ -55,7 +55,7 @@ async function api(path, body) {
   }
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) {
-    throw new Error(typeof data?.detail === "string" ? data.detail : "Request failed. Check your entries and API connection.");
+    throw new Error(typeof data?.detail === "string" ? data.detail : "Check your details and try again.");
   }
   return data;
 }
@@ -64,17 +64,20 @@ let busy = false;
 async function run(task) {
   if (busy) return;
   busy = true;
-  message("");
-  const buttons = document.querySelectorAll("main button, #logout");
+  el("status").setAttribute("aria-busy", "true");
+  message("Working…");
+  const buttons = document.querySelectorAll("main button:enabled:not(#providers button), #logout:enabled");
   buttons.forEach(button => button.disabled = true);
   try {
     await task();
+    if (el("status").textContent === translate("Working…")) message("");
   } catch (error) {
-    message(error.message, true);
+    message(error instanceof TypeError || error.name === "TimeoutError" ? "Connection failed. Please retry." : error.message, true);
     el("status").scrollIntoView({block: "nearest"});
     if (el("signin").hidden && el("logout").hidden && el("backup").hidden) signedOut();
   } finally {
     buttons.forEach(button => button.disabled = false);
+    el("status").removeAttribute("aria-busy");
     busy = false;
   }
 }
@@ -164,6 +167,11 @@ async function dashboard() {
     const location = document.createElement("small");
     location.textContent = farm.location;
     row.append(name, location);
+    if (admin) {
+      const growers = document.createElement("small");
+      growers.className = "assigned";
+      row.append(growers);
+    }
     const checkEstimate = addEstimate(row, farm.id);
     el("farms").append(row);
     const title = farm.name + " (#" + farm.id + ")";
@@ -182,6 +190,18 @@ async function loadFarmers(selected = "") {
     el("growers").add(new Option(user.full_name + " · " + (user.email || user.phone), user.id));
   }
   el("growers").value = selected;
+  const links = await api("admin/memberships");
+  const names = new Map(users.map(user => [user.id, user.full_name + " (#" + user.id + ")"]));
+  const byFarm = new Map();
+  for (const link of links) {
+    if (!names.has(link.user_id)) continue;
+    if (!byFarm.has(link.farm_id)) byFarm.set(link.farm_id, []);
+    byFarm.get(link.farm_id).push(names.get(link.user_id));
+  }
+  for (const row of el("farms").querySelectorAll("article")) {
+    const assigned = byFarm.get(Number(row.dataset.id));
+    row.querySelector(".assigned").textContent = assigned?.join(", ") || translate("No farmers assigned");
+  }
 }
 
 function filterFarms(page = 0) {
@@ -270,9 +290,10 @@ for (const form of document.querySelectorAll("[data-route]")) {
     const result = await api("admin/" + route, data);
     form.reset();
     if (route === "users") await loadFarmers(result.id);
+    if (route === "memberships") await loadFarmers();
     if (route === "farms") await dashboard();
     el("status").scrollIntoView({block:"nearest"});
-    message(route === "users" ? "Farmer created. Farmer ID " + result.id :
+    message(route === "users" ? translate("Farmer created. Farmer ID") + " " + result.id :
       route === "farms" ? "Farm created." : "Farmer assigned.");
   });
 }
