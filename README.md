@@ -41,3 +41,5 @@ Only public web app settings belong here. Never paste a service account key into
 See [Google sign-in](https://firebase.google.com/docs/auth/web/google-signin), [phone authentication](https://firebase.google.com/docs/auth/web/phone-auth) and [ID token validation](https://firebase.google.com/docs/auth/admin/verify-id-tokens).
 
 See [Phase 5 website checks and email configuration](docs/PHASE5.md) for account verification, recovery and browser testing.
+
+See [Phase 6 cloud deployment](docs/PHASE6.md) for separate Neon and Render environments, encrypted backups, restore checks and cutover.

@@ -6,3 +6,10 @@
 **/.pytest_cache/
 *.py[cod]
 backend/*.db
+# Private deployment material
+*.dump
+*.dump.enc
+*.backup
+*.key
+.env.*
+!.env.example

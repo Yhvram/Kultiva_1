@@ -1,4 +1,5 @@
 from pathlib import Path
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -33,6 +34,15 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
+    @field_validator("database_url")
+    @classmethod
+    def use_psycopg(cls, value: str) -> str:
+        # Preserve URL escaping and TLS parameters from the provider.
+        for prefix in ("postgresql://", "postgres://"):
+            if value.startswith(prefix):
+                return "postgresql+psycopg://" + value[len(prefix):]
+        return value
+
     @property
     def allowed_origins(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
@@ -45,10 +55,23 @@ class Settings(BaseSettings):
 settings = Settings()
 
 if settings.environment.lower() == "production":
+    from cryptography.fernet import Fernet
+    from sqlalchemy.engine import make_url
+
+    target = make_url(settings.database_url)
+    if target.drivername != "postgresql+psycopg" or not target.host:
+        raise RuntimeError("Production requires a PostgreSQL DATABASE_URL.")
+    if target.query.get("sslmode") not in {"require", "verify-ca", "verify-full"}:
+        raise RuntimeError("Production DATABASE_URL must include sslmode=require or stronger.")
+    if not settings.secure_cookies:
+        raise RuntimeError("Secure cookies are required in production.")
+    if settings.jwt_secret_key.startswith("replace-"):
+        raise RuntimeError("Replace the JWT secret placeholder.")
     if len(settings.jwt_secret_key) < 32 or settings.jwt_secret_key == "development-only-change-this-secret":
         raise RuntimeError("Set a strong JWT_SECRET_KEY before starting in production.")
     if not settings.mfa_encryption_key:
         raise RuntimeError("Set MFA_ENCRYPTION_KEY before starting in production.")
+    Fernet(settings.mfa_encryption_key)
 
 if settings.smtp_host:
     from urllib.parse import urlsplit

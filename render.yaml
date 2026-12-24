@@ -1,0 +1,25 @@
+# Staging only. Use an empty, independent Neon database. One instance.
+services:
+  - type: web
+    name: kultiva-staging
+    runtime: python
+    branch: main
+    region: singapore
+    plan: free
+    autoDeployTrigger: "off"
+    buildCommand: python -m pip install -r backend/requirements.txt
+    startCommand: cd backend && python -m alembic upgrade head && python -m uvicorn app.web:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health/ready
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: MFA_ENCRYPTION_KEY
+        sync: false
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: CORS_ORIGINS
+        value: ""

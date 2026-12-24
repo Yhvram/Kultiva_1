@@ -1,4 +1,9 @@
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, HTTPException
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+from app.database import get_db
+from app.models import AccountLink, User
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.routers import accounts, admin, auth, brain, external, farms, public
@@ -36,3 +41,15 @@ app.include_router(brain.router, prefix="/api/v1")
 @app.get("/health", tags=["health"])
 def health():
     return {"status": "ok", "service": "terratwin-api"}
+
+
+@app.get("/health/ready", tags=["health"])
+def readiness(db: Session = Depends(get_db)):
+    """Check database connectivity and the account schema without reading records."""
+    try:
+        db.execute(select(User.external_id, AccountLink.pending).outerjoin(
+            AccountLink, AccountLink.user_id == User.id
+        ).limit(0))
+    except SQLAlchemyError:
+        raise HTTPException(status_code=503, detail="Database unavailable") from None
+    return {"status": "ready"}
