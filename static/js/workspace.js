@@ -35,7 +35,7 @@ async function send(path, body) {
   }
   return fetch(base + path, {
     method: body ? "POST" : "GET", credentials: "include", cache: "no-store",
-    headers, body: JSON.stringify(body), signal: AbortSignal.timeout(15000)
+    headers, body: JSON.stringify(body), signal: AbortSignal.timeout?.(path === "auth/login" ? 90000 : 15000)
   });
 }
 
@@ -132,7 +132,7 @@ async function dashboard() {
   const admin = user.role === "admin";
   if (admin && !user.mfa_enabled) return show("enroll");
   el("role").textContent = translate(admin ? "PLATFORM ADMINISTRATOR" : "FARMER WORKSPACE");
-  el("person").textContent = user.full_name;
+  el("person").textContent = user.username || user.full_name;
   el("account").hidden = user.external;
   el("manage").hidden = !admin;
   el("inbox").hidden = !admin;

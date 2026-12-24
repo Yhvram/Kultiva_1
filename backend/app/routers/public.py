@@ -2,7 +2,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -23,6 +23,8 @@ class Contact(BaseModel):
 
 
 class Signup(Contact):
+    # Older clients can still register without a handle.
+    username: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^[A-Za-z0-9_]{3,30}$")] | None = None
     password: str = Field(min_length=12, max_length=128)
 
 
@@ -38,7 +40,7 @@ def signup(payload: Signup, tasks: BackgroundTasks, db: Session = Depends(get_db
         hashed = hash_password(payload.password)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
-    user = User(full_name=payload.full_name, email=payload.email.lower(),
+    user = User(full_name=payload.full_name, username=payload.username, email=payload.email.lower(),
                 password_hash=hashed, role="farmer")
     db.add(user)
     try:
@@ -48,6 +50,10 @@ def signup(payload: Signup, tasks: BackgroundTasks, db: Session = Depends(get_db
         db.commit()
     except IntegrityError as exc:
         db.rollback()
+        if payload.username and db.scalar(select(User.id).where(
+            func.lower(User.username) == payload.username.lower()
+        )):
+            raise HTTPException(409, "Username already taken. Choose another.") from exc
         raise HTTPException(409, "Unable to register this email. Try signing in.") from exc
     if settings.smtp_host:
         return {"message": "Check your email to verify your account before signing in."}

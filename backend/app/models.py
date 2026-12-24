@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint, Text, Index
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint, Text, Index, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 
@@ -13,6 +13,8 @@ class User(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     email: Mapped[str | None] = mapped_column(String(255), unique=True, index=True)
+    username: Mapped[str | None] = mapped_column(String(30))
+    __table_args__ = (Index("ux_users_username", func.lower(username), unique=True),)
     phone: Mapped[str | None] = mapped_column(String(16), unique=True)
     external_id: Mapped[str | None] = mapped_column(String(255), unique=True)
     full_name: Mapped[str] = mapped_column(String(160), nullable=False)

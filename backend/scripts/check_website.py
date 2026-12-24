@@ -51,7 +51,7 @@ def check(browser, origin, mailbox, width):
     submit("#quote", full_name="Farm Owner", email=email)
     page.get_by_text("saved. Thank you", exact=False).wait_for()
     page.click(".hero-actions .button-primary")
-    submit("#signup", full_name="Farm Owner", email=email, password=password, confirm=password)
+    submit("#signup", username=f"Grower_{width}", full_name="Farm Owner", email=email, password=password, confirm=password)
     page.wait_for_selector("#continue")
     assert mailbox[-1][:2] == (email, "verify")
     page.goto(origin + "/app/access.html#verify=" + mailbox[-1][2])
@@ -60,6 +60,7 @@ def check(browser, origin, mailbox, width):
     page.click("#continue")
     submit("#login", email=email, password=password)
     page.wait_for_selector("#welcome")
+    assert page.inner_text("#person") == f"Grower_{width}"
     page.click("#logout")
     page.click('#help a[href="access.html"]')
     submit("#request", email=email)

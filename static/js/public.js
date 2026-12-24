@@ -77,6 +77,8 @@ form.addEventListener("submit", async event => {
   feedback.textContent = translate("Saving…");
   try {
     if (signup) {
+      data.full_name = data.full_name.trim();
+      data.email = data.email.trim();
       if (data.password !== data.confirm) throw new Error(translate("Passwords do not match."));
       delete data.confirm;
     } else {
@@ -95,10 +97,24 @@ form.addEventListener("submit", async event => {
     }
     const response = await fetch(signup ? "/api/v1/auth/signup" : "/api/v1/inquiries", {
       method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify(data), credentials: "omit", signal: AbortSignal.timeout(15000)
+      body: JSON.stringify(data), credentials: "omit", signal: AbortSignal.timeout?.(signup ? 90000 : 15000)
     });
     const result = await response.json().catch(() => null);
     if (response.status !== 201 || !result) {
+      if (signup && response.status === 422 && Array.isArray(result?.detail)) {
+        const field = result.detail[0]?.loc?.[1];
+        const hints = {
+          full_name: "Enter at least two characters for your name.",
+          username: "Use 3–30 letters (A–Z), numbers or underscores.",
+          email: "Enter a valid email address.",
+          password: "Password must contain between 12 and 128 characters."
+        };
+        if (Object.hasOwn(hints, field)) {
+          form.elements[field].focus();
+          throw new Error(hints[field]);
+        }
+      }
+      if (response.status >= 500) throw new Error("Connection failed. Please retry.");
       throw new Error(typeof result?.detail === "string" ? result.detail :
         "Check your details and try again.");
     }
@@ -108,7 +124,9 @@ form.addEventListener("submit", async event => {
       document.querySelector("#providers").hidden = true;
       document.querySelector("#next").hidden = false;
       feedback.textContent = translate(result.message);
-      document.querySelector("#continue").hidden = false;
+      const next = document.querySelector("#continue");
+      next.hidden = false;
+      next.focus();
     } else {
       setUnit(false);
       calculate();

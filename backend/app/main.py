@@ -47,7 +47,7 @@ def health():
 def readiness(db: Session = Depends(get_db)):
     """Check database connectivity and the account schema without reading records."""
     try:
-        db.execute(select(User.external_id, AccountLink.pending).outerjoin(
+        db.execute(select(User.username, User.external_id, AccountLink.pending).outerjoin(
             AccountLink, AccountLink.user_id == User.id
         ).limit(0))
     except SQLAlchemyError:

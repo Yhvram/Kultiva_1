@@ -50,11 +50,13 @@
       </div>
       <form id="signup" method="post">
         <label>Full name<input required name="full_name" autocomplete="name" minlength="2" maxlength="160"></label>
+        <label>Username<input required name="username" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="30" pattern="[A-Za-z0-9_]{3,30}" aria-describedby="username-rule"></label>
+        <small id="username-rule">Use 3–30 letters (A–Z), numbers or underscores.</small>
         <label>Email<input required type="email" name="email" autocomplete="email" maxlength="255"></label>
         <label>Password<input required type="password" name="password" autocomplete="new-password" minlength="12" maxlength="128" aria-describedby="rule"></label>
         <div id="rule" aria-live="polite"><span>12+ characters</span><span>One letter</span><span>One number</span></div>
         <label>Confirm password<input required type="password" name="confirm" autocomplete="new-password" maxlength="128"></label>
-        <p>Kultiva saves your name and email for account access. An administrator assigns your farms separately.</p>
+        <p>Kultiva saves your name, username and email for account access. An administrator assigns your farms separately.</p>
         <button class="button button-primary">Create account</button>
       </form>
       <p role="status" id="feedback"></p>

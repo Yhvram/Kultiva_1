@@ -262,6 +262,11 @@ Fruits|फल|పండ్లు
 Other crop (optional)|अन्य फ़सल (वैकल्पिक)|ఇతర పంట (ఐచ్ఛికం)
 e.g. Turmeric|जैसे हल्दी|ఉదా. పసుపు
 Request a quote|कीमत पूछें|ధర వివరాలు అడగండి
+Username|यूज़रनेम|వినియోగదారు పేరు
+Use 3–30 letters (A–Z), numbers or underscores.|3–30 अक्षर (A–Z), अंक या अंडरस्कोर इस्तेमाल करें।|3–30 అక్షరాలు (A–Z), అంకెలు లేదా అండర్‌స్కోర్లు వాడండి.
+Username already taken. Choose another.|यह यूज़रनेम पहले से लिया गया है। दूसरा चुनें।|ఈ వినియోగదారు పేరు ఇప్పటికే వాడుకలో ఉంది. మరొకటి ఎంచుకోండి.
+Enter a valid email address.|सही ईमेल पता दर्ज करें।|సరైన ఇమెయిల్ చిరునామా ఇవ్వండి.
+Enter at least two characters for your name.|नाम में कम से कम दो अक्षर लिखें।|పేరులో కనీసం రెండు అక్షరాలు ఇవ్వండి.
 Full name|पूरा नाम|పూర్తి పేరు
 Email|ईमेल|ఇమెయిల్
 Farm needs (optional)|खेत की ज़रूरतें (वैकल्पिक)|పొలం అవసరాలు (ఐచ్ఛికం)
@@ -279,7 +284,7 @@ Create your account|अपना खाता बनाएँ|మీ ఖాత�
 Password|पासवर्ड|పాస్‌వర్డ్
 Confirm password|पासवर्ड दोहराएँ|పాస్‌వర్డ్ నిర్ధారించండి
 Use at least 12 characters including letters and numbers.|कम से कम 12 वर्ण रखें, अक्षर और अंक शामिल करें।|అక్షరాలు, అంకెలతో కనీసం 12 అక్షరాలు వాడండి.
-Kultiva saves your name and email for account access. An administrator assigns your farms separately.|Kultiva खाते के लिए आपका नाम और ईमेल सहेजता है। प्रशासक आपके खेत अलग से जोड़ता है।|ఖాతా కోసం Kultiva మీ పేరు, ఇమెయిల్ భద్రపరుస్తుంది. నిర్వాహకులు మీ పొలాలను విడిగా కేటాయిస్తారు.
+Kultiva saves your name, username and email for account access. An administrator assigns your farms separately.|Kultiva खाते के लिए आपका नाम, यूज़रनेम और ईमेल सहेजता है। प्रशासक आपके खेत अलग से जोड़ता है।|ఖాతా కోసం Kultiva మీ పేరు, వినియోగదారు పేరు, ఇమెయిల్ భద్రపరుస్తుంది. నిర్వాహకులు మీ పొలాలను విడిగా కేటాయిస్తారు.
 Create account|खाता बनाएँ|ఖాతా తెరవండి
 Sign in to Kultiva →|Kultiva में साइन इन करें →|Kultivaలో సైన్ ఇన్ చేయండి →
 Administrator code (if enrolled)|प्रशासक कोड (यदि पंजीकृत हैं)|నిర్వాహక కోడ్ (నమోదైతే)

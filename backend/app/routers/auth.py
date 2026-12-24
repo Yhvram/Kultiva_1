@@ -134,7 +134,7 @@ def finish_login(db: Session, user: User, response: Response):
     _set_auth_cookies(response, access, refresh, secrets.token_urlsafe(32))
     return LoginResponse(
         access_token=access,
-        user={"id": user.id, "email": user.email, "full_name": user.full_name, "role": user.role},
+        user={"id": user.id, "email": user.email, "full_name": user.full_name, "username": user.username, "role": user.role},
         mfa_setup_required=(user.role == "admin" and not user.mfa_enabled),
     )
 
@@ -176,7 +176,7 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
     refresh_value = f"{session.id}.{new_secret}"
     _set_auth_cookies(response, access, refresh_value, secrets.token_urlsafe(32))
     db.commit()
-    return LoginResponse(access_token=access, user={"id": user.id, "email": user.email, "full_name": user.full_name, "role": user.role}, mfa_setup_required=(user.role == "admin" and not user.mfa_enabled))
+    return LoginResponse(access_token=access, user={"id": user.id, "email": user.email, "full_name": user.full_name, "username": user.username, "role": user.role}, mfa_setup_required=(user.role == "admin" and not user.mfa_enabled))
 
 
 @router.post("/logout")
@@ -196,7 +196,7 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
 
 @router.get("/me")
 def read_me(user: User = Depends(get_current_user)):
-    return {"id": user.id, "email": user.email, "full_name": user.full_name, "role": user.role, "mfa_enabled": user.mfa_enabled, "external": bool(user.external_id)}
+    return {"id": user.id, "email": user.email, "full_name": user.full_name, "username": user.username, "role": user.role, "mfa_enabled": user.mfa_enabled, "external": bool(user.external_id)}
 
 
 @router.post("/mfa/setup")

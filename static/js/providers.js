@@ -44,7 +44,10 @@ async function init() {
     const response = await fetch("/api/v1/auth/providers", {signal: AbortSignal.timeout(8000)});
     if (!response.ok) throw new Error();
     const config = await response.json();
-    if (!config["google.com"] && !config.phone) throw new Error();
+    if (!config["google.com"] && !config.phone) {
+      byId("providers").hidden = true;
+      return;
+    }
     const base = "https://www.gstatic.com/firebasejs/11.10.0/";
     const app = await import(base + "firebase-app.js");
     sdk = await import(base + "firebase-auth.js");
