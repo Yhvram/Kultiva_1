@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     brain_evaluation_file: Path | None = None
     brain_plan_dir: Path | None = None
     environment: str = "development"
+    staging_mode: bool = False
+
     database_url: str = "sqlite:///./terratwin_dev.db"
     jwt_secret_key: str = "development-only-change-this-secret"
     jwt_algorithm: str = "HS256"
@@ -35,6 +37,13 @@ class Settings(BaseSettings):
     login_lock_minutes: int = 15
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    def check_release_mail(self):
+        if self.environment.lower() != "production" or self.staging_mode:
+            return
+        if (not self.mail_enabled or self.mail_test_recipient.strip()
+                or "@resend.dev" in self.smtp_sender.lower()):
+            raise RuntimeError("Production needs email delivery for all customers from a verified domain.")
 
     @field_validator("database_url")
     @classmethod
@@ -63,6 +72,7 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+settings.check_release_mail()
 
 if settings.environment.lower() == "production":
     from cryptography.fernet import Fernet

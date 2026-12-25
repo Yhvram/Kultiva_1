@@ -1,4 +1,7 @@
 from fastapi import Depends, FastAPI, HTTPException
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from app.limits import WriteLimiter
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -17,9 +20,25 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type", "X-CSRF-Token"],
 )
 
+writes = WriteLimiter()
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request, exc):
+    # Keep field locations for form hints without echoing submitted credentials.
+    details = [{"loc": e["loc"], "type": e["type"]} for e in exc.errors()]
+    return JSONResponse({"detail": details}, status_code=422)
+
+
 @app.middleware("http")
 async def security_headers(request, call_next):
-    response = await call_next(request)
+    source = request.client.host if request.client else "unknown"
+    if (request.method == "POST" and settings.environment.lower() == "production"
+            and not writes.allow(request.url.path, source)):
+        response = JSONResponse({"detail": "Too many requests. Try again in one minute."},
+                                status_code=429, headers={"Retry-After": "60"})
+    else:
+        response = await call_next(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers.setdefault("X-Frame-Options", "DENY")

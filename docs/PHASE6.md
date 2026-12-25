@@ -2,6 +2,8 @@
 
 Use one Render web service per environment. Each serves the HTML, JavaScript and API from the same HTTPS origin. Give each service an independent Neon PostgreSQL database. Keep the repository root as the build directory. The frontend lives outside backend. GitHub Pages alone cannot run this application.
 
+See [production backups](PRODUCTION_BACKUPS.md) for the independent encrypted archive and recovery procedure.
+
 ## Staging sign-in providers
 
 Apply Alembic through revision `20261224_06` before deploying. In Render, open
@@ -41,7 +43,7 @@ Apply Alembic through revision `20261224_06` before deploying. In Render, open
 
 4. In [Render](https://dashboard.render.com), choose **New → Blueprint**. Connect Yhvram/Kultiva_1, branch main, path `render.yaml`. Check the preview for one free web service and no extra resources. Adjust the service name if taken. If a service already exists, review its settings before creating another. Leave automatic Blueprint sync off for manual control.
 5. Enter DATABASE_URL and MFA_ENCRYPTION_KEY when prompted. Render generates JWT_SECRET_KEY. Save the keys securely and keep them stable. The staging service uses production security settings, one instance and startup migrations. It is a public URL, not a private staging network. The empty CORS list permits normal same-origin use. Do not override the repository's Python 3.13 selection.
-6. After deploy, open the assigned HTTPS URL, /health and /health/ready. Expect HTTP 200 and status ready from the latter. Check signup, login, pricing inquiry, languages, sign-out and restricted admin access. Use fake data. The free plan cannot send SMTP on port 587. Use a paid staging service before testing actual email delivery. Avoid adding sensitive farm data to staging.
+6. After deploy, open the assigned HTTPS URL, /health and /health/ready. Expect HTTP 200 and status ready from the latter. Check signup, login, pricing inquiry, languages, sign-out and restricted admin access. Use fake data. Use Resend over HTTPS on free staging. STAGING_MODE=true permits the owner-only test sender while retaining production cookie and TLS checks. Avoid adding sensitive farm data to staging.
 7. To create an administrator from a trusted terminal with the backend environment activated, set DATABASE_URL temporarily to the correct direct URL using a secret manager or hidden prompt. Verify the hostname before creating an account. Use the direct account-creation command below with your own address and name. Never pass a password argument. Sign in and enroll MFA in that environment.
 
    ```sh
@@ -50,7 +52,7 @@ Apply Alembic through revision `20261224_06` before deploying. In Render, open
 
 ## 2. Rehearse and transfer data
 
-Keep production offline during import. Review the local records for personal data and test accounts before deciding what to transfer. A clean installation can skip the restore and let the production pre-deploy migration initialize an empty database.
+Keep production offline during import. Review the local records for personal data and test accounts before deciding what to transfer. For a clean installation, skip the restore. Run Alembic separately as the database owner after verifying the project, branch and empty schema. Check the revision and permissions before starting the app.
 
 1. In Neon create a **separate, empty production project**, PostgreSQL 16. Use its direct URL for transfer. Configure the restore window and alerts appropriate to the selected plan. Do not create staging as a copy of sensitive production data.
 2. Before the final transfer stop local writes, keep the database running and take a fresh snapshot. From backend on this Mac run `.venv/bin/python -m scripts.cloud_backup`. This uses Docker to export the local Compose database and tests recovery in a temporary network-isolated instance. It compares table counts and Alembic version. This helper loads the archive in memory and is for the current small local database. It is not a scheduled backup of Neon.
@@ -83,11 +85,12 @@ Keep production offline during import. Review the local records for personal dat
 
 ## 3. Production release gate
 
-1. Review costs first. In Render choose a **separate Blueprint** from the same repository with path `deploy/production.yaml`. It requests a paid Starter instance and runs Alembic before startup. Confirm the exact plan, region, name and price before applying. The free staging configuration and production configuration target different services.
-2. Enter the production direct DATABASE_URL, MFA_ENCRYPTION_KEY, PUBLIC_ORIGIN (the exact trusted HTTPS website origin), SMTP_HOST, SMTP_SENDER, SMTP_USERNAME and SMTP_PASSWORD. Use STARTTLS on port 587. Confirm delivery and reset links. Configure Firebase separately as described in the README for Google and phone authentication. Do not copy local .env files wholesale.
-3. Check /health/ready, account confirmation, password reset, MFA, farm assignment, isolation and pricing inquiries. Configure monitoring, rate limits, logging, recovery tests and an independent encrypted backup schedule. Do not open public registration for real customers before the security review. The old Compose password in Git history must be retired and never reused.
-4. When approved, open Render **Settings → Custom Domains**. Add only a domain you control. Use the DNS records Render displays, verify the certificate, update PUBLIC_ORIGIN and Firebase authorized domains, and retest sign-in. No CNAME file in Git is required. Leave GitHub Pages DNS untouched until ready to switch.
-5. Monitor errors after traffic moves. Keep the old database read-only until verification is complete. If a deployment fails, revert the service to a compatible build. After new writes begin, reconcile them before any database rollback. Never downgrade a populated schema blindly.
+1. Review costs first. In Render choose a **separate Blueprint** from the same repository with path `deploy/production.yaml`. It requests a paid Starter instance. Run migrations separately as neondb_owner and use only kultiva_app for runtime access. Confirm the exact plan, region, name and price before applying. The free staging configuration and production configuration target different services.
+2. Enter the production DATABASE_URL, MFA_ENCRYPTION_KEY, PUBLIC_ORIGIN (the exact trusted HTTPS website origin), RESEND_API_KEY and verified SMTP_SENDER. Keep STAGING_MODE=false and MAIL_TEST_RECIPIENT unset. Confirm delivery and reset links. Configure Firebase separately as described in the README for Google and phone authentication. Do not copy local .env files wholesale.
+3. The app limits public writes per client and globally in one process. Validate client IP attribution through the hosting proxy before rollout. Never trust arbitrary forwarded headers. Use a shared limiter before adding workers or instances. Review the 429 response rate and authentication audit records. Set up independent alerts for readiness failures, failed mail and missing backups.
+4. Check /health/ready, account confirmation, password reset, MFA, farm assignment, isolation and pricing inquiries. Configure monitoring, rate limits, logging, recovery tests and an independent encrypted backup schedule. Do not open public registration for real customers before the security review. The old Compose password in Git history must be retired and never reused.
+5. When approved, open Render **Settings → Custom Domains**. Add only a domain you control. Use the DNS records Render displays, verify the certificate, update PUBLIC_ORIGIN and Firebase authorized domains, and retest sign-in. No CNAME file in Git is required. Leave GitHub Pages DNS untouched until ready to switch.
+6. Monitor errors after traffic moves. Keep the old database read-only until verification is complete. If a deployment fails, revert the service to a compatible build. After new writes begin, reconcile them before any database rollback. Never downgrade a populated schema blindly.
 
 Both Blueprints default to manual code deploys. Phase 8 will add CI-gated releases. The app currently needs no durable Render disk for user data. Brain JSON files are local inputs. R2 or another private object store needs a separate adapter and access policy before hosted model output can be enabled.
 

@@ -84,3 +84,8 @@ with engine.connect() as conn:
     assert tuple(row) == (0, False, None, None, None)
 print("Fresh install, Phase 2 schema and populated upgrade passed")
 PY
+
+# Optional archive rehearsal on the populated, disposable database above.
+if [ "${CHECK_ARCHIVE:-0}" = 1 ]; then
+    PYTHONPATH="${PYTHONPATH:-}" .venv/bin/python -m scripts.check_archive "$container"
+fi

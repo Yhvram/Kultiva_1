@@ -13,6 +13,8 @@ services:
     envVars:
       - key: ENVIRONMENT
         value: production
+      - key: STAGING_MODE
+        value: "true"
       - key: DATABASE_URL
         sync: false
       - key: JWT_SECRET_KEY

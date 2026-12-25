@@ -99,9 +99,21 @@ def login(payload: LoginRequest, request: Request, response: Response, db: Sessi
                 user.mfa_recovery_codes = remaining
                 accepted = True
         if not accepted:
+            if payload.otp:
+                failed_login(db, user)
             raise HTTPException(status_code=401, detail="A valid administrator MFA code is required")
 
     return finish_login(db, user, response)
+
+
+def failed_login(db: Session, user: User):
+    now = datetime.now(timezone.utc)
+    user.failed_login_attempts += 1
+    if user.failed_login_attempts >= settings.login_max_attempts:
+        user.locked_until = now + timedelta(minutes=settings.login_lock_minutes)
+        user.failed_login_attempts = 0
+    record_audit(db, user, "auth.login.failed", "user", user.id, "Invalid credentials")
+    db.commit()
 
 
 def check_password_login(db: Session, user: User | None, password: str):
@@ -116,12 +128,7 @@ def check_password_login(db: Session, user: User | None, password: str):
     valid = user is not None and user.is_active and verify_password(password, user.password_hash)
     if not valid:
         if user:
-            user.failed_login_attempts += 1
-            if user.failed_login_attempts >= settings.login_max_attempts:
-                user.locked_until = now + timedelta(minutes=settings.login_lock_minutes)
-                user.failed_login_attempts = 0
-            record_audit(db, user, "auth.login.failed", "user", user.id, "Invalid credentials")
-            db.commit()
+            failed_login(db, user)
         raise HTTPException(status_code=401, detail="Incorrect email or password")
 
     link = db.get(AccountLink, user.id)

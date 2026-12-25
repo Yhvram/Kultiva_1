@@ -13,3 +13,5 @@ backend/*.db
 *.key
 .env.*
 !.env.example
+*.dump.age
+*.agekey

@@ -92,3 +92,16 @@ def test_browser_enrollment_and_recovery(client):
     assert client.get("/api/v1/admin/farms").status_code == 200
     assert client.post(auth + "logout", headers=headers).status_code == 200
     assert client.post(auth + "login", json={**login, "otp": recovery}).status_code == 401
+
+
+def test_failed_mfa_counts_toward_lockout(client, monkeypatch):
+    from app.routers import auth
+    email = "locked-admin@example.org"
+    uid = create_user(email, "admin")
+    with SessionLocal() as db:
+        db.get(User, uid).mfa_enabled = True
+        db.commit()
+    monkeypatch.setattr(auth.settings, "login_max_attempts", 2)
+    payload = dict(email=email, password="SecurePassword123", otp="000000")
+    for status in [401, 401, 429]:
+        assert client.post("/api/v1/auth/login", json=payload).status_code == status
