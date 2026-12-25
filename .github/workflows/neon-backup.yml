@@ -1,0 +1,58 @@
+name: Encrypted Neon backup
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 20 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: kultiva-backup
+  cancel-in-progress: false
+jobs:
+  archive:
+    if: github.repository == 'Yhvram/Kultiva_1' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.BACKUPS_ENABLED == 'true')
+    runs-on: ubuntu-24.04
+    environment: production-backup
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare tools
+        run: |
+          python3 -m venv "$RUNNER_TEMP/backup"
+          "$RUNNER_TEMP/backup/bin/pip" install --only-binary=:all: pyrage==1.4.0
+          docker pull postgres:16
+          aws --version
+      - name: Encrypt database export
+        shell: bash
+        env:
+          PGHOST: ${{ secrets.NEON_BACKUP_HOST }}
+          PGPASSWORD: ${{ secrets.NEON_BACKUP_PASSWORD }}
+          AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$PGHOST" =~ ^ep-[a-z0-9-]+\.[a-z0-9.-]+\.neon\.tech$ && "$PGHOST" != *-pooler.* ]]
+          : "${PGPASSWORD:?}" "${AGE_RECIPIENT:?}"
+          docker run --rm -e PGHOST -e PGPASSWORD -e PGUSER=kultiva_backup -e PGDATABASE=neondb \
+            -e PGSSLMODE=verify-full -e PGSSLROOTCERT=system -e PGCONNECT_TIMEOUT=20 \
+            postgres:16 pg_dump -Fc --no-owner --no-acl --table='public.*' --table=public.users --table=public.alembic_version --strict-names --lock-wait-timeout=30s |
+            "$RUNNER_TEMP/backup/bin/python" backend/scripts/neon_archive.py encrypt > "$RUNNER_TEMP/neon.dump.age"
+      - name: Store encrypted archive and verify downloaded copy
+        shell: bash
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          ACCOUNT: ${{ secrets.R2_ACCOUNT_ID }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+        run: |
+          set -euo pipefail
+          [[ "$ACCOUNT" =~ ^[a-f0-9]{32}$ ]]
+          : "${AWS_ACCESS_KEY_ID:?}" "${AWS_SECRET_ACCESS_KEY:?}"
+          endpoint="https://$ACCOUNT.r2.cloudflarestorage.com"
+          target="s3://kultiva-private-backups/production/$(date -u +%Y%m%dT%H%M%SZ)-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.dump.age"
+          aws s3 cp "$RUNNER_TEMP/neon.dump.age" "$target" --endpoint-url "$endpoint" --only-show-errors
+          aws s3 cp "$target" - --endpoint-url "$endpoint" --only-show-errors | cmp - "$RUNNER_TEMP/neon.dump.age"
