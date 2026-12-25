@@ -2,7 +2,12 @@ const el = id => document.getElementById(id);
 const csrf = () => document.cookie.split("; ").find(c => c.startsWith("tt_csrf="))?.slice(8);
 const home = "/app/workspace.html";
 const channel = "BroadcastChannel" in window ? new BroadcastChannel("terratwin-auth") : null;
+let leaving = false;
 const leave = () => {
+  if (leaving) return;
+  leaving = true;
+  el("approval").close();
+  el("proof").reset();
   el("console").replaceChildren();
   location.replace(home);
 };
@@ -17,14 +22,17 @@ async function api(path, body) {
   });
   const data = await response.json().catch(() => null);
   if (response.status === 401 && path === "developer/status") leave();
+  if (leaving) throw new Error("Signed out.");
   if (!response.ok) throw new Error(typeof data?.detail === "string" ? data.detail : "Request failed.");
   return data;
 }
 
 async function run(work) {
+  if (leaving) return;
   el("status").textContent = "";
   try { await work(); }
   catch (error) {
+    if (leaving) return;
     el("status").textContent = translate(error.message);
     el("status").scrollIntoView({block:"nearest"});
   }
@@ -38,6 +46,7 @@ async function refresh(initial = false) {
     try { return (await fetch(url, {cache:"no-store",signal:AbortSignal.timeout?.(8000)})).status; }
     catch { return "offline"; }
   }));
+  if (leaving) return;
   const health = el("health");
   health.replaceChildren();
   for (const [title, value] of [
@@ -164,5 +173,5 @@ el("logout").onclick = () => run(async () => {
 el("check").onclick = () => run(() => refresh(true));
 run(async () => { await refresh(true); await events("audit"); });
 setInterval(() => {
-  if (!document.hidden) refresh().catch(() => { el("checked").textContent = "Connection lost. Refresh to retry."; });
+  if (!document.hidden && !leaving) refresh().catch(() => { if (!leaving) el("checked").textContent = "Connection lost. Refresh to retry."; });
 }, 60000);
