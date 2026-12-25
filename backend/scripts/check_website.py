@@ -91,10 +91,36 @@ def check(browser, origin, mailbox, width):
     page.wait_for_selector("#farms article")
     assert page.locator("#farms article").count() == 1
     assert not page.is_visible("#manage")
+    assert not page.locator('#staff-tools a').count()
+    page.fill("#farms [name=crop]", "Rice")
+    page.click("#farms .crop-form button")
+    page.wait_for_function("document.querySelector('#status').textContent.includes('Crop saved')")
+    page.click("#subscription summary")
+    page.select_option("#plan select", "digital_twin")
+    page.click("#plan button")
+    page.wait_for_function("document.querySelector('#status').textContent.includes('Preference saved')")
     page.context.clear_cookies(name="tt_access")
     page.reload()
     page.wait_for_selector("#farms article")
     assert "Farm " + str(width) in page.inner_text("#farms")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.click("#logout")
+    page.wait_for_selector("#login")
+    submit("#login", email=f"dev{width}@example.org", password=password)
+    page.click("#setup")
+    page.wait_for_selector("#secret")
+    dev_otp = pyotp.TOTP(page.inner_text("#secret"))
+    submit("#verify", code=dev_otp.now())
+    page.click("#saved")
+    page.click("#mfa summary")
+    submit("#login", email=f"dev{width}@example.org", password=password, otp=dev_otp.now())
+    page.click('#staff-tools a[href="/developer"]')
+    page.wait_for_selector("#policy")
+    page.wait_for_selector("#farm-tools")
+    page.fill("#policy [name=model_version]", "browser-test")
+    page.click("#policy button")
+    submit("#proof", password=password)
+    page.wait_for_function("document.querySelector('#audit').textContent.includes('developer.controls')")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.click("#logout")
     page.wait_for_selector("#login")
@@ -120,11 +146,16 @@ def main():
             raise RuntimeError("Unexpected test database")
         settings.brain_plan_dir = settings.brain_evaluation_file = None
         settings.smtp_host = "capture.invalid"
+        settings.developer_access = {}
         mailbox = []
         accounts.deliver = lambda *args: mailbox.append(args)
         Base.metadata.create_all(engine)
         with SessionLocal() as db:
             for size in [390, 1366]:
+                dev_email = f"dev{size}@example.org"
+                settings.developer_access[dev_email] = {"farms", "inquiries"}
+                db.add(User(email=dev_email, role="developer", full_name="Developer",
+                            password_hash=hash_password("BrowserExample123")))
                 db.add(User(email=f"admin{size}@example.org", role="admin", full_name="Admin",
                             password_hash=hash_password("BrowserExample123")))
             db.commit()

@@ -241,3 +241,24 @@ details p,#welcome p{line-height:1.6;color:var(--muted)}
 #status[aria-busy="true"] {color:var(--muted)}
 .notice .nav-login {flex-shrink:0;display:inline-flex;align-items:center}
 #farms .assigned {display:block;overflow-wrap:anywhere;color:var(--muted)}
+
+#staff-tools:not(:empty), #assignments button {margin-bottom:16px}
+#dashboard details.panel summary {cursor:pointer;font-weight:600}
+#dashboard details.panel[open] summary {margin-bottom:18px}
+#dashboard details.panel form {max-width:560px}
+#assignments {display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.crop-form {display:flex;align-items:end;margin-top:20px;gap:10px}
+.crop-form label {flex:1}
+.crop-form button {margin:0;min-height:44px}
+#activity li, .events li {padding:12px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#console h1{font:clamp(36px,5vw,64px) var(--display);letter-spacing:-.04em}
+#console h2{font:28px var(--display)}
+#console .panel{padding:clamp(18px,4vw,34px)}
+#console #health{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:24px}
+#health dt,#console small{color:var(--muted)}
+#health dd{margin:6px 0 0;font-weight:600;overflow-wrap:anywhere}
+#console label:has(input[type=checkbox]){display:flex;align-items:center;gap:14px}
+#console input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+#console #farm-tools form,#console #farm-tools>label,#console #estimate,#console #load-inquiries{margin-top:18px}
+#console form:not(#proof) button{justify-self:start}
+#console #description{overflow-wrap:anywhere}

@@ -20,6 +20,9 @@ function signedOut() {
   document.querySelectorAll("form").forEach(form => form.reset());
   for (const id of ["secret", "codes", "person", "leads", "farms", "choices", "growers", "picker"]) el(id).replaceChildren();
   window.dispatchEvent(new Event("reset-provider"));
+  viewer = null;
+  for (const id of ["profile-panel","subscription","operations","history"]) el(id).open = false;
+  for (const id of ["staff-tools","farmer-list","assignments","activity"]) el(id).replaceChildren();
   el("account").open = el("mfa").open = false;
   el("query").value = "";
   el("setup").hidden = false;
@@ -60,6 +63,7 @@ async function api(path, body) {
   return data;
 }
 
+let viewer;
 let busy = false;
 async function run(task) {
   if (busy) return;
@@ -130,7 +134,17 @@ function addEstimate(row, farmId) {
 async function dashboard() {
   const user = await api("auth/me");
   const admin = user.role === "admin";
-  if (admin && !user.mfa_enabled) return show("enroll");
+  const developer = user.role === "developer";
+  if ((admin || developer) && !user.mfa_enabled) return show("enroll");
+  viewer = user;
+  el("profile").elements.full_name.value = user.full_name;
+  el("profile").elements.username.value = user.username || "";
+  el("subscription").hidden = user.role !== "farmer";
+  el("plan").elements.plan.value = user.plan || "";
+  el("operations").hidden = el("history").hidden = !admin;
+  el("directory").hidden = el("farm-stats").hidden = developer;
+  el("staff-tools").replaceChildren();
+  el("sections").hidden = developer;
   el("role").textContent = translate(admin ? "PLATFORM ADMINISTRATOR" : "FARMER WORKSPACE");
   el("person").textContent = user.username || user.full_name;
   el("account").hidden = !user.has_password;
@@ -142,6 +156,15 @@ async function dashboard() {
   el("choices").replaceChildren(new Option(translate("Select a farm"), ""));
   el("heading").textContent = translate(admin ? "All farms" : "My farms");
   show("dashboard");
+  if (developer) {
+    el("role").textContent = "DEVELOPER";
+    const link = document.createElement("a");
+    link.href = "/developer";
+    link.className = "button button-primary";
+    link.textContent = translate("Open developer console");
+    el("staff-tools").append(link);
+    return;
+  }
   for (const link of document.querySelectorAll('#sections a[href="#manage"], #sections a[href="#inbox"]')) link.hidden = !admin;
   el("pages").hidden = el("filters").hidden = el("welcome").hidden = true;
   el("matches").textContent = "";
@@ -173,6 +196,18 @@ async function dashboard() {
       row.append(growers);
     }
     const checkEstimate = addEstimate(row, farm.id);
+    const crop = document.createElement("form");
+    crop.className = "crop-form";
+    crop.innerHTML = '<label><span></span><input name="crop" maxlength="100"></label><button class="nav-login"></button>';
+    crop.querySelector("span").textContent = translate("Crop");
+    crop.elements.crop.value = farm.crop || "";
+    crop.querySelector("button").textContent = translate("Save crop");
+    submit(crop, async data => {
+      const saved = await api("farms/" + farm.id + "/crop", {crop: data.crop.trim() || null});
+      crop.elements.crop.value = saved.crop || "";
+      message("Crop saved.");
+    });
+    row.append(crop);
     el("farms").append(row);
     const title = farm.name + " (#" + farm.id + ")";
     el("picker").add(new Option(title, farm.id));
@@ -191,6 +226,7 @@ async function loadFarmers(selected = "") {
   }
   el("growers").value = selected;
   const links = await api("admin/memberships");
+  await loadAccounts(links);
   const names = new Map(users.map(user => [user.id, user.full_name + " (#" + user.id + ")"]));
   const byFarm = new Map();
   for (const link of links) {
@@ -327,13 +363,80 @@ el("latest").onclick = () => run(() => inquiries());
 
 
 window.addEventListener("kultiva-settings", () => {
-  if (el("dashboard").hidden) return;
+  if (el("dashboard").hidden || viewer?.role === "developer") return;
   const admin = !el("manage").hidden;
   el("role").textContent = translate(admin ? "PLATFORM ADMINISTRATOR" : "FARMER WORKSPACE");
   const rows = el("farms").querySelectorAll("article");
   el("heading").textContent = translate(admin ? "All farms" : "My farms") + " (" + rows.length + ")";
-  for (const row of rows) row.querySelector("button").textContent = translate("Irrigation estimate");
+  for (const row of rows) {
+    row.querySelector("button").textContent = translate("Irrigation estimate");
+    row.querySelector(".crop-form span").textContent = translate("Crop");
+    row.querySelector(".crop-form button").textContent = translate("Save crop");
+  }
   if (el("picker").options.length) el("picker").options[0].text = translate("All farms");
   if (el("growers").options.length) el("growers").options[0].text = translate("Select a farmer");
   if (el("choices").options.length) el("choices").options[0].text = translate("Select a farm");
+});
+
+submit(el("profile"), async data => {
+  const result = await api("profile", {...data, username:data.username || null});
+  el("person").textContent = result.username || result.full_name;
+  message("Profile saved.");
+});
+submit(el("plan"), async data => {
+  await api("subscriptions/" + viewer.id, {plan:data.plan || null});
+  message("Preference saved.");
+});
+
+async function loadAccounts(links) {
+  const accounts = await api("admin/accounts");
+  const select = el("farmer-list");
+  const previous = select.value;
+  select.replaceChildren(...accounts.map(a => new Option(a.name + " (#" + a.id + ")", a.id)));
+  if (accounts.some(a => String(a.id) === previous)) select.value = previous;
+  el("farmer-plan").replaceChildren(...Array.from(el("plan").elements.plan.options, item => item.cloneNode(true)));
+  const current = () => accounts[select.selectedIndex];
+  select.onchange = () => {
+    const account = current();
+    el("farmer-controls").hidden = !account;
+    el("assignments").replaceChildren();
+    if (!account) {
+      el("assignments").textContent = translate("No farmers assigned");
+      return;
+    }
+    el("farmer-plan").value = account.plan || "";
+    el("toggle-active").textContent = translate(account.active ? "Disable account" : "Enable account");
+    for (const link of links.filter(item => item.user_id === account.id)) {
+      const button = document.createElement("button");
+      button.className = "nav-login";
+      const label = Array.from(el("choices").options).find(opt => +opt.value === link.farm_id)?.text;
+      button.textContent = translate("Remove assignment") + " · " + label;
+      button.onclick = () => run(async () => {
+        if (!window.confirm(button.textContent + "?")) return;
+        await api("admin/memberships/" + link.farm_id + "/" + account.id + "/remove", {});
+        await loadFarmers();
+      });
+      el("assignments").append(button);
+    }
+  };
+  select.onchange();
+  el("toggle-active").onclick = () => run(async () => {
+    const account = current();
+    if (!window.confirm(el("toggle-active").textContent + " · " + account.name + "?")) return;
+    await api("admin/accounts/" + account.id, {active:!account.active});
+    await loadFarmers();
+  });
+}
+submit(el("farmer-controls"), async () => {
+  await api("subscriptions/" + el("farmer-list").value, {plan:el("farmer-plan").value || null});
+  await loadFarmers();
+  message("Preference saved.");
+});
+el("refresh-audit").onclick = () => run(async () => {
+  const events = await api("audit");
+  el("activity").replaceChildren(...events.map(item => {
+    const row = document.createElement("li");
+    row.textContent = [new Date(item.at).toLocaleString(), item.action, item.target, item.reference].join(" · ");
+    return row;
+  }));
 });

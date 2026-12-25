@@ -6,12 +6,12 @@ from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from app.database import get_db
-from app.models import AccountLink, User
+from app.models import AccountLink, User, PlatformControls
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
-from app.routers import accounts, admin, auth, brain, external, farms, public
+from app.routers import accounts, admin, auth, brain, external, farms, public, developer, workspace
 
-app = FastAPI(title=settings.app_name, version="0.3.0")
+app = FastAPI(title=settings.app_name, version=settings.app_version)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins,
@@ -49,6 +49,8 @@ async def security_headers(request, call_next):
         response.headers["Cache-Control"] = "no-store"
     return response
 
+app.include_router(developer.router, prefix="/api/v1")
+app.include_router(workspace.router, prefix="/api/v1")
 app.include_router(accounts.router, prefix="/api/v1")
 app.include_router(external.router, prefix="/api/v1")
 app.include_router(auth.router, prefix="/api/v1")
@@ -66,7 +68,9 @@ def health():
 def readiness(db: Session = Depends(get_db)):
     """Check database connectivity and the account schema without reading records."""
     try:
-        db.execute(select(User.username, User.external_id, AccountLink.pending, AccountLink.otp_attempts).outerjoin(
+        if db.execute(select(PlatformControls).where(PlatformControls.id == 1)).scalar_one_or_none() is None:
+            raise HTTPException(503, "Platform configuration unavailable")
+        db.execute(select(User.subscription_plan, User.username, User.external_id, AccountLink.pending, AccountLink.otp_attempts).outerjoin(
             AccountLink, AccountLink.user_id == User.id
         ).limit(0))
     except SQLAlchemyError:

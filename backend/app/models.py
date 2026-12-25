@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint, Text, Index, func
+from sqlalchemy import event, Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint, Text, Index, func, false, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 
@@ -15,6 +15,7 @@ class User(Base):
     email: Mapped[str | None] = mapped_column(String(255), unique=True, index=True)
     username: Mapped[str | None] = mapped_column(String(30))
     __table_args__ = (Index("ux_users_username", func.lower(username), unique=True),)
+    subscription_plan: Mapped[str | None] = mapped_column(String(24))
     phone: Mapped[str | None] = mapped_column(String(16), unique=True)
     external_id: Mapped[str | None] = mapped_column(String(255), unique=True)
     full_name: Mapped[str] = mapped_column(String(160), nullable=False)
@@ -43,6 +44,7 @@ class Farm(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     name: Mapped[str] = mapped_column(String(160), nullable=False)
+    crop: Mapped[str | None] = mapped_column(String(100))
     location: Mapped[str] = mapped_column(String(255), nullable=False, default="")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 
@@ -68,6 +70,7 @@ class AuthSession(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    developer_mfa: Mapped[bool] = mapped_column(Boolean, server_default=false())
     refresh_token_hash: Mapped[str] = mapped_column(String(64), nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
@@ -115,3 +118,21 @@ class AccountLink(Base):
     purpose: Mapped[str | None] = mapped_column(String(10))
     digest: Mapped[str | None] = mapped_column(String(64), unique=True)
     issued_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class PlatformControls(Base):
+    __tablename__ = "platform_controls"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    maintenance: Mapped[bool] = mapped_column(Boolean, server_default=false())
+    registration: Mapped[bool] = mapped_column(Boolean, server_default=true())
+    recommendations: Mapped[bool] = mapped_column(Boolean, server_default=true())
+    inquiries: Mapped[bool] = mapped_column(Boolean, server_default=true())
+    model_version: Mapped[str | None] = mapped_column(String(128))
+    revision: Mapped[int] = mapped_column(Integer, server_default="1")
+
+
+# Match the Alembic seed when creating isolated databases with metadata.create_all.
+@event.listens_for(PlatformControls.__table__, "after_create")
+def seed_controls(table, connection, **kwargs):
+    connection.execute(table.insert().values(id=1))

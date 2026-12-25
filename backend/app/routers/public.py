@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.controls import controls, registration_open, writable
 from app.routers.accounts import issue
 from app.database import get_db
 from app.dependencies import require_admin
@@ -36,6 +37,7 @@ class Inquiry(Contact):
 
 @router.post("/auth/signup", status_code=201)
 def signup(payload: Signup, tasks: BackgroundTasks, db: Session = Depends(get_db)):
+    registration_open(db)
     try:
         hashed = hash_password(payload.password)
     except ValueError as exc:
@@ -72,6 +74,9 @@ def pricing():
 
 @router.post("/inquiries", status_code=201)
 def inquire(payload: Inquiry, db: Session = Depends(get_db)):
+    writable(db)
+    if not controls(db).inquiries:
+        raise HTTPException(503, "Inquiries are temporarily paused.")
     inquiry = PricingInquiry(**payload.model_dump(), rate_paise=RATES[payload.plan])
     db.add(inquiry)
     db.commit()

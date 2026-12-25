@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.audit import record_audit
+from app.controls import writable
 from app.database import get_db
 from app.dependencies import require_admin
 from app.models import AccountLink, Farm, FarmMembership, User
@@ -11,7 +12,7 @@ from app.security import hash_password
 router = APIRouter(prefix="/admin", tags=["administrator"])
 
 
-@router.post("/users", response_model=UserResponse, status_code=201)
+@router.post("/users", response_model=UserResponse, status_code=201, dependencies=[Depends(writable)])
 def create_farmer(payload: UserCreate, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
     email = payload.email.lower()
     if db.scalar(select(User).where(User.email == email)):
@@ -29,7 +30,7 @@ def create_farmer(payload: UserCreate, db: Session = Depends(get_db), admin: Use
     return user
 
 
-@router.post("/farms", response_model=FarmResponse, status_code=201)
+@router.post("/farms", response_model=FarmResponse, status_code=201, dependencies=[Depends(writable)])
 def create_farm(payload: FarmCreate, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
     farm = Farm(name=payload.name, location=payload.location)
     db.add(farm)
@@ -40,7 +41,7 @@ def create_farm(payload: FarmCreate, db: Session = Depends(get_db), admin: User 
     return farm
 
 
-@router.post("/memberships", status_code=201)
+@router.post("/memberships", status_code=201, dependencies=[Depends(writable)])
 def assign_farmer(payload: MembershipCreate, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
     user = db.get(User, payload.user_id)
     farm = db.get(Farm, payload.farm_id)

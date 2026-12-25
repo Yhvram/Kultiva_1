@@ -1,7 +1,8 @@
 """Optional same-origin entry point for a checkout containing the website."""
 from pathlib import Path
 
-from fastapi import HTTPException
+from fastapi import Depends, HTTPException
+from app.dependencies import require_developer
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -22,3 +23,8 @@ def dashboard(page: str):
     if page not in {"access.html", "signup.html", "workspace.html", "farmer.html", "admin.html"}:
         raise HTTPException(404)
     return FileResponse(ROOT / "app" / page, headers={"Cache-Control": "no-store"})
+
+
+@app.get("/developer", include_in_schema=False, dependencies=[Depends(require_developer)])
+def developer_console():
+    return FileResponse(ROOT / "app" / "developer.html", headers={"Cache-Control": "no-store"})

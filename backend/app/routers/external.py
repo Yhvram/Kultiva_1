@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.audit import record_audit
 from app.config import settings
+from app.controls import registration_open
 from app.database import get_db
 from app.models import User
 from app.routers.auth import check_password_login, finish_login, LoginResponse
@@ -84,8 +85,10 @@ def exchange(payload: Exchange, response: Response, db: Session = Depends(get_db
         raise HTTPException(503, "This sign-in method is unavailable.")
     subject, email, phone, google_name = verify(payload)
     identity = f"{settings.firebase_project_id}:{payload.provider}:{subject}"
-    user = db.scalar(select(User).where(User.external_id == identity))
+    user = db.scalar(select(User).where(User.external_id == identity).with_for_update())
     if user:
+        if user.role == "developer":
+            raise HTTPException(403, "Use your Kultiva password and staff sign-in code.")
         if (not user.is_active or user.role != "farmer" or user.mfa_enabled
                 or user.email != email or user.phone != phone):
             raise HTTPException(403, "Use your original sign-in method or contact your administrator.")
@@ -107,6 +110,7 @@ def exchange(payload: Exchange, response: Response, db: Session = Depends(get_db
         raise HTTPException(400, "Please verify your identity again.")
     if not email and payload.action == "login":
         raise HTTPException(401, "Sign up first or use your original sign-in method.")
+    registration_open(db)
     name = google_name or payload.full_name.strip()
     if email and len(name) < 2:
         name = "Farmer"

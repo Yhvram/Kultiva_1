@@ -4,7 +4,7 @@ import pytest
 
 from app.config import settings
 from app.database import SessionLocal
-from app.models import Farm, FarmMembership, User
+from app.models import Farm, FarmMembership, User, PlatformControls
 from app.security import create_access_token
 from scripts.brain_plan import generate
 
@@ -44,6 +44,18 @@ def test_farm_estimates(client, monkeypatch, tmp_path):
     assert result.status_code == 200
     assert result.json()["zones"] == [{"zone": "North", "hours": 6}]
     assert result.headers["cache-control"] == "no-store"
+    with SessionLocal() as db:
+        policy = db.get(PlatformControls, 1)
+        policy.model_version = "other"
+        db.commit()
+        assert client.get(url).status_code == 503
+        policy.model_version = plan.model_version
+        policy.recommendations = False
+        db.commit()
+        assert client.get(url).status_code == 503
+        policy.recommendations = True
+        db.commit()
+        assert client.get(url).status_code == 200
     past = datetime.now(timezone.utc) - timedelta(hours=1)
     for change in [dict(farm_id=2), dict(source="live"),
                    dict(observed_at=past, generated_at=past, expires_at=past + timedelta(minutes=10)),

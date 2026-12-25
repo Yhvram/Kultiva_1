@@ -4,6 +4,7 @@ from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 import jwt
 from app.database import get_db
+from app.config import settings
 from app.models import AuthSession, User
 from app.security import decode_access_token
 
@@ -44,7 +45,11 @@ def get_current_user(
     if user is None or not user.is_active:
         raise unauthorized
 
+    if user.role not in {"admin", "farmer", "developer"}:
+        raise unauthorized
     session_id = payload.get("sid")
+    if user.role == "developer" and (not session_id or not developer_allowed(user)):
+        raise unauthorized
     if session_id:
         session = db.get(AuthSession, session_id)
         now = datetime.now(timezone.utc)
@@ -53,6 +58,8 @@ def get_current_user(
         expiry = session.expires_at
         if expiry.tzinfo is None:
             expiry = expiry.replace(tzinfo=timezone.utc)
+        if user.role == "developer" and user.mfa_enabled and not session.developer_mfa:
+            raise unauthorized
         if expiry <= now:
             raise unauthorized
     return user
@@ -69,3 +76,28 @@ def require_admin(user: User = Depends(get_current_user)) -> User:
     if not user.mfa_enabled:
         raise HTTPException(status_code=403, detail="Administrator MFA enrollment is required")
     return user
+
+
+def developer_allowed(user: User) -> bool:
+    return (user.role == "developer" and user.has_password
+            and bool(user.email) and user.email.lower() in settings.developer_access)
+
+
+def require_developer(user: User = Depends(get_current_user)) -> User:
+    if not developer_allowed(user) or not user.mfa_enabled:
+        raise HTTPException(403, "Developer authorization and MFA required.")
+    return user
+
+
+def staff_or_farmer(user: User = Depends(get_current_user)) -> User:
+    if user.role == "developer":
+        return require_developer(user)
+    if user.role == "admin":
+        return require_admin(user)
+    return user
+
+
+def grant(user: User, permission: str):
+    require_developer(user)
+    if permission not in settings.developer_access[user.email.lower()]:
+        raise HTTPException(403, "Additional developer permission required.")

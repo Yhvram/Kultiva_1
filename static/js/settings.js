@@ -117,12 +117,44 @@ No matching farms|कोई खेत नहीं मिला|పొలాల�
 Connect your first farm|अपना पहला खेत जोड़ें|మీ మొదటి పొలాన్ని జోడించండి
 Explore demo farm|डेमो खेत देखें|నమూనా పొలం చూడండి
 Give your administrator the email or phone number you used to sign up. Once they assign your farm, select Refresh below.|प्रशासक को अपना पंजीकृत ईमेल या फ़ोन नंबर दें। खेत जुड़ने पर रीफ़्रेश करें।|మీ ఈమెయిల్ లేదా ఫోన్ నంబర్ నిర్వాహకులకు ఇవ్వండి. పొలం జోడించిన తర్వాత రిఫ్రెష్ చేయండి.
-Administrator sign-in|प्रशासक साइन इन|నిర్వాహకుల సైన్ ఇన్
+Staff sign-in|स्टाफ़ साइन इन|సిబ్బంది సైన్ ఇన్
+My profile|मेरी प्रोफ़ाइल|నా ప్రొఫైల్
+Save profile|प्रोफ़ाइल सहेजें|ప్రొఫైల్ సేవ్ చేయండి
+Profile saved.|प्रोफ़ाइल सहेजी गई।|ప్రొఫైల్ సేవ్ అయింది.
+My subscription|मेरी सदस्यता|నా సభ్యత్వం
+Preferred plan|पसंदीदा योजना|ఇష్టమైన ప్లాన్
+No plan selected|कोई योजना नहीं चुनी|ప్లాన్ ఎంచుకోలేదు
+Save preference|पसंद सहेजें|ఎంపికను సేవ్ చేయండి
+Preference saved.|पसंद सहेजी गई।|ఎంపిక సేవ్ అయింది.
+Saving a preference does not start billing or operate equipment.|पसंद सहेजने से कोई शुल्क नहीं लगेगा और उपकरण चालू नहीं होंगे।|ఎంపికను సేవ్ చేస్తే చెల్లింపు జరగదు, పరికరాలు పని చేయవు.
+Crop|फसल|పంట
+Save crop|फसल सहेजें|పంటను సేవ్ చేయండి
+Crop saved.|फसल सहेजी गई।|పంట సేవ్ అయింది.
+Farmer accounts and assignments|किसान खाते और खेत आवंटन|రైతు ఖాతాలు, పొలం కేటాయింపులు
+Disable account|खाता निष्क्रिय करें|ఖాతాను నిలిపివేయండి
+Enable account|खाता सक्रिय करें|ఖాతాను ప్రారంభించండి
+Remove assignment|आवंटन हटाएँ|కేటాయింపు తొలగించండి
+Recent activity|हाल की गतिविधि|ఇటీవలి కార్యకలాపాలు
+Open developer console|डेवलपर कंसोल खोलें|డెవలపర్ కన్సోల్ తెరవండి
+Developer console|डेवलपर कंसोल|డెవలపర్ కన్సోల్
+System health|सिस्टम की स्थिति|సిస్టమ్ స్థితి
+Maintenance mode|रखरखाव मोड|నిర్వహణ మోడ్
+Platform controls|प्लैटफ़ॉर्म नियंत्रण|ప్లాట్‌ఫామ్ నియంత్రణలు
+New registrations|नए पंजीकरण|కొత్త నమోదులు
+Accept pricing inquiries|मूल्य संबंधी पूछताछ स्वीकार करें|ధరల విచారణలను అనుమతించండి
+Irrigation recommendations|सिंचाई के सुझाव|నీటిపారుదల సూచనలు
+Accepted model version|स्वीकृत मॉडल संस्करण|ఆమోదించిన మోడల్ వెర్షన్
+Review changes|बदलाव जाँचें|మార్పులు చూడండి
+Confirm change|बदलाव की पुष्टि करें|మార్పును నిర్ధారించండి
+Changes saved.|बदलाव सहेजे गए।|మార్పులు సేవ్ అయ్యాయి.
+Audit log|ऑडिट लॉग|ఆడిట్ లాగ్
+Farm access|खेत की अनुमति|పొలం యాక్సెస్
+Use your Kultiva password and staff sign-in code.|Kultiva पासवर्ड और स्टाफ़ कोड का उपयोग करें।|Kultiva పాస్‌వర్డ్, సిబ్బంది కోడ్ ఉపయోగించండి.
 Forgot your password?|पासवर्ड भूल गए?|పాస్‌వర్డ్ మర్చిపోయారా?
 Contact your farm administrator for help accessing your account. Never share your password or verification codes.|अपने प्रशासक से सहायता लें। पासवर्ड या सत्यापन कोड साझा न करें।|నిర్వాహకులను సంప్రదించండి. పాస్‌వర్డ్ లేదా కోడ్‌లు పంచుకోవద్దు.
 After you sign in, your administrator can connect your farm using your email.|साइन इन के बाद प्रशासक आपके ईमेल से खेत जोड़ सकते हैं।|సైన్ ఇన్ తర్వాత మీ ఈమెయిల్‌తో నిర్వాహకులు పొలం జోడించవచ్చు.
 Select View latest to load inquiries.|पूछताछ के लिए नवीनतम देखें चुनें।|విచారణల కోసం తాజావి చూడండి ఎంచుకోండి.
-ADMINISTRATOR SECURITY|प्रशासक सुरक्षा|నిర్వాహకుల భద్రత
+ACCOUNT SECURITY|खाता सुरक्षा|ఖాతా భద్రత
 Set up two-step sign-in|दो चरणों वाला साइन इन सेट करें|రెండు దశల సైన్ ఇన్ ఏర్పాటు
 Add a time-based account to your authenticator app using this private key.|इस गुप्त कुंजी से अपने ऑथेंटिकेटर ऐप में समय आधारित खाता जोड़ें।|ఈ రహస్య కీతో మీ ప్రామాణీకరణ యాప్‌లో సమయ ఆధారిత ఖాతా జోడించండి.
 Generate setup key|गुप्त कुंजी बनाएँ|రహస్య కీ సృష్టించండి
@@ -135,7 +167,7 @@ Initial password (include letters and digits)|प्रारंभिक पा
 Signed out.|साइन आउट हो गया।|సైన్ అవుట్ అయ్యారు.
 Incorrect email or password|ईमेल या पासवर्ड गलत है|ఇమెయిల్ లేదా పాస్‌వర్డ్ తప్పు
 Please sign in to continue.|जारी रखने के लिए साइन इन करें।|కొనసాగడానికి సైన్ ఇన్ చేయండి.
-A valid administrator MFA code is required|मान्य प्रशासक MFA कोड ज़रूरी है|సరైన నిర్వాహక MFA కోడ్ అవసరం
+A valid staff MFA code is required|मान्य स्टाफ़ MFA कोड ज़रूरी है|సరైన సిబ్బంది MFA కోడ్ అవసరం
 Invalid authenticator code|प्रमाणीकरण कोड गलत है|ప్రామాణీకరణ కోడ్ తప్పు
 Unable to register this email. Try signing in.|यह ईमेल दर्ज नहीं हो सका। साइन इन करके देखें।|ఈ ఇమెయిల్ నమోదు కాలేదు. సైన్ ఇన్ ప్రయత్నించండి.
 Password must contain at least one letter and one number.|पासवर्ड में कम से कम एक अक्षर और एक अंक रखें।|పాస్‌వర్డ్‌లో కనీసం ఒక అక్షరం, ఒక అంకె ఉండాలి.

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Developer console | Kultiva</title>
+  <link rel="stylesheet" href="/static/css/styles.css">
+  <link rel="stylesheet" href="/static/css/workspace.css">
+  <link rel="stylesheet" href="/static/css/design.css">
+  <script src="/static/js/settings.js"></script>
+  <script type="module" src="/static/js/developer.js"></script>
+</head>
+<body class="app-body">
+  <header class="app-topbar">
+    <a class="brand" href="/app/workspace.html">Kultiva</a>
+    <button class="nav-login" id="logout">Sign out</button>
+  </header>
+  <main id="console">
+    <a href="/app/workspace.html">← My profile</a>
+    <h1>Developer console</h1>
+    <p id="status" role="status"></p>
+    <section class="panel">
+      <div class="panel-heading"><h2>System health</h2><button id="check" class="nav-login">Refresh</button></div>
+      <dl id="health"></dl>
+      <small id="checked"></small>
+    </section>
+    <section class="panel">
+      <h2>Deployment</h2>
+      <p id="release"></p>
+      <p>Releases and rollbacks require separate hosting permissions.</p>
+      <a href="https://dashboard.render.com/" rel="noreferrer" target="_blank">Open Render ↗</a>
+    </section>
+    <form class="panel" id="policy" method="post" hidden>
+      <h2>Platform controls</h2>
+      <label><input type="checkbox" name="maintenance">Maintenance mode</label>
+      <small>Pauses new registrations, inquiries and workspace changes. Sign-in, account security and read access remain available.</small>
+      <label><input type="checkbox" name="registration">New registrations</label>
+      <label><input type="checkbox" name="inquiries">Accept pricing inquiries</label>
+      <label><input type="checkbox" name="recommendations">Irrigation recommendations</label>
+      <label>Accepted model version<input name="model_version" maxlength="128" placeholder="Any current version"></label>
+      <small>Only matching, unexpired plans will be displayed. This does not deploy a model or start equipment.</small>
+      <button class="button button-primary">Review changes</button>
+    </form>
+    <section class="panel" id="farm-tools" hidden>
+      <h2>Farm access</h2>
+      <form id="create" method="post">
+        <label>Farm name<input name="name" minlength="2" maxlength="160" required></label>
+        <label>Location<input name="location" maxlength="255"></label>
+        <button class="nav-login">Create farm</button>
+      </form>
+      <label>Select a farm<select id="farm"></select></label>
+      <div id="selected-farm" hidden>
+        <form id="assign" method="post">
+          <label>Farmer<select id="farmer" required></select></label>
+          <button class="nav-login">Assign farmer</button>
+        </form>
+        <form id="crop" method="post">
+          <label>Crop<input name="crop" maxlength="100"></label>
+          <button class="nav-login">Save crop</button>
+        </form>
+        <button id="estimate" class="nav-login">Irrigation estimate</button>
+        <p id="plan"></p>
+      </div>
+    </section>
+    <section class="panel" id="leads" hidden>
+      <h2>Pricing inquiries</h2>
+      <button class="nav-login" id="load-inquiries">View latest</button>
+      <ol class="events" id="inquiries"></ol>
+      <button class="nav-login" id="older-inquiries" hidden>Older inquiries</button>
+    </section>
+    <section class="panel">
+      <div class="panel-heading"><h2>Audit log</h2><button class="nav-login" id="load-audit">Refresh</button></div>
+      <ol class="events" id="audit"></ol>
+      <button class="nav-login" id="older-audit" hidden>Older events</button>
+    </section>
+    <dialog id="approval" aria-labelledby="decision">
+      <form method="post" id="proof">
+        <h2 id="decision">Confirm change</h2>
+        <p id="description"></p>
+        <label>Current password<input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+        <button class="button button-primary">Confirm</button>
+        <button type="button" id="cancel" class="nav-login">Cancel</button>
+      </form>
+    </dialog>
+  </main>
+</body>
+</html>

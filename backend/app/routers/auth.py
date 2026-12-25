@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.config import settings
 from app.database import get_db
-from app.dependencies import get_current_user
+from app.dependencies import get_current_user, developer_allowed
 from app.models import AccountLink, AuthSession, User
 from app.audit import record_audit
 from app.security import (
@@ -60,13 +60,14 @@ def _clear_auth_cookies(response: Response) -> None:
     response.delete_cookie("tt_csrf", path="/", secure=settings.secure_cookies, samesite=settings.cookie_samesite, domain=settings.cookie_domain)
 
 
-def _issue_session(db: Session, user: User) -> tuple[str, str, str]:
+def _issue_session(db: Session, user: User, *, mfa_verified: bool) -> tuple[str, str, str]:
     session_id = str(uuid.uuid4())
     refresh_secret = new_refresh_secret()
     refresh_value = f"{session_id}.{refresh_secret}"
     now = datetime.now(timezone.utc)
     session = AuthSession(
         id=session_id,
+        developer_mfa=user.role == "developer" and mfa_verified,
         user_id=user.id,
         refresh_token_hash=hash_refresh_secret(refresh_secret),
         expires_at=now + timedelta(days=settings.refresh_token_expire_days),
@@ -90,8 +91,10 @@ def login(payload: LoginRequest, request: Request, response: Response, db: Sessi
     email = payload.email.lower()
     user = db.scalar(select(User).where(User.email == email).with_for_update())
     check_password_login(db, user, payload.password)
+    if user.role == "developer" and not developer_allowed(user):
+        raise HTTPException(403, "Developer access is disabled.")
 
-    if user.role == "admin" and user.mfa_enabled:
+    if user.role in {"admin", "developer"} and user.mfa_enabled:
         accepted = bool(payload.otp and user.mfa_secret_encrypted and verify_totp(user.mfa_secret_encrypted, payload.otp))
         if not accepted and payload.otp and user.mfa_recovery_codes:
             remaining = consume_recovery_code(payload.otp, user.mfa_recovery_codes)
@@ -101,9 +104,9 @@ def login(payload: LoginRequest, request: Request, response: Response, db: Sessi
         if not accepted:
             if payload.otp:
                 failed_login(db, user)
-            raise HTTPException(status_code=401, detail="A valid administrator MFA code is required")
+            raise HTTPException(status_code=401, detail="A valid staff MFA code is required")
 
-    return finish_login(db, user, response)
+    return finish_login(db, user, response, mfa_verified=user.mfa_enabled)
 
 
 def failed_login(db: Session, user: User):
@@ -136,17 +139,19 @@ def check_password_login(db: Session, user: User | None, password: str):
         raise HTTPException(403, "Verify your email before signing in. You can request another code.")
 
 
-def finish_login(db: Session, user: User, response: Response):
+def finish_login(db: Session, user: User, response: Response, *, mfa_verified=False):
+    if user.role == "developer" and (not developer_allowed(user) or (user.mfa_enabled and not mfa_verified)):
+        raise HTTPException(403, "Developer authorization and MFA required.")
     user.failed_login_attempts = 0
     user.locked_until = None
-    access, refresh, session_id = _issue_session(db, user)
+    access, refresh, session_id = _issue_session(db, user, mfa_verified=mfa_verified)
     record_audit(db, user, "auth.login.succeeded", "auth_session", session_id)
     db.commit()
     _set_auth_cookies(response, access, refresh, secrets.token_urlsafe(32))
     return LoginResponse(
         access_token=access,
         user={"id": user.id, "email": user.email, "full_name": user.full_name, "username": user.username, "role": user.role},
-        mfa_setup_required=(user.role == "admin" and not user.mfa_enabled),
+        mfa_setup_required=(user.role in {"admin", "developer"} and not user.mfa_enabled),
     )
 
 
@@ -178,6 +183,8 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
         db.commit()
         raise HTTPException(status_code=401, detail="Account unavailable")
 
+    if user.role == "developer" and (not developer_allowed(user) or not session.developer_mfa):
+        raise HTTPException(403, "Sign in again with MFA.")
     new_secret = new_refresh_secret()
     new_hash = hash_refresh_secret(new_secret)
     session.replaced_by_hash = new_hash
@@ -187,7 +194,7 @@ def refresh(request: Request, response: Response, db: Session = Depends(get_db))
     refresh_value = f"{session.id}.{new_secret}"
     _set_auth_cookies(response, access, refresh_value, secrets.token_urlsafe(32))
     db.commit()
-    return LoginResponse(access_token=access, user={"id": user.id, "email": user.email, "full_name": user.full_name, "username": user.username, "role": user.role}, mfa_setup_required=(user.role == "admin" and not user.mfa_enabled))
+    return LoginResponse(access_token=access, user={"id": user.id, "email": user.email, "full_name": user.full_name, "username": user.username, "role": user.role}, mfa_setup_required=(user.role in {"admin", "developer"} and not user.mfa_enabled))
 
 
 @router.post("/logout")
@@ -207,13 +214,13 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
 
 @router.get("/me")
 def read_me(user: User = Depends(get_current_user)):
-    return {"id": user.id, "email": user.email, "full_name": user.full_name, "username": user.username, "role": user.role, "mfa_enabled": user.mfa_enabled, "external": bool(user.external_id), "has_password": user.has_password}
+    return {"id": user.id, "email": user.email, "full_name": user.full_name, "username": user.username, "role": user.role, "mfa_enabled": user.mfa_enabled, "external": bool(user.external_id), "has_password": user.has_password, "plan": user.subscription_plan}
 
 
 @router.post("/mfa/setup")
 def mfa_setup(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    if user.role != "admin":
-        raise HTTPException(status_code=403, detail="MFA enrollment is reserved for administrators")
+    if user.role not in {"admin", "developer"}:
+        raise HTTPException(status_code=403, detail="MFA enrollment is reserved for staff")
     db.refresh(user, with_for_update=True)
     if user.mfa_enabled:
         raise HTTPException(status_code=409, detail="MFA is already enabled")
@@ -231,7 +238,7 @@ def mfa_enable(payload: MfaCodeRequest, response: Response, user: User = Depends
     db.refresh(user, with_for_update=True)
     if user.mfa_enabled:
         raise HTTPException(status_code=409, detail="MFA is already enabled")
-    if user.role != "admin" or not user.mfa_secret_encrypted:
+    if user.role not in {"admin", "developer"} or not user.mfa_secret_encrypted:
         raise HTTPException(status_code=400, detail="Start administrator MFA enrollment first")
     if not verify_totp(user.mfa_secret_encrypted, payload.code):
         raise HTTPException(status_code=400, detail="Invalid authenticator code")

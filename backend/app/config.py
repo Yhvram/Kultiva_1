@@ -1,5 +1,6 @@
 from pathlib import Path
-from pydantic import field_validator
+from typing import Literal
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -22,6 +23,9 @@ class Settings(BaseSettings):
     brain_plan_dir: Path | None = None
     environment: str = "development"
     staging_mode: bool = False
+    developer_access: dict[str, set[Literal["farms", "inquiries"]]] = Field(default_factory=dict)
+    render_git_commit: str = ""
+    app_version: str = "0.7.0"
 
     database_url: str = "sqlite:///./terratwin_dev.db"
     jwt_secret_key: str = "development-only-change-this-secret"

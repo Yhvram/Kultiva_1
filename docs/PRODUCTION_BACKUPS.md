@@ -1,5 +1,7 @@
 # Kultiva production backup setup
 
+**Deferred** — Cloudflare R2 setup and scheduled exports remain on hold. Keep BACKUPS_ENABLED unset.
+
 This is an independent export of the production database. It does not back up Render secrets, Firebase, or the local Docker database. Preserve production MFA encryption keys separately. Never copy staging records to production. No cloud export runs until you configure credentials and run it manually or enable its schedule.
 
 ## 1. Protect the recovery key

@@ -1,12 +1,14 @@
 # Kultiva cloud deployment
 
+**Deferred before production** — Cloudflare R2 is on hold. No remote backup bucket or scheduled export is active. Verify an independent cloud restore and general email delivery before cutover.
+
 Use one Render web service per environment. Each serves the HTML, JavaScript and API from the same HTTPS origin. Give each service an independent Neon PostgreSQL database. Keep the repository root as the build directory. The frontend lives outside backend. GitHub Pages alone cannot run this application.
 
 See [production backups](PRODUCTION_BACKUPS.md) for the independent encrypted archive and recovery procedure.
 
 ## Staging sign-in providers
 
-Apply Alembic through revision `20261224_06` before deploying. In Render, open
+Apply Alembic through revision `20261225_07` before deploying. In Render, open
 **kultiva-staging → Environment**. Keep existing secrets and use staging credentials.
 
 1. For Google (including Gmail), register a web app in [Firebase](https://console.firebase.google.com/).

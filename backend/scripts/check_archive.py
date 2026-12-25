@@ -16,7 +16,7 @@ def check(container):
         return run("docker", "exec", "-i", container, *args, **kwargs)
 
     def summary(database):
-        query = " UNION ALL ".join(f"SELECT '{name}', count(*) FROM public.{name}" for name in TABLES)
+        query = " UNION ALL ".join(f"SELECT '{name}', count(*) FROM public.{name}" for name in (*TABLES, "platform_controls"))
         return docker("psql", "-XAt", "-U", "postgres", "-d", database, "-v", "ON_ERROR_STOP=1",
                       "-c", query + "; SELECT version_num FROM alembic_version; SELECT email FROM users;",
                       stdout=subprocess.PIPE).stdout

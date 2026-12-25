@@ -1,0 +1,129 @@
+"""Operations for explicitly provisioned, MFA-authenticated developers."""
+import time
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import func, select, update
+from sqlalchemy.orm import Session
+
+from app.audit import record_audit
+from app.config import settings
+from app.controls import controls, writable
+from app.database import get_db
+from app.dependencies import grant, require_developer
+from app.models import AccountLink, Farm, PlatformControls, User
+from app.routers import admin, public, workspace
+from app.routers.auth import check_password_login
+from app.schemas import FarmCreate, MembershipCreate
+
+router = APIRouter(prefix="/developer", include_in_schema=False)
+
+
+class Confirmation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    password: str = Field(min_length=1, max_length=128)
+
+
+class Policy(Confirmation):
+    revision: int = Field(gt=0)
+    maintenance: bool = Field(strict=True)
+    registration: bool = Field(strict=True)
+    recommendations: bool = Field(strict=True)
+    inquiries: bool = Field(strict=True)
+    model_version: str | None = Field(None, min_length=1, max_length=128, pattern=r"^[^\x00]+$")
+
+
+class CreateFarm(Confirmation):
+    farm: FarmCreate
+
+
+class Assign(Confirmation):
+    assignment: MembershipCreate
+
+
+class UpdateCrop(Confirmation):
+    farm_id: int = Field(gt=0)
+    change: workspace.Crop
+
+
+def confirm(db, actor, data, permission=None):
+    db.refresh(actor, with_for_update=True)
+    if permission:
+        grant(actor, permission)
+        writable(db)
+    require_developer(actor)
+    check_password_login(db, actor, data.password)
+    actor.failed_login_attempts = 0
+    record_audit(db, actor, "developer.reauthenticated", "user", actor.id)
+
+
+def policy(row):
+    return {key: getattr(row, key) for key in Policy.model_fields if key != "password"}
+
+
+@router.get("/status")
+def status(actor: User = Depends(require_developer), db: Session = Depends(get_db)):
+    start = time.perf_counter()
+    db.execute(select(1))
+    elapsed = round((time.perf_counter() - start) * 1000, 2)
+    plans = db.execute(select(User.subscription_plan, func.count()).where(
+        User.role == "farmer").group_by(User.subscription_plan))
+    directory = settings.brain_plan_dir
+    return dict(database="connected", latency_ms=elapsed, version=settings.app_version,
+                build=settings.render_git_commit[:12] or "local", environment="staging" if settings.staging_mode else settings.environment,
+                grants=sorted(settings.developer_access[actor.email.lower()]),
+                subscriptions={plan or "none": total for plan, total in plans},
+                controls=policy(controls(db)), plans_available=bool(directory and directory.is_dir()),
+                evaluation_available=bool(settings.brain_evaluation_file and settings.brain_evaluation_file.is_file()))
+
+
+@router.post("/controls")
+def change_policy(data: Policy, actor: User = Depends(require_developer), db: Session = Depends(get_db)):
+    confirm(db, actor, data)
+    changes = data.model_dump(exclude={"password", "revision"})
+    result = db.execute(update(PlatformControls).where(
+        PlatformControls.id == 1, PlatformControls.revision == data.revision
+    ).values(**changes, revision=data.revision + 1))
+    if result.rowcount != 1:
+        raise HTTPException(409, "Settings changed. Refresh and try again.")
+    record_audit(db, actor, "developer.controls", "platform", data.revision + 1,
+                 data.model_dump_json(exclude={"password"}))
+    db.commit()
+    return policy(controls(db))
+
+
+@router.get("/farmers")
+def directory(actor: User = Depends(require_developer), db: Session = Depends(get_db)):
+    grant(actor, "farms")
+    pending = select(AccountLink.user_id).where(AccountLink.pending.is_(True))
+    return [{"id": u.id, "name": u.full_name} for u in db.scalars(select(User).where(
+        User.is_active.is_(True), User.role == "farmer", User.id.not_in(pending)))]
+
+
+@router.post("/farms")
+def create(data: CreateFarm, actor: User = Depends(require_developer), db: Session = Depends(get_db)):
+    confirm(db, actor, data, "farms")
+    return admin.create_farm(data.farm, db, actor)
+
+
+@router.post("/assign")
+def assign(data: Assign, actor: User = Depends(require_developer), db: Session = Depends(get_db)):
+    confirm(db, actor, data, "farms")
+    return admin.assign_farmer(data.assignment, db, actor)
+
+
+@router.post("/crop")
+def crop(data: UpdateCrop, actor: User = Depends(require_developer), db: Session = Depends(get_db)):
+    confirm(db, actor, data, "farms")
+    farm = db.get(Farm, data.farm_id)
+    if not farm:
+        raise HTTPException(404, "Farm not found.")
+    return workspace.save_crop(db, actor, farm, data.change.crop)
+
+
+@router.get("/inquiries")
+def leads(before: int | None = None, actor: User = Depends(require_developer), db: Session = Depends(get_db)):
+    grant(actor, "inquiries")
+    record_audit(db, actor, "developer.inquiries.read", "inquiries", "list")
+    db.commit()
+    return public.inquiries(before, db)

@@ -4,6 +4,10 @@ from threading import Lock
 from time import monotonic
 
 LIMITS = {
+    "/api/v1/developer/controls": 10,
+    "/api/v1/developer/farms": 10,
+    "/api/v1/developer/assign": 10,
+    "/api/v1/developer/crop": 10,
     "/api/v1/auth/signup": 10,
     "/api/v1/auth/login": 30,
     "/api/v1/auth/external": 30,

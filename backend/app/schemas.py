@@ -36,6 +36,7 @@ class FarmCreate(BaseModel):
 
 
 class FarmResponse(BaseModel):
+    crop: str | None = None
     id: int
     name: str
     location: str

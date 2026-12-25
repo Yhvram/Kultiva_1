@@ -60,14 +60,14 @@
       <form id="login" method="post">
         <label>Email<input name="email" type="email" autocomplete="username" required></label>
         <label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
-        <details id="mfa"><summary>Administrator sign-in</summary><label>Administrator code (if enrolled)<input name="otp" autocomplete="one-time-code" minlength="6" maxlength="16" placeholder="Authenticator or recovery code"></label></details>
+        <details id="mfa"><summary>Staff sign-in</summary><label>Authenticator or recovery code<input name="otp" autocomplete="one-time-code" minlength="6" maxlength="16" placeholder="Authenticator or recovery code"></label></details>
         <button class="button button-primary">Sign in</button>
       </form>
       <p id="help"><a href="access.html">Forgot your password?</a> · <a href="access.html?verify">Resend verification email</a></p>
       <p>New to Kultiva? <a class="button button-quiet" href="signup.html">Sign up →</a></p>
     </section>
     <section id="enroll" class="panel compact" hidden>
-      <p class="eyebrow">ADMINISTRATOR SECURITY</p>
+      <p class="eyebrow">ACCOUNT SECURITY</p>
       <h1>Set up two-step sign-in</h1>
       <p>Add a time-based account to your authenticator app using this private key.</p>
       <button id="setup" class="button button-primary">Generate setup key</button><code id="secret" hidden></code>
@@ -90,7 +90,28 @@
         <a href="#manage" hidden>Manage</a><a href="#inbox" hidden>Inquiries</a>
         <a href="farmer.html">View demo</a>
       </nav>
-      <div class="stats">
+      <div id="staff-tools"></div>
+      <details class="panel" id="profile-panel">
+        <summary>My profile</summary>
+        <form id="profile" method="post">
+          <label>Full name<input name="full_name" required minlength="2" maxlength="160" autocomplete="name"></label>
+          <label>Username<input name="username" pattern="[A-Za-z0-9_]{3,30}" maxlength="30" autocomplete="username"></label>
+          <button class="button button-primary">Save profile</button>
+        </form>
+      </details>
+      <details class="panel" id="subscription" hidden>
+        <summary>My subscription</summary>
+        <form id="plan" method="post">
+          <label>Preferred plan<select name="plan">
+            <option value="">No plan selected</option>
+            <option value="digital_twin">Digital Twin</option>
+            <option value="automation">Automation (planned)</option>
+          </select></label>
+          <small>Saving a preference does not start billing or operate equipment.</small>
+          <button class="button button-primary">Save preference</button>
+        </form>
+      </details>
+      <div class="stats" id="farm-stats">
         <div><small>Farms</small><strong id="count">—</strong></div>
         <div><small>Locations</small><strong id="places">—</strong></div>
         <div><small>Last updated</small><strong id="updated">—</strong></div>
@@ -141,6 +162,21 @@
           <button class="button button-primary">Assign farm</button>
         </form>
       </div>
+      <details class="panel" id="operations" hidden>
+        <summary>Farmer accounts and assignments</summary>
+        <form id="farmer-controls" method="post">
+          <label>Farmer<select id="farmer-list" required></select></label>
+          <label>Preferred plan<select id="farmer-plan"></select></label>
+          <button class="nav-login">Save preference</button>
+          <button class="nav-login" id="toggle-active" type="button"></button>
+        </form>
+        <div id="assignments"></div>
+      </details>
+      <details class="panel" id="history" hidden>
+        <summary>Recent activity</summary>
+        <button type="button" class="nav-login" id="refresh-audit">Refresh</button>
+        <ol id="activity"></ol>
+      </details>
       <details class="panel" id="account">
         <summary>Change password</summary>
         <form id="change" method="post">
