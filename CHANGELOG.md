@@ -1,0 +1,15 @@
+# Kultiva changelog
+
+## 0.8.0
+
+- Added branch checks, staged deployment verification, production approval and application rollback.
+- Added public build identification and shared version information in the API and developer console.
+- Updated API and testing dependencies following an advisory scan.
+
+### Rollback
+
+Restore the previous healthy commit using the release runbook. This build requires schema 20261225_07 and does not change the database.
+
+## 0.7.0
+
+Introduced permission-based workspaces and the MFA-protected developer console. This version is the legacy staging baseline.

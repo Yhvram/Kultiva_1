@@ -45,7 +45,7 @@ async def security_headers(request, call_next):
     response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
     if settings.environment.lower() == "production":
         response.headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
-    if request.url.path.startswith("/api/"):
+    if request.url.path.startswith(("/api/", "/health")):
         response.headers["Cache-Control"] = "no-store"
     return response
 
@@ -62,6 +62,12 @@ app.include_router(brain.router, prefix="/api/v1")
 @app.get("/health", tags=["health"])
 def health():
     return {"status": "ok", "service": "terratwin-api"}
+
+
+@app.get("/health/build", tags=["health"])
+def build():
+    return {"version": app.version, "commit": settings.render_git_commit or "local",
+            "environment": "staging" if settings.staging_mode else settings.environment}
 
 
 @app.get("/health/ready", tags=["health"])

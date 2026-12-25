@@ -1,0 +1,109 @@
+name: Kultiva delivery
+on:
+  push:
+    branches: [main, develop, 'feature/**', 'hotfix/**']
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Request an approved production release from main
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  checks:
+    name: CI gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version-file: .python-version
+      - name: Install isolated dependencies
+        run: |
+          python -m venv backend/.venv
+          backend/.venv/bin/pip install -r backend/requirements.txt
+          backend/.venv/bin/pip check
+          backend/.venv/bin/pip install playwright pyrage==1.4.0
+          python -m pip install ruff pip-audit
+      - name: API, security and rollback tests
+        working-directory: backend
+        run: .venv/bin/python -m pytest -q
+      - name: Code quality and version
+        run: |
+          ruff check --isolated --select E9,F,B006,B012 backend
+          for script in static/js/*.js; do node --input-type=module --check < "$script"; done
+          backend/.venv/bin/python backend/scripts/delivery.py validate
+      - name: Dependency audit
+        run: pip-audit -r backend/requirements.txt --progress-spinner off --strict
+      - name: PostgreSQL upgrade and encrypted recovery
+        run: CHECK_ARCHIVE=1 sh backend/scripts/check_migrations.sh
+      - name: Chrome and Firefox workflows
+        working-directory: backend
+        run: |
+          .venv/bin/python -m playwright install --with-deps firefox
+          .venv/bin/python -m scripts.check_website
+
+  deploy:
+    name: Deploy and verify
+    needs: checks
+    if: >-
+      github.repository == 'Yhvram/Kultiva_1' &&
+      ((github.ref == 'refs/heads/develop' && github.event_name != 'pull_request' && !inputs.release) ||
+      (github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.release && vars.PRODUCTION_ENABLED == 'true'))
+    environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+    concurrency:
+      group: deploy-${{ github.ref_name }}
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version-file: .python-version
+      - name: Prepare authenticated release checks
+        run: |
+          python -m pip install httpx==0.28.1 playwright
+          python -m playwright install --with-deps chromium
+      - name: Deploy tested commit and check the live application
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+          PRODUCTION_ORIGIN: ${{ vars.PRODUCTION_ORIGIN }}
+          PRODUCTION_SERVICE_ID: ${{ vars.PRODUCTION_SERVICE_ID }}
+          TARGET: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+        run: |
+          if [[ -z "$RENDER_DEPLOY_HOOK" ]]; then
+            echo "::error::Set RENDER_DEPLOY_HOOK in the $TARGET GitHub environment."
+            exit 1
+          fi
+          python backend/scripts/delivery.py "$TARGET"
+
+  release:
+    name: Tag verified production build
+    needs: deploy
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.release
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Publish release notes and rollback instructions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(cat VERSION)
+          awk '/^## / && ++n==2 {exit} n==1' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          printf '\nBuild: %s\nRun: %s/%s/actions/runs/%s\n' "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" >> "$RUNNER_TEMP/notes.md"
+          gh release create "v$version" --target "$GITHUB_SHA" --title "Kultiva v$version" --notes-file "$RUNNER_TEMP/notes.md"

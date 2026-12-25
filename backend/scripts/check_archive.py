@@ -27,7 +27,7 @@ def check(container):
                  "GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO kultiva_backup;")
     with tempfile.TemporaryDirectory() as directory:
         target = Path(directory) / "test.dump.age"
-        archive = [sys.executable, "-m", "scripts.neon_archive"]
+        archive = [sys.executable, "-m", "scripts.neon_archive", "--key", str(Path(directory) / "test.key")]
         recipient = run(*archive, "keygen", stdout=subprocess.PIPE, text=True).stdout.strip()
         with target.open("wb") as out:
             with subprocess.Popen(["docker", "exec", container, "pg_dump", "-U", "kultiva_backup",

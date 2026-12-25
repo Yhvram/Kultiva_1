@@ -1,9 +1,8 @@
 from datetime import datetime, timedelta, timezone
-import json
 import secrets
 import uuid
 import pyotp
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -13,9 +12,8 @@ from app.dependencies import get_current_user, developer_allowed
 from app.models import AccountLink, AuthSession, User
 from app.audit import record_audit
 from app.security import (
-    create_access_token, decrypt_mfa_secret, encrypt_mfa_secret, hash_password,
-    hash_refresh_secret, new_recovery_codes, new_refresh_secret, validate_password,
-    verify_password, verify_totp, consume_recovery_code,
+    create_access_token, encrypt_mfa_secret, hash_password,
+    hash_refresh_secret, new_recovery_codes, new_refresh_secret, verify_password, verify_totp, consume_recovery_code,
 )
 
 router = APIRouter(prefix="/auth", tags=["authentication"])

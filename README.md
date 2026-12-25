@@ -45,3 +45,5 @@ See [Phase 5 website checks and email configuration](docs/PHASE5.md) for account
 See [Phase 7 access controls](docs/PHASE7.md) for permissions, developer enrollment and maintenance mode.
 
 See [Phase 6 cloud deployment](docs/PHASE6.md) for separate Neon and Render environments, encrypted backups, restore checks and cutover.
+
+See [Phase 8 delivery](docs/PHASE8.md) for protected branches, staging verification, production approvals and rollback.
