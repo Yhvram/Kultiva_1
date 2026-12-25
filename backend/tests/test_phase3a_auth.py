@@ -1,6 +1,5 @@
-from sqlalchemy import select
 from app.database import SessionLocal
-from app.models import User, AuthSession
+from app.models import User
 from app.security import hash_password
 
 
@@ -46,7 +45,7 @@ def test_logout_revokes_session(client):
 
 
 def test_admin_must_enroll_mfa_before_admin_routes(client):
-    admin_id = create_user("admin-phase3a@example.com", "admin")
+    create_user("admin-phase3a@example.com", "admin")
     login = client.post("/api/v1/auth/login", json={"email": "admin-phase3a@example.com", "password": "SecurePassword123"})
     assert login.status_code == 200
     assert login.json()["mfa_setup_required"] is True

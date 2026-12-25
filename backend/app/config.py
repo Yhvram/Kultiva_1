@@ -25,7 +25,6 @@ class Settings(BaseSettings):
     staging_mode: bool = False
     developer_access: dict[str, set[Literal["farms", "inquiries"]]] = Field(default_factory=dict)
     render_git_commit: str = ""
-    app_version: str = "0.7.0"
 
     database_url: str = "sqlite:///./terratwin_dev.db"
     jwt_secret_key: str = "development-only-change-this-secret"
@@ -41,6 +40,10 @@ class Settings(BaseSettings):
     login_lock_minutes: int = 15
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    @property
+    def app_version(self) -> str:
+        return (Path(__file__).resolve().parents[2] / "VERSION").read_text().strip()
 
     def check_release_mail(self):
         if self.environment.lower() != "production" or self.staging_mode:
