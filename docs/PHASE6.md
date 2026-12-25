@@ -20,6 +20,11 @@ Apply Alembic through revision `20261224_06` before deploying. In Render, open
    Verify a sending domain in [Resend](https://resend.com/domains), set
    RESEND_API_KEY privately, SMTP_SENDER to a verified address, and PUBLIC_ORIGIN
    to `https://kultiva-staging.onrender.com`. Leave SMTP_HOST empty.
+   For owner-only staging tests before domain verification, set SMTP_SENDER to
+   `onboarding@resend.dev` and MAIL_TEST_RECIPIENT to the Resend account owner's
+   email. Other addresses keep immediate password signup and cannot request mail.
+   Remove MAIL_TEST_RECIPIENT when switching to a verified sender. Never use this
+   test setup for production.
 4. Redeploy and test with a controlled inbox. Confirm the email code arrives,
    sign-in is blocked before verification, and the code cannot be reused.
    Test Google and phone sign-up, logout and sign-in separately.

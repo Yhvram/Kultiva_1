@@ -34,6 +34,8 @@ def otp_digest(uid, token):
 
 
 def deliver(address: str, purpose: str, token: str):
+    if not settings.mail_enabled_for(address):
+        return
     title = "Verify your email" if purpose == "otp" else "Reset your password"
     if purpose == "otp":
         body = f"Your Kultiva verification code is {token}. It expires in 10 minutes."
@@ -101,7 +103,7 @@ class CompleteLink(BaseModel):
 
 @router.post("/request-link", status_code=202)
 def request_link(payload: RequestLink, tasks: BackgroundTasks, db: Session = Depends(get_db)):
-    if not settings.mail_enabled:
+    if not settings.mail_enabled_for(payload.email):
         raise HTTPException(503, "Email delivery is unavailable. Contact your administrator.")
     user = db.scalar(select(User).where(User.email == payload.email.lower()).with_for_update())
     if user and user.is_active and not user.external_id:

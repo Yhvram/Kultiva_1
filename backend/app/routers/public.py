@@ -42,10 +42,11 @@ def signup(payload: Signup, tasks: BackgroundTasks, db: Session = Depends(get_db
         raise HTTPException(422, str(exc)) from exc
     user = User(full_name=payload.full_name, username=payload.username, email=payload.email.lower(),
                 password_hash=hashed, role="farmer")
+    verify_email = settings.mail_enabled_for(user.email)
     db.add(user)
     try:
         db.flush()
-        if settings.mail_enabled:
+        if verify_email:
             issue(db, user, "verify", tasks, pending=True)
         db.commit()
     except IntegrityError as exc:
@@ -55,7 +56,7 @@ def signup(payload: Signup, tasks: BackgroundTasks, db: Session = Depends(get_db
         )):
             raise HTTPException(409, "Username already taken. Choose another.") from exc
         raise HTTPException(409, "Unable to register this email. Try signing in.") from exc
-    if settings.mail_enabled:
+    if verify_email:
         return {"verification_required": True, "message": "Check your email to verify your account before signing in."}
     return {"message": "Account created. Sign in to continue."}
 

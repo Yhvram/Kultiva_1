@@ -92,3 +92,18 @@ def test_resend_https(client, monkeypatch):
     response = client.post(AUTH + "signup", json=SIGNUP)
     assert response.json()["verification_required"] and "000042" not in response.text
     assert sent[0]["to"] == [LOGIN["email"]] and "000042" in sent[0]["text"]
+
+
+def test_owner_only_delivery(client, outbox, monkeypatch):
+    monkeypatch.setattr(settings, "mail_test_recipient", LOGIN["email"].upper())
+    other = {**LOGIN, "email": "other@example.org"}
+    response = client.post(AUTH + "signup", json={**SIGNUP, **other})
+    assert response.status_code == 201 and not response.json().get("verification_required")
+    assert client.post(AUTH + "login", json=other).status_code == 200
+    for purpose in ("verify", "reset"):
+        request = dict(email=other["email"], purpose=purpose)
+        assert client.post(AUTH + "request-link", json=request).status_code == 503
+    assert not outbox
+    assert client.post(AUTH + "signup", json=SIGNUP).json()["verification_required"]
+    assert client.post(AUTH + "login", json=LOGIN).status_code == 403
+    assert len(outbox) == 1 and outbox[0][:2] == (LOGIN["email"], "otp")

@@ -5,6 +5,7 @@ from tempfile import TemporaryDirectory
 _test_dir = TemporaryDirectory(prefix="kultiva-tests-")
 os.environ["DATABASE_URL"] = f"sqlite:///{_test_dir.name}/test.db"
 os.environ["JWT_SECRET_KEY"] = "test-only-secret-key-that-is-long-enough"
+os.environ["MAIL_TEST_RECIPIENT"] = ""
 os.environ["RESEND_API_KEY"] = ""
 os.environ["SMTP_HOST"] = ""
 

@@ -6,6 +6,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     public_origin: str = "http://127.0.0.1:8010"
     resend_api_key: str = ""
+    mail_test_recipient: str = ""
     smtp_host: str = ""
     smtp_port: int = 587
     smtp_sender: str = ""
@@ -48,6 +49,10 @@ class Settings(BaseSettings):
     def mail_enabled(self) -> bool:
         return bool(self.smtp_host or self.resend_api_key)
 
+    def mail_enabled_for(self, address: str) -> bool:
+        recipient = self.mail_test_recipient.strip().lower()
+        return self.mail_enabled and (not recipient or address.lower() == recipient)
+
     @property
     def allowed_origins(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
@@ -80,6 +85,8 @@ if settings.environment.lower() == "production":
 
 if settings.mail_enabled:
     from urllib.parse import urlsplit
+    if settings.resend_api_key and "@resend.dev" in settings.smtp_sender.lower() and not settings.mail_test_recipient.strip():
+        raise RuntimeError("Set MAIL_TEST_RECIPIENT for the Resend test sender.")
     origin = urlsplit(settings.public_origin)
     local = settings.environment == "development" and origin.hostname in {"localhost", "127.0.0.1"}
     if (not settings.smtp_sender or not origin.hostname or origin.username or origin.password

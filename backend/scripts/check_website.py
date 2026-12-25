@@ -106,7 +106,7 @@ def check(browser, origin, mailbox, width):
 def main():
     with tempfile.TemporaryDirectory() as tmp:
         os.environ.update(DATABASE_URL=f"sqlite:///{tmp}/check.db", ENVIRONMENT="development",
-                          COOKIE_SECURE="false", COOKIE_DOMAIN="", RESEND_API_KEY="", SMTP_HOST="",
+                          COOKIE_SECURE="false", COOKIE_DOMAIN="", MAIL_TEST_RECIPIENT="", RESEND_API_KEY="", SMTP_HOST="",
                           FIREBASE_GOOGLE_ENABLED="false", FIREBASE_PHONE_ENABLED="false",
                           JWT_SECRET_KEY="test-only-website-check-local-credentials")
         from app.web import app
