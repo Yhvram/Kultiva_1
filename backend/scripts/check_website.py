@@ -120,6 +120,7 @@ def check(browser, origin, mailbox, width):
     page.fill("#policy [name=model_version]", "browser-test")
     page.click("#policy button")
     submit("#proof", password=password)
+    page.wait_for_function("document.querySelector('#status').textContent.includes('Changes saved')")
     page.wait_for_function("document.querySelector('#audit').textContent.includes('developer.controls')")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.click("#logout")
