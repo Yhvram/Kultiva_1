@@ -53,6 +53,9 @@ Invalid or expired link. Request a new email.|लिंक अमान्य �
 Email verified. Sign in to continue.|ईमेल की पुष्टि हुई। साइन इन करें।|ఇమెయిల్ ధృవీకరించారు. సైన్ ఇన్ చేయండి.
 Check your details and try again.|विवरण जाँचकर फिर प्रयास करें।|వివరాలు చూసి మళ్లీ ప్రయత్నించండి.
 Connection failed. Please retry.|कनेक्शन विफल। फिर प्रयास करें।|కనెక్షన్ విఫలమైంది. మళ్లీ ప్రయత్నించండి.
+Confirm your Kultiva password to link Google.|Google जोड़ने के लिए अपना Kultiva पासवर्ड डालें।|Google లింక్ చేయడానికి మీ Kultiva పాస్‌వర్డ్ నమోదు చేయండి.
+Kultiva password|Kultiva पासवर्ड|Kultiva పాస్‌వర్డ్
+Link Google and sign in|Google जोड़ें और साइन इन करें|Google లింక్ చేసి సైన్ ఇన్ చేయండి
 Continue with Google (Gmail)|Google (Gmail) से जारी रखें|Google (Gmail) తో కొనసాగండి
 Email verification code|ईमेल सत्यापन कोड|ఇమెయిల్ ధృవీకరణ కోడ్
 Check your inbox and spam folder. Your code expires in 10 minutes.|अपना इनबॉक्स और स्पैम फ़ोल्डर देखें। कोड 10 मिनट तक मान्य है।|ఇన్‌బాక్స్, స్పామ్ ఫోల్డర్ చూడండి. కోడ్ 10 నిమిషాల వరకు చెల్లుతుంది.

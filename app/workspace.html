@@ -48,6 +48,13 @@
           <button class="button button-primary">Verify and continue</button>
           <button type="button" class="nav-login" id="restart">Change number or resend</button>
         </form>
+        <form id="link-google" method="post" hidden>
+          <p>Confirm your Kultiva password to link Google.</p>
+          <label>Email<input name="email" type="email" autocomplete="username" readonly></label>
+          <label>Kultiva password<input name="password" type="password" required maxlength="128" autocomplete="current-password"></label>
+          <button class="button button-primary">Link Google and sign in</button>
+          <button type="button" class="nav-login" id="cancel-link">Cancel</button>
+        </form>
         <p id="provider-error" role="alert"></p>
       </div>
       <form id="login" method="post">

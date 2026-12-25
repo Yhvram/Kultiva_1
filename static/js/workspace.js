@@ -133,7 +133,7 @@ async function dashboard() {
   if (admin && !user.mfa_enabled) return show("enroll");
   el("role").textContent = translate(admin ? "PLATFORM ADMINISTRATOR" : "FARMER WORKSPACE");
   el("person").textContent = user.username || user.full_name;
-  el("account").hidden = user.external;
+  el("account").hidden = !user.has_password;
   el("manage").hidden = !admin;
   el("inbox").hidden = !admin;
   el("leads").replaceChildren();

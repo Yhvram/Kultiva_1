@@ -106,7 +106,7 @@ def request_link(payload: RequestLink, tasks: BackgroundTasks, db: Session = Dep
     if not settings.mail_enabled_for(payload.email):
         raise HTTPException(503, "Email delivery is unavailable. Contact your administrator.")
     user = db.scalar(select(User).where(User.email == payload.email.lower()).with_for_update())
-    if user and user.is_active and not user.external_id:
+    if user and user.is_active and user.has_password:
         issue(db, user, payload.purpose, tasks)
         db.commit()
     return {"message": "If eligible, you will receive an email. Check your inbox and spam folder."}
@@ -122,7 +122,7 @@ class VerifyEmail(BaseModel):
 def verify_email(payload: VerifyEmail, db: Session = Depends(get_db)):
     invalid = HTTPException(400, "Check your code and password or request a new code.")
     user = db.scalar(select(User).where(User.email == payload.email.lower()).with_for_update())
-    if not user or not user.is_active or user.external_id:
+    if not user or not user.is_active or not user.has_password:
         raise invalid
     link = db.get(AccountLink, user.id)
     now = datetime.now(timezone.utc)
@@ -156,7 +156,7 @@ def complete_link(payload: CompleteLink, db: Session = Depends(get_db)):
         raise invalid
     user = db.scalar(select(User).where(User.id == uid).with_for_update())
     link = db.get(AccountLink, uid)
-    if (not user or not user.is_active or user.external_id or not link or link.email != user.email
+    if (not user or not user.is_active or not user.has_password or not link or link.email != user.email
             or link.purpose != payload.purpose or link.digest != digest
             or link.issued_at.replace(tzinfo=timezone.utc) + TTL <= now):
         raise invalid

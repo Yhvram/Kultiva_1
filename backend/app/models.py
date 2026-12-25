@@ -30,6 +30,10 @@ class User(Base):
     mfa_secret_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
     mfa_recovery_codes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
+    @property
+    def has_password(self) -> bool:
+        return self.password_hash != "!"
+
     memberships: Mapped[list["FarmMembership"]] = relationship(back_populates="user")
     sessions: Mapped[list["AuthSession"]] = relationship(back_populates="user", cascade="all, delete-orphan")
 

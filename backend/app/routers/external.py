@@ -10,10 +10,11 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.audit import record_audit
 from app.config import settings
 from app.database import get_db
 from app.models import User
-from app.routers.auth import finish_login, LoginResponse
+from app.routers.auth import check_password_login, finish_login, LoginResponse
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 keys = jwt.PyJWKClient(
@@ -25,7 +26,8 @@ keys = jwt.PyJWKClient(
 class Exchange(BaseModel):
     token: str = Field(min_length=1, max_length=8192)
     provider: Literal["google.com", "phone"]
-    action: Literal["signup", "login"]
+    action: Literal["signup", "login", "link"]
+    password: str | None = Field(default=None, min_length=1, max_length=128)
     full_name: str = Field(default="", max_length=160)
 
 
@@ -62,11 +64,14 @@ def verify(payload: Exchange):
             phone = claims["phone_number"]
             if not re.fullmatch(r"\+[1-9][0-9]{7,14}", phone):
                 raise ValueError
-            return claims["sub"], None, phone
+            return claims["sub"], None, phone, None
         email = TypeAdapter(EmailStr).validate_python(claims["email"]).lower()
         if claims.get("email_verified") is not True or len(email) > 255:
             raise ValueError
-        return claims["sub"], email, None
+        name = claims.get("name")
+        if not isinstance(name, str) or len(name.strip()) < 2 or "\x00" in name:
+            name = email.split("@")[0]
+        return claims["sub"], email, None, name.strip()[:160]
     except jwt.PyJWKClientConnectionError:
         raise HTTPException(503, "Verification unavailable. Try again later.") from None
     except (jwt.PyJWTError, ValidationError, KeyError, TypeError, ValueError):
@@ -77,25 +82,42 @@ def verify(payload: Exchange):
 def exchange(payload: Exchange, response: Response, db: Session = Depends(get_db)):
     if not providers()[payload.provider]:
         raise HTTPException(503, "This sign-in method is unavailable.")
-    subject, email, phone = verify(payload)
+    subject, email, phone, google_name = verify(payload)
     identity = f"{settings.firebase_project_id}:{payload.provider}:{subject}"
     user = db.scalar(select(User).where(User.external_id == identity))
     if user:
         if (not user.is_active or user.role != "farmer" or user.mfa_enabled
                 or user.email != email or user.phone != phone):
             raise HTTPException(403, "Use your original sign-in method or contact your administrator.")
-    elif payload.action == "login":
+        return finish_login(db, user, response)
+
+    if email:
+        existing = db.scalar(select(User).where(User.email == email).with_for_update())
+        if existing:
+            if (existing.external_id or not existing.has_password or not existing.is_active
+                    or existing.role != "farmer" or existing.mfa_enabled or existing.phone):
+                raise HTTPException(403, "Use your original sign-in method or contact your administrator.")
+            if payload.action != "link" or not payload.password:
+                raise HTTPException(409, "Confirm your Kultiva password to link Google.")
+            check_password_login(db, existing, payload.password)
+            existing.external_id = identity
+            record_audit(db, existing, "auth.google.linked", "user", existing.id)
+            return finish_login(db, existing, response)
+    if payload.action == "link":
+        raise HTTPException(400, "Please verify your identity again.")
+    if not email and payload.action == "login":
         raise HTTPException(401, "Sign up first or use your original sign-in method.")
-    else:
-        name = payload.full_name.strip()
-        if len(name) < 2 or "\x00" in name:
-            raise HTTPException(422, "Enter your full name.")
-        user = User(email=email, phone=phone, external_id=identity, full_name=name,
-                    password_hash="!", role="farmer")
-        db.add(user)
-        try:
-            db.flush()
-        except IntegrityError:
-            db.rollback()
-            raise HTTPException(409, "Use your original sign-in method.") from None
+    name = google_name or payload.full_name.strip()
+    if email and len(name) < 2:
+        name = "Farmer"
+    if len(name) < 2 or "\x00" in name:
+        raise HTTPException(422, "Enter your full name.")
+    user = User(email=email, phone=phone, external_id=identity, full_name=name,
+                password_hash="!", role="farmer")
+    db.add(user)
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Use your original sign-in method.") from None
     return finish_login(db, user, response)

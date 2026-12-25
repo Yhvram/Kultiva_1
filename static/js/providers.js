@@ -6,10 +6,34 @@ const phone = byId("by-phone");
 const sms = byId("sms");
 const confirm = byId("confirm-code");
 const error = byId("provider-error");
+const link = byId("link-google");
+let pendingGoogle = null;
+
+function showLink(credential = null) {
+  pendingGoogle = credential;
+  link.reset();
+  link.hidden = !credential;
+  email.hidden = Boolean(credential);
+  google.hidden = Boolean(credential) || !available["google.com"];
+  byId("providers").querySelector(".divider").hidden = google.hidden;
+  byId("providers").querySelector(".methods").hidden = Boolean(credential) || !available.phone;
+  if (credential) {
+    link.elements.email.value = credential.email;
+    link.elements.password.focus();
+  }
+}
+
+byId("cancel-link").onclick = () => {
+  showLink();
+  error.textContent = "";
+  google.focus();
+};
+window.addEventListener("pagehide", () => { if (pendingGoogle) showLink(); });
 const buttons = [...byId("providers").querySelectorAll("button")];
 let sdk, auth, captcha, confirmation, available = {}, notice = "";
 
 function choose(usePhone) {
+  if (pendingGoogle) showLink();
   captcha?.clear();
   captcha = confirmation = null;
   sms.reset();
@@ -93,23 +117,42 @@ async function run(action) {
   }
 }
 
+async function submitIdentity(payload, address) {
+  const response = await fetch("/api/v1/auth/external", {
+    method: "POST", headers: {"Content-Type":"application/json"},
+    signal: AbortSignal.timeout?.(90000),
+    body: JSON.stringify(payload)
+  });
+  if (!response.ok) {
+    const result = await response.json();
+    if (response.status === 409 && payload.provider === "google.com" && payload.action !== "link") {
+      showLink({token: payload.token, email: address});
+      return;
+    }
+    throw {detail: typeof result.detail === "string" ? result.detail : ""};
+  }
+  pendingGoogle = null;
+  link.reset();
+  if (window.BroadcastChannel) new BroadcastChannel("terratwin-auth").postMessage("changed");
+  location.replace("workspace.html");
+}
+
+link.onsubmit = event => {
+  event.preventDefault();
+  if (!pendingGoogle) return;
+  const password = link.elements.password.value;
+  link.elements.password.value = "";
+  run(() => submitIdentity({
+    action: "link", provider: "google.com", token: pendingGoogle.token, password
+  }));
+};
+
 async function exchange(user, provider) {
   try {
-    const response = await fetch("/api/v1/auth/external", {
-      method: "POST", headers: {"Content-Type":"application/json"},
-      signal: AbortSignal.timeout?.(90000),
-      body: JSON.stringify({
-        action: signup ? "signup" : "login", provider, token: await user.getIdToken(),
-        full_name: signup ? (provider === "phone" ? byId("mobile-name").value.trim() :
-          (user.displayName || user.email?.split("@")[0] || "Farmer").slice(0,160)) : ""
-      })
-    });
-    if (!response.ok) {
-      const result = await response.json();
-      throw {detail: typeof result.detail === "string" ? result.detail : ""};
-    }
-    if (window.BroadcastChannel) new BroadcastChannel("terratwin-auth").postMessage("changed");
-    location.replace("workspace.html");
+    await submitIdentity({
+      action: signup ? "signup" : "login", provider, token: await user.getIdToken(),
+      full_name: signup && provider === "phone" ? byId("mobile-name").value.trim() : ""
+    }, user.email);
   } finally {
     await sdk.signOut(auth);
   }

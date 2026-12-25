@@ -89,6 +89,22 @@ def _check_csrf(request: Request) -> None:
 def login(payload: LoginRequest, request: Request, response: Response, db: Session = Depends(get_db)):
     email = payload.email.lower()
     user = db.scalar(select(User).where(User.email == email).with_for_update())
+    check_password_login(db, user, payload.password)
+
+    if user.role == "admin" and user.mfa_enabled:
+        accepted = bool(payload.otp and user.mfa_secret_encrypted and verify_totp(user.mfa_secret_encrypted, payload.otp))
+        if not accepted and payload.otp and user.mfa_recovery_codes:
+            remaining = consume_recovery_code(payload.otp, user.mfa_recovery_codes)
+            if remaining is not None:
+                user.mfa_recovery_codes = remaining
+                accepted = True
+        if not accepted:
+            raise HTTPException(status_code=401, detail="A valid administrator MFA code is required")
+
+    return finish_login(db, user, response)
+
+
+def check_password_login(db: Session, user: User | None, password: str):
     now = datetime.now(timezone.utc)
     if user:
         locked = user.locked_until
@@ -97,7 +113,7 @@ def login(payload: LoginRequest, request: Request, response: Response, db: Sessi
         if locked and locked > now:
             raise HTTPException(status_code=429, detail="Too many failed login attempts. Try again later.")
 
-    valid = user is not None and user.is_active and verify_password(payload.password, user.password_hash)
+    valid = user is not None and user.is_active and verify_password(password, user.password_hash)
     if not valid:
         if user:
             user.failed_login_attempts += 1
@@ -111,18 +127,6 @@ def login(payload: LoginRequest, request: Request, response: Response, db: Sessi
     link = db.get(AccountLink, user.id)
     if link and link.pending:
         raise HTTPException(403, "Verify your email before signing in. You can request another code.")
-
-    if user.role == "admin" and user.mfa_enabled:
-        accepted = bool(payload.otp and user.mfa_secret_encrypted and verify_totp(user.mfa_secret_encrypted, payload.otp))
-        if not accepted and payload.otp and user.mfa_recovery_codes:
-            remaining = consume_recovery_code(payload.otp, user.mfa_recovery_codes)
-            if remaining is not None:
-                user.mfa_recovery_codes = remaining
-                accepted = True
-        if not accepted:
-            raise HTTPException(status_code=401, detail="A valid administrator MFA code is required")
-
-    return finish_login(db, user, response)
 
 
 def finish_login(db: Session, user: User, response: Response):
@@ -196,7 +200,7 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
 
 @router.get("/me")
 def read_me(user: User = Depends(get_current_user)):
-    return {"id": user.id, "email": user.email, "full_name": user.full_name, "username": user.username, "role": user.role, "mfa_enabled": user.mfa_enabled, "external": bool(user.external_id)}
+    return {"id": user.id, "email": user.email, "full_name": user.full_name, "username": user.username, "role": user.role, "mfa_enabled": user.mfa_enabled, "external": bool(user.external_id), "has_password": user.has_password}
 
 
 @router.post("/mfa/setup")
