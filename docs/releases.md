@@ -1,4 +1,4 @@
-# Phase 8 · Delivery and version control
+# Delivery and rollback
 
 Repository [Yhvram/Kultiva_1](https://github.com/Yhvram/Kultiva_1) uses [Kultiva delivery](https://github.com/Yhvram/Kultiva_1/actions/workflows/delivery.yml). The backup schedule stays deferred. No deployment performs database DDL or changes the Cloudflare settings.
 
@@ -11,11 +11,20 @@ Repository [Yhvram/Kultiva_1](https://github.com/Yhvram/Kultiva_1) uses [Kultiva
 | develop | Staging | Deploy the exact tested SHA after CI |
 | main | Production source | No automatic production deployment |
 
-Use pull requests into protected branches. Both require the **CI gate** on current changes. Do not force push or commit credentials. If main has advanced, merge main into develop and check that the intended release contains exactly the code tested on staging.
+Use pull requests into protected branches. Both Kultiva branches require the **CI gate** on current changes. Do not force push or commit credentials. If main has advanced, merge main into develop and check that the intended release contains exactly the code tested on staging.
 
 The gate checks backend permissions and behavior, lint, JavaScript syntax, dependencies, semantic version and changelog, PostgreSQL 16 migration and encrypted recovery, and Chrome and Firefox user journeys with synthetic records. The migration rehearsal requires full history. Restore tests use a disposable key. CI jobs have no deployment credentials.
 
 ## Staging
+
+Kultiva deploys the shared [staging site](https://kultiva-staging.onrender.com/). After its develop workflow passes, fast-forward [Terra-Twin’s develop branch](https://github.com/abhipenumatsa/Terra-Twin/tree/develop) to the same commit. With remotes named `kultiva` and `origin` respectively, run:
+
+```sh
+git fetch kultiva develop
+git push origin refs/remotes/kultiva/develop:refs/heads/develop
+```
+
+If Git rejects the update, inspect the branch histories before reconciling them. Check that both develop branches and the [staging build](https://kultiva-staging.onrender.com/health/build) report the same commit.
 
 The GitHub environment **staging** is restricted to develop. Add the existing service's private Render hook as the environment secret `RENDER_DEPLOY_HOOK`. Keep Render auto-deploy disabled to avoid duplicate or unchecked releases. The workflow uses an explicit commit ref. The source branch in the staging Blueprint is develop. Avoid using the dashboard's Deploy latest commit if its linked branch is still main.
 
@@ -25,7 +34,7 @@ Each deployment checks the service identity, deploys the tested commit and polls
 
 ## Production approval
 
-Keep the repository variable `PRODUCTION_ENABLED` unset until release prerequisites are complete. Infrastructure creation and first cutover require a separate operator decision. Follow [Phase 6](PHASE6.md) to check email delivery, monitoring, backup recovery, database isolation, service cost, migrations, and security. Stage schema changes separately as the database owner. Require backwards-compatible changes so the previous app still works. Keep the runtime role restricted.
+Keep the repository variable `PRODUCTION_ENABLED` unset until release prerequisites are complete. Infrastructure creation and first cutover require a separate operator decision. Follow [cloud deployment](cloud-deployment.md) to check email delivery, monitoring, backup recovery, database isolation, service cost, migrations, and security. Stage schema changes separately as the database owner. Require backwards-compatible changes so the previous app still works. Keep the runtime role restricted.
 
 1. Prepare an independently approved baseline service with a healthy build identifier and production settings. The rollout job requires a known healthy prior build. Keep the service out of public traffic until the first release. Never point production hooks at staging.
 2. In GitHub's **production** environment restrict deployment to main and require review by the owner. Configure a separate secret `RENDER_DEPLOY_HOOK` and environment variables `PRODUCTION_SERVICE_ID` and `PRODUCTION_ORIGIN` (HTTPS origin, no trailing slash). Confirm the correct approvals and rollback target before enabling production.
