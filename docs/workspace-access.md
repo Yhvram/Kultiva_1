@@ -1,6 +1,6 @@
-# Phase 7 · Workspace and developer access
+# Workspace access
 
-Apply Alembic revision `20261225_07` with the migration owner after a separate restore rehearsal. It adds nullable crop and subscription preferences, a session MFA marker and a single versioned platform settings record. The initial settings preserve registrations, estimates and inquiries. Developer access defaults to nobody.
+Open **Sign in** from the home page. Administrators enroll an authenticator at first login, save their single-use recovery codes and sign in again. Enabling MFA revokes earlier sessions.
 
 ## Personal and farm controls
 
@@ -26,7 +26,3 @@ Role changes are an operator task. Verify the identity, password setup, pending 
 The console samples API health and readiness once a minute while visible. It shows database latency, build, subscription totals and local AI file availability. The model version is a filter for already generated plans. Clear it to accept any current version. No model is deployed and no equipment is operated. Render independently enforces deployment permissions. The console cannot trigger releases, run shell commands, access secrets or promote accounts.
 
 Maintenance pauses new accounts, pricing submissions, farm, profile, plan and account administration changes. Reads, security operations, sign-in and developer settings remain available. A conflicting settings revision is rejected. Refresh to review the newest values before retrying. Staff actions and feature changes are recorded in the audit log. Raw session identifiers and account secrets are excluded from the audit display.
-
-## Verification
-
-Run the backend tests, the browser check and the encrypted migration rehearsal described in [Phase 6](PHASE6.md). Keep the production release, R2 activation, CI/CD, mobile packaging, inference and billing separate from this staging change.

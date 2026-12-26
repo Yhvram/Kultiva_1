@@ -58,7 +58,7 @@ docker exec -i "$db" pg_restore -U postgres -d postgres --single-transaction --e
 docker exec "$db" psql -U postgres -v ON_ERROR_STOP=1 -c 'SELECT version_num FROM alembic_version; SELECT count(*) FROM users; SELECT count(*) FROM farms; SELECT count(*) FROM farm_memberships;'
 ```
 
-Compare counts with the source at backup time and verify the expected Alembic revision. For an actual recovery, revoke sessions and pending codes on the restored destination before opening traffic. See [production cutover](PHASE6.md).
+Compare counts with the source at backup time and verify the expected Alembic revision. For an actual recovery, revoke sessions and pending codes on the restored destination before opening traffic. See [production cutover](cloud-deployment.md).
 
 After a successful rehearsal, set the **repository** variable `BACKUPS_ENABLED=true` under Settings → Secrets and variables → Actions → Variables. The daily target is 20:17 UTC (01:47 India time the following day). Enable Actions failure notifications, check object timestamps independently and investigate gaps over 26 hours. Scheduled jobs can be delayed or disabled. Repeat a restore monthly. Monitor Neon transfer and R2 storage quotas.
 
