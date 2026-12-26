@@ -64,15 +64,19 @@ def assign_farmer(payload: MembershipCreate, db: Session = Depends(get_db), admi
 
 @router.get("/farms", response_model=list[FarmResponse])
 def list_all_farms(db: Session = Depends(get_db), admin: User = Depends(require_admin)):
-    return list(db.scalars(select(Farm).order_by(Farm.id)).all())
+    return db.scalars(select(Farm).order_by(Farm.id)).all()
+
+
+def active_farmers():
+    pending = select(AccountLink.user_id).where(AccountLink.pending.is_(True))
+    return select(User).where(
+        User.role == "farmer", User.is_active.is_(True), User.id.not_in(pending)
+    )
 
 
 @router.get("/users", response_model=list[UserResponse], response_model_exclude_none=True)
 def list_farmers(db: Session = Depends(get_db), admin: User = Depends(require_admin)):
-    pending = select(AccountLink.user_id).where(AccountLink.pending.is_(True))
-    return list(db.scalars(select(User).where(
-        User.role == "farmer", User.is_active.is_(True), User.id.not_in(pending)
-    ).order_by(User.full_name, User.id)))
+    return db.scalars(active_farmers().order_by(User.full_name, User.id)).all()
 
 
 @router.get("/memberships", response_model=list[MembershipCreate])
