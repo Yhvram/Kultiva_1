@@ -1,3 +1,7 @@
+// Preserve links shared before About Us moved to its own page.
+const aboutLink = document.querySelector("a#about");
+if (location.hash === "#about" && aboutLink) location.replace(aboutLink.href);
+
 const menuButton = document.querySelector(".menu-toggle");
 const nav = document.querySelector(".main-nav");
 
