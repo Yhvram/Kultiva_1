@@ -107,3 +107,11 @@ def test_owner_only_delivery(client, outbox, monkeypatch):
     assert client.post(AUTH + "signup", json=SIGNUP).json()["verification_required"]
     assert client.post(AUTH + "login", json=LOGIN).status_code == 403
     assert len(outbox) == 1 and outbox[0][:2] == (LOGIN["email"], "otp")
+
+
+def test_interrupted_signup_resumes_pending_verification(client, outbox):
+    for _ in range(2):
+        response = client.post(AUTH + "signup", json=SIGNUP)
+        assert response.status_code == 201 and response.json()["verification_required"]
+    assert len(outbox) == 1
+    assert client.post(AUTH + "verify-email", json={**LOGIN, "code": outbox[0][2]}).status_code == 200

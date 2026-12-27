@@ -1,5 +1,13 @@
 # Cultinex changelog
 
+## 1.0.1
+
+Resume interrupted farmer registrations with the original credentials. Preserve the verification email across refreshes and allow verification after a password-reset request. Fix area conversion and estimate precision, localize the farmer demo, and revise public research claims and navigation.
+
+### Rollback
+
+Redeploy production commit 3ea9d18. This patch uses the existing database schema.
+
 ## 1.0.0
 
 First production candidate for cultinex.in. Includes farmer accounts, staff MFA, farm assignments, pricing inquiries and read-only irrigation estimates. Requires schema `20261225_07`.

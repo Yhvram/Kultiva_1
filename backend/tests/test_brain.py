@@ -7,7 +7,7 @@ def test_simulation(monkeypatch, tmp_path):
     api = TestClient(app)
     url = "/api/v1/brain/simulation"
     monkeypatch.setattr(settings, "brain_evaluation_file", None)
-    assert api.get(url).json()["irrigation_mm"] == 405
+    assert api.get(url).status_code == 204
     path = tmp_path / "run.json"
     monkeypatch.setattr(settings, "brain_evaluation_file", path)
     assert api.get(url).status_code == 503

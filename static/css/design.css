@@ -62,7 +62,7 @@ dialog button{width:100%;border:none;justify-content:center;margin-top:24px}
 .plans small,#quote small,.stat-card small,.side-link,.sidebar-bottom a,.small-muted{color:var(--muted)}
 .plans label:has(:checked),#quote .crops>div label:has(:checked){background:var(--cream);box-shadow:none}
 .totals{background:none;color:var(--ink);border-top:1px solid var(--line);padding:25px 0;border-radius:0}
-.totals output{font:clamp(34px,4vw,58px) var(--display)}
+.totals #monthly{overflow-wrap:anywhere;font:clamp(34px,4vw,58px) var(--display)}
 #quote input,#quote textarea,input,select{background:var(--paper);border-color:var(--line)}
 #quote h3,.panel-heading h2,#manage h2{font:26px var(--display)}
 .site-footer{border-top:1px solid var(--line);padding-inline:var(--gutter)}
@@ -283,3 +283,6 @@ details p,#welcome p{line-height:1.6;color:var(--muted)}
  .team-photo{width:52px}
  .team-list p{grid-column:1/-1;margin-top:8px}
 }
+#quote #area-error{color:#963321}
+[data-mode=dark] #quote #area-error{color:#ffb7a6}
+#area-error:empty,#area-basis:empty{position:absolute;width:1px;height:1px;overflow:hidden}
