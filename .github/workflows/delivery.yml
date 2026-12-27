@@ -1,4 +1,4 @@
-name: Kultiva delivery
+name: Cultinex delivery
 on:
   push:
     branches: [main, develop, 'feature/**', 'hotfix/**']
@@ -106,4 +106,4 @@ jobs:
           version=$(cat VERSION)
           awk '/^## / && ++n==2 {exit} n==1' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
           printf '\nBuild: %s\nRun: %s/%s/actions/runs/%s\n' "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" >> "$RUNNER_TEMP/notes.md"
-          gh release create "v$version" --target "$GITHUB_SHA" --title "Kultiva v$version" --notes-file "$RUNNER_TEMP/notes.md"
+          gh release create "v$version" --target "$GITHUB_SHA" --title "Cultinex v$version" --notes-file "$RUNNER_TEMP/notes.md"

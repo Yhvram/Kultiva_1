@@ -1,4 +1,4 @@
-# Kultiva changelog
+# Cultinex changelog
 
 ## 1.0.0
 

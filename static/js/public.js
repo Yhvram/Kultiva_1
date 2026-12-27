@@ -135,7 +135,7 @@ form.addEventListener("submit", async event => {
     } else {
       setUnit(false);
       calculate();
-      feedback.textContent = translate("Inquiry") + " #" + result.id + " " + translate("saved. Thank you for contacting Kultiva.");
+      feedback.textContent = translate("Inquiry") + " #" + result.id + " " + translate("saved. Thank you for contacting Cultinex.");
     }
   } catch (error) {
     feedback.classList.add("error");

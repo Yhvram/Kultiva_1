@@ -7,7 +7,7 @@ from app.security import hash_password
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Create the first TerraTwin platform administrator.")
+    parser = argparse.ArgumentParser(description="Create the first Cultinex platform administrator.")
     parser.add_argument("--email", required=True)
     parser.add_argument("--name", required=True)
     parser.add_argument("--password", help="Omit to enter the password securely at the prompt.")

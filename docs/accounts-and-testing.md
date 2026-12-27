@@ -25,7 +25,7 @@ FIREBASE_GOOGLE_ENABLED=true
 FIREBASE_PHONE_ENABLED=true
 ```
 
-Only public web app settings belong here. Never paste a service account key into these fields. Firebase handles Google and SMS verification. Kultiva checks the ID token and creates its own session. First Google sign-in creates a farmer profile. To link a matching password account, confirm the Kultiva password and complete any pending email verification. Phone users sign up first. Administrator accounts continue to use email and MFA.
+Only public web app settings belong here. Never paste a service account key into these fields. Firebase handles Google and SMS verification. Cultinex checks the ID token and creates its own session. First Google sign-in creates a farmer profile. To link a matching password account, confirm the Cultinex password and complete any pending email verification. Phone users sign up first. Administrator accounts continue to use email and MFA.
 
 See [Google sign-in](https://firebase.google.com/docs/auth/web/google-signin), [phone authentication](https://firebase.google.com/docs/auth/web/phone-auth) and [ID token validation](https://firebase.google.com/docs/auth/admin/verify-id-tokens).
 

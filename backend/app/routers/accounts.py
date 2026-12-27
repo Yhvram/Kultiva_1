@@ -38,7 +38,7 @@ def deliver(address: str, purpose: str, token: str):
         return
     title = "Verify your email" if purpose == "otp" else "Reset your password"
     if purpose == "otp":
-        body = f"Your Kultiva verification code is {token}. It expires in 10 minutes."
+        body = f"Your Cultinex verification code is {token}. It expires in 10 minutes."
     else:
         body = f"Reset your password within 20 minutes.\n\n{settings.public_origin.rstrip('/')}/app/access.html#reset={token}"
     body += "\n\nIf you did not request this, ignore this email. Never share this message."
@@ -47,13 +47,13 @@ def deliver(address: str, purpose: str, token: str):
             result = httpx.post("https://api.resend.com/emails", timeout=10,
                                 headers={"Authorization": "Bearer " + settings.resend_api_key},
                                 json={"from": settings.smtp_sender, "to": [address],
-                                      "subject": "Kultiva · " + title, "text": body})
+                                      "subject": "Cultinex · " + title, "text": body})
             result.raise_for_status()
         except httpx.HTTPError:
             logger.error("Account email delivery failed. Check Resend configuration.")
         return
     message = EmailMessage()
-    message["Subject"] = f"Kultiva · {title}"
+    message["Subject"] = f"Cultinex · {title}"
     message["From"] = settings.smtp_sender
     message["To"] = address
     message.set_content(body)

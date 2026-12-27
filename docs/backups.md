@@ -1,4 +1,4 @@
-# Kultiva production backup setup
+# Cultinex production backup setup
 
 **Deferred** — Cloudflare R2 setup and scheduled exports remain on hold. Keep BACKUPS_ENABLED unset.
 

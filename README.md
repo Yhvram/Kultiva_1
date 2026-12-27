@@ -1,10 +1,10 @@
-# Kultiva · TerraTwin
+# Cultinex · TerraTwin
 
-Kultiva is a farm management website. Farmers sign in to view assigned farms and irrigation estimates. Administrators manage accounts and assignments. The public dashboard previews use simulated data, and the pricing form provides example rates in INR.
+Cultinex is a farm management website. Farmers sign in to view assigned farms and irrigation estimates. Administrators manage accounts and assignments. The public dashboard previews use simulated data, and the pricing form provides example rates in INR.
 
 ## Run locally
 
-Follow the [backend setup](backend/README.md) to configure PostgreSQL, apply migrations and start the site. Open [Kultiva on port 8010](http://127.0.0.1:8010/) and choose **Sign in** or **Sign up**. FastAPI serves the pages and API from the same origin.
+Follow the [backend setup](backend/README.md) to configure PostgreSQL, apply migrations and start the site. Open [Cultinex on port 8010](http://127.0.0.1:8010/) and choose **Sign in** or **Sign up**. FastAPI serves the pages and API from the same origin.
 
 ## Guides
 
