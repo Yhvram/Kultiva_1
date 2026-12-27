@@ -9,7 +9,7 @@ form.hidden = false;
 if (code) {
   try {
     form.elements.email.value = sessionStorage.getItem("kultiva.verifyEmail") || "";
-    sessionStorage.removeItem("kultiva.verifyEmail");
+
   } catch {}
   if (form.elements.email.value) form.elements.code.focus();
 }
@@ -45,6 +45,7 @@ form.onsubmit = async event => {
       location.replace("access.html?code");
       return;
     }
+    if (code) { try { sessionStorage.removeItem("kultiva.verifyEmail"); } catch {} }
     form.reset();
     form.hidden = true;
     el("again").hidden = Boolean(token || code);

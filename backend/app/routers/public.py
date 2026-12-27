@@ -13,8 +13,8 @@ from app.controls import controls, registration_open, writable
 from app.routers.accounts import issue
 from app.database import get_db
 from app.dependencies import require_admin
-from app.models import PricingInquiry, User
-from app.security import hash_password
+from app.models import AccountLink, PricingInquiry, User
+from app.security import hash_password, verify_password
 
 router = APIRouter(tags=["Registration and pricing"])
 
@@ -79,6 +79,13 @@ def signup(payload: Signup, tasks: BackgroundTasks, db: Session = Depends(get_db
         db.commit()
     except IntegrityError as exc:
         db.rollback()
+        existing = db.scalar(select(User).where(User.email == payload.email.lower()).with_for_update())
+        link = db.get(AccountLink, existing.id) if existing else None
+        if (link and link.pending and existing.is_active and existing.has_password
+                and existing.role == "farmer" and verify_password(payload.password, existing.password_hash)):
+            issue(db, existing, "verify", tasks)
+            db.commit()
+            return {"verification_required": True, "message": "Check your email to verify your account before signing in."}
         if payload.username and db.scalar(select(User.id).where(
             func.lower(User.username) == payload.username.lower()
         )):

@@ -75,7 +75,7 @@ def issue(db, user, purpose, tasks, *, pending=False):
         db.add(link)
     elif link.email != user.email or (purpose == "verify" and link.verified_at):
         return
-    elif link.digest and link.issued_at.replace(tzinfo=timezone.utc) > now - timedelta(minutes=1):
+    elif link.digest and link.purpose == ("otp" if purpose == "verify" else purpose) and link.issued_at.replace(tzinfo=timezone.utc) > now - timedelta(minutes=1):
         return
     if purpose == "verify":
         purpose = "otp"
