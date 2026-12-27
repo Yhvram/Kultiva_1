@@ -263,15 +263,23 @@ details p,#welcome p{line-height:1.6;color:var(--muted)}
 #console form:not(#proof) button{justify-self:start}
 #console #description{overflow-wrap:anywhere}
 
-#about{background:var(--paper);scroll-margin-top:90px}
-#about p{line-height:1.6;color:var(--muted);margin:1em 0 0}
+.story h1{font:normal clamp(44px,5vw,80px)/1.05 var(--display);margin:0;letter-spacing:-.035em}
+.story-copy{max-width:68ch}
+.story-copy p,.team-list p{line-height:1.65;color:var(--muted);margin:0 0 .7em}
+.story-copy p:first-child{font:normal clamp(21px,2vw,29px)/1.45 var(--display);color:var(--ink)}
+.story-copy h2{font-size:clamp(26px,2.5vw,36px);margin:1.4em 0 .4em}
+.story-copy a{color:var(--accent);text-decoration:underline;text-underline-offset:4px;font-size:14px}
+#team{background:var(--paper)}
+.team-list p{grid-column:2/-1;margin:0}
+.team-list li:first-child{padding-top:0}
 .team-list{list-style:none;padding:0;margin:0}
-.team-list li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:20px;padding:16px 0}
+.team-list li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px 20px;padding:22px 0}
 .team-list li+li{border-top:1px solid var(--line)}
 .team-list strong{font:normal clamp(22px,2vw,32px) var(--display)}
-.team-list span:last-child{color:var(--muted)}
-.team-photo{width:64px;aspect-ratio:1;border-radius:50%;background:var(--cream);border:1px solid var(--line)}
+.team-list li>span{color:var(--muted)}
+.team-photo{grid-row:span 2;align-self:start;width:64px;aspect-ratio:1;border-radius:50%;background:var(--cream);border:1px solid var(--line)}
 @media(max-width:650px){
  .team-list li{grid-template-columns:auto 1fr;gap:4px 16px}
- .team-photo{grid-row:span 2;width:52px}
+ .team-photo{width:52px}
+ .team-list p{grid-column:1/-1;margin-top:8px}
 }
