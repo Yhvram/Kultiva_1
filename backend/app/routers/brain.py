@@ -2,7 +2,7 @@
 import json
 from statistics import fmean
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, Field, FiniteFloat
 
 from app.config import settings
@@ -25,9 +25,7 @@ class Evaluation(BaseModel):
 @router.get("/simulation", response_model=Simulation)
 def simulation():
     if settings.brain_evaluation_file is None:
-        # ItsSriRamRahul/TerraTwin docs/results/2026-11-04-ppo-v1.md, noisy forecasts
-        return Simulation(source="Published PPO v1 benchmark (4 Nov 2026)", seasons=100,
-                          irrigation_mm=405, relative_yield=0.959)
+        return Response(status_code=204)
     try:
         with settings.brain_evaluation_file.open("rb") as stream:
             raw = stream.read(8_388_609)

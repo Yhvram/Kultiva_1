@@ -1,9 +1,17 @@
 const zones = document.querySelectorAll(".field-map button");
 function updateDemo() {
+  const locale = document.documentElement.lang + "-IN";
+  const dates = new Intl.DateTimeFormat(locale, {
+    day: "2-digit", month: "short", year: "numeric", timeZone: "UTC"
+  });
+  for (const stamp of document.querySelectorAll("#reports time")) {
+    stamp.textContent = dates.format(new Date(stamp.dateTime));
+  }
+  const duration = new Intl.NumberFormat(locale, {style: "unit", unit: "hour", unitDisplay: "long"});
   const hour = new Date().getHours();
   document.querySelector("#greeting").textContent = translate(hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening");
   const selected = [...zones].findIndex(button => button.getAttribute("aria-pressed") === "true");
-  document.querySelector("#reading").textContent = zones[selected].textContent + " · " + translate("Irrigation estimate") + " · " + [2,1,0][selected] + " h";
+  document.querySelector("#reading").textContent = zones[selected].textContent + " · " + translate("Irrigation estimate") + " · " + duration.format([2,1,0][selected]);
 }
 for (const zone of zones) zone.onclick = () => {
   for (const button of zones) button.setAttribute("aria-pressed", String(button === zone));

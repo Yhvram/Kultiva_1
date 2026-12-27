@@ -15,12 +15,14 @@ def check(browser, origin, mailbox, width):
     errors = []
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     for path in ["/app/admin.html", "/app/farmer.html", "/app/access.html",
-                 "/app/workspace.html", "/app/signup.html", "/"]:
+                 "/app/workspace.html", "/app/signup.html", "/app/about.html", "/"]:
         page.goto(origin + path)
         page.wait_for_selector(".preferences")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), path
         assert not page.evaluate("""Array.from(document.querySelectorAll('a[href^="#"]'))
             .filter(a => a.hash && !document.getElementById(a.hash.slice(1))).map(a => a.hash)"""), path
+        if path == "/app/about.html":
+            assert page.locator(".team-list li p").count() == 5
         if path == "/app/farmer.html":
             page.click(".field-map button:first-child")
             assert "Zone A" in page.inner_text("#reading")

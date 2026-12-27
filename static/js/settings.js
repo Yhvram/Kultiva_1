@@ -259,6 +259,23 @@ Page layout|पेज का आकार|పేజీ అమరిక
 Automatic|स्क्रीन के अनुसार|స్వయంచాలకం
 Desktop|डेस्कटॉप|డెస్క్‌టాప్
 Done|हो गया|పూర్తయింది
+Why we built Cultinex|हमने Cultinex क्यों बनाया|Cultinex ఎందుకు రూపొందించాం
+An extra round of spraying costs a farmer time and money. It also means another chance for exposure. We want farmers to have the information they need to decide when an extra trip into the field is worthwhile.|एक बार और छिड़काव करने में किसान का समय और पैसा लगता है। कीटनाशक के संपर्क में आने का एक और मौका भी बनता है। हम चाहते हैं कि किसानों के पास यह तय करने की जानकारी हो कि खेत में दोबारा जाना कब ज़रूरी है।|మరోసారి మందు పిచికారీ చేయడానికి రైతుకు సమయం, డబ్బు ఖర్చవుతాయి. మందుతో మళ్లీ సంపర్కం కలిగే అవకాశం కూడా ఉంటుంది. మరోసారి పొలానికి వెళ్లడం ఎప్పుడు అవసరమో నిర్ణయించుకునే సమాచారం రైతులకు అందాలన్నది మా లక్ష్యం.
+Pesticides and health|कीटनाशक और स्वास्थ्य|పురుగుమందులు, ఆరోగ్యం
+People who mix or spray pesticides face the greatest exposure. A splash on the skin or breathing in spray can cause poisoning at high enough doses. Others may encounter residues in food or water, usually at much lower levels. The risk depends on the chemical and the dose.|कीटनाशक मिलाने या छिड़कने वालों का संपर्क सबसे अधिक होता है। त्वचा या साँस के ज़रिए अधिक मात्रा शरीर में जाने से विषाक्तता हो सकती है। भोजन या पानी में अवशेषों से आम तौर पर बहुत कम संपर्क होता है। जोखिम रसायन और उसकी मात्रा पर निर्भर है।|పురుగుమందులు కలిపే లేదా పిచికారీ చేసే వారికే ఎక్కువగా మందు తగులుతుంది. చర్మం మీద పడి లేదా శ్వాస ద్వారా అధిక మోతాదులో శరీరంలోకి చేరితే విషప్రభావం కలగవచ్చు. ఆహారం లేదా నీటిలో అవశేషాల ద్వారా సాధారణంగా చాలా తక్కువ మోతాదు చేరుతుంది. ప్రమాదం రసాయనం, మోతాదుపై ఆధారపడుతుంది.
+From soil to drinking water|मिट्टी से पीने के पानी तक|నేల నుంచి తాగునీటి వరకు
+When crops cannot use all the nitrogen applied as fertilizer, farmers pay for nutrients they may lose. Rain or irrigation can carry nitrate down through the soil into wells. High nitrate levels in drinking water are especially dangerous for infants.|जब फसल उर्वरक की सारी नाइट्रोजन नहीं ले पाती तो किसान का पैसा भी बर्बाद हो सकता है। बारिश या सिंचाई का पानी नाइट्रेट को मिट्टी से कुओं तक पहुँचा सकता है। पीने के पानी में नाइट्रेट की अधिक मात्रा शिशुओं के लिए विशेष रूप से खतरनाक है।|ఎరువులోని నత్రజనిని పంట పూర్తిగా వాడుకోలేకపోతే రైతు ఖర్చు వృథా కావచ్చు. వర్షం లేదా సాగునీటితో నైట్రేట్ నేలలోకి ఇంకి బావులకు చేరవచ్చు. తాగునీటిలో అధిక నైట్రేట్ శిశువులకు ముఖ్యంగా ప్రమాదకరం.
+Where we start|हमारी शुरुआत|మా తొలి అడుగు
+Cultinex starts with water and cost. Farmers can review irrigation estimates by zone and plan their budget. Our longer-term goal is to help them avoid unnecessary applications while protecting their harvest and the water their families share.|हमने पानी और खर्च से शुरुआत की है। किसान हर हिस्से की सिंचाई का अनुमान देखकर बजट बना सकते हैं। हमारा लक्ष्य है कि किसान फसल और परिवार के पानी की रक्षा करते हुए अनावश्यक छिड़काव और उर्वरक से बच सकें।|నీరు, ఖర్చుతో మొదలుపెట్టాం. రైతులు ప్రాంతాల వారీగా సాగునీటి అంచనాలు చూసి బడ్జెట్ రూపొందించవచ్చు. పంటను, కుటుంబాలు వాడే నీటిని కాపాడుతూ అనవసరంగా మందులు, ఎరువులు వాడకుండా రైతులకు తోడ్పడటం మా దీర్ఘకాల లక్ష్యం.
+Our team|हमारी टीम|మా బృందం
+Our first question for every new feature is simple. What decision will it help a farmer make tomorrow morning?|हर नई सुविधा के लिए हमारा पहला सवाल है कि कल सुबह किसान को इससे कौन सा फैसला लेने में मदद मिलेगी?|ప్రతి కొత్త సదుపాయం గురించి మా మొదటి ప్రశ్న ఒక్కటే. రేపు ఉదయం రైతు ఏ నిర్ణయం తీసుకోవడానికి ఇది ఉపయోగపడుతుంది?
+A farmer should be able to tell when a number is an estimate and when we simply lack enough information.|किसान को साफ़ दिखना चाहिए कि कोई संख्या अनुमान है या हमारे पास पर्याप्त जानकारी नहीं है।|ఏది అంచనో, ఎప్పుడు తగిన సమాచారం లేదో రైతుకు స్పష్టంగా తెలియాలి.
+Every extra trip, bag of fertilizer and hour of pumping has a cost. Those costs belong in the plan before the money is spent.|हर अतिरिक्त चक्कर, खाद की बोरी और पंप चलाने के घंटे की कीमत है। खर्च से पहले इनका हिसाब योजना में होना चाहिए।|ప్రతి అదనపు ప్రయాణం, ఎరువుల బస్తా, పంపు నడిపే గంటకు ఖర్చు ఉంటుంది. ఖర్చు చేసే ముందే వాటిని ప్రణాళికలో చేర్చాలి.
+We want interns to bring questions from the field back to the team, especially the ones a screen cannot answer.|हम चाहते हैं कि इंटर्न खेत से सवाल लेकर आएँ, खासकर वे जिनके जवाब स्क्रीन पर नहीं मिलते।|ఇంటర్న్‌లు పొలంలో ఎదురైన ప్రశ్నలను బృందం ముందుకు తీసుకురావాలి. ముఖ్యంగా తెరపై జవాబు దొరకని వాటిని.
+A well can supply both a field and a family. That connection is why water quality matters to us as much as water use.|एक ही कुएँ से खेत और घर को पानी मिल सकता है। इसलिए पानी की गुणवत्ता हमारे लिए उसके इस्तेमाल जितनी ही अहम है।|ఒకే బావి పొలానికీ కుటుంబానికీ నీరు ఇస్తుంది. అందుకే నీటి వాడకం ఎంత ముఖ్యమో దాని నాణ్యత కూడా మాకు అంతే ముఖ్యం.
+About Us|हमारे बारे में|మా గురించి
+Chief Intern Officer|मुख्य इंटर्न अधिकारी|చీఫ్ ఇంటర్న్ ఆఫీసర్
+Co-founder|सह-संस्थापक|సహ వ్యవస్థాపకుడు
 Platform|प्लैटफ़ॉर्म|వేదిక
 Pricing|कीमतें|ధరలు
 Sign up|खाता बनाएँ|నమోదు
@@ -316,6 +333,18 @@ Building a more connected view of agriculture.|खेती की जानक�
 /acre/month|/एकड़/माह|/ఎకరం/నెల
 /month|/माह|/నెల
 per year|प्रति वर्ष|సంవత్సరానికి
+Review irrigation estimates by zone, compare subscription costs and plan your farm budget with Cultinex.|Cultinex पर हर हिस्से के सिंचाई अनुमान देखें, सदस्यता शुल्क की तुलना करें और खेती का बजट बनाएँ।|Cultinexలో ప్రాంతాల వారీగా సాగునీటి అంచనాలు చూసి, చందా ఖర్చులు పోల్చి, సాగు బడ్జెట్ రూపొందించండి.
+Meet the Cultinex team and learn why farm costs, water quality and health shape our work.|Cultinex की टीम से मिलें और जानें कि खेती का खर्च, पानी की गुणवत्ता और स्वास्थ्य हमारे काम को कैसे दिशा देते हैं।|Cultinex బృందాన్ని కలవండి. సాగు ఖర్చులు, నీటి నాణ్యత, ఆరోగ్యం మా పనికి ఎలా దిశ చూపుతాయో తెలుసుకోండి.
+Today we focus on irrigation. Farmers can compare water estimates across zones before deciding where to irrigate and how to budget for it.|आज हमारा ध्यान सिंचाई पर है। किसान खेत के अलग-अलग हिस्सों में पानी की अनुमानित ज़रूरत की तुलना करके तय कर सकते हैं कि कहाँ सिंचाई करें और कितना बजट रखें।|ప్రస్తుతం మేము సాగునీటిపై దృష్టి పెడుతున్నాం. రైతులు వేర్వేరు ప్రాంతాల నీటి అంచనాలను పోల్చి ఎక్కడ నీరు పెట్టాలో, ఎంత ఖర్చు కేటాయించాలో నిర్ణయించుకోవచ్చు.
+Soil node|मिट्टी का सेंसर|నేల సెన్సర్
+Example|उदाहरण|ఉదాహరణ
+Simulation only. No recommendation for your farm.|केवल सिमुलेशन। आपके खेत के लिए सुझाव नहीं।|ఇది నమూనా మాత్రమే. మీ పొలానికి సిఫార్సు కాదు.
+Simulation results are withheld pending review.|समीक्षा पूरी होने तक सिमुलेशन के परिणाम नहीं दिखाए जाएँगे।|సమీక్ష పూర్తయ్యే వరకు నమూనా ఫలితాలు చూపించము.
+Enter a positive decimal number.|शून्य से बड़ी संख्या भरें।|సున్నా కంటే పెద్ద సంఖ్యను నమోదు చేయండి.
+Use at most {n} decimal places.|दशमलव के बाद अधिकतम {n} अंक भरें।|దశాంశ బిందువు తర్వాత గరిష్ఠంగా {n} అంకెలు నమోదు చేయండి.
+Enter {min} to {max} {unit}.|{min} से {max} {unit} तक भरें।|{min} నుంచి {max} {unit} వరకు నమోదు చేయండి.
+Approximate conversion.|इकाई बदलने पर लगभग मान।|ఇది సుమారు మార్పిడి విలువ.
+Estimate based on {n} acres (nearest 0.01 acre).|अनुमान का आधार {n} एकड़ है (निकटतम 0.01 एकड़ तक)।|అంచనా కోసం {n} ఎకరాలు తీసుకున్నాం (సమీప 0.01 ఎకరానికి).
 Enter a valid area|सही क्षेत्रफल भरें|సరైన విస్తీర్ణం ఇవ్వండి
 FARMER WORKSPACE|किसान कार्यक्षेत्र|రైతు కార్యస్థలం
 CULTINEX WORKSPACE|Cultinex कार्यक्षेत्र|Cultinex కార్యస్థలం
@@ -394,8 +423,15 @@ saved. Thank you for contacting Cultinex.|सहेजी गई। Cultinex स
       if (messages.has(key)) nodes.push([node, key, node.data]);
     }
     const placeholders = Array.from(document.querySelectorAll("[placeholder]"), el => [el, el.placeholder]);
+    const sampleHour = document.querySelector("#sample-hour");
+    const description = document.querySelector('meta[name="description"]');
+    const originalDescription = description?.content;
     function update() {
       appearance();
+      if (sampleHour) sampleHour.textContent = new Intl.NumberFormat(root.lang + "-IN", {
+        style: "unit", unit: "hour", unitDisplay: "short"
+      }).format(1);
+      if (description) description.content = translate(originalDescription);
       trigger.setAttribute("aria-label", translate("Settings"));
       document.querySelector(".menu-toggle")?.setAttribute("aria-label", translate("Toggle navigation"));
       for (const [node, key, original] of nodes) node.data = original.replace(key, translate(key));

@@ -4,7 +4,8 @@
   <meta charset="utf-8">
   <script src="static/js/local-preview.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Cultinex — intelligent agriculture through connected farms, digital insights and robotics.">
+  <meta name="description" content="Review irrigation estimates by zone, compare subscription costs and plan your farm budget with Cultinex.">
+  <link rel="canonical" href="https://www.cultinex.in/">
   <title>Cultinex | Smarter agriculture, connected</title>
   <link rel="stylesheet" href="static/css/styles.css">
   <link rel="stylesheet" href="static/css/design.css">
@@ -12,10 +13,10 @@
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="index.html"><span class="brand-mark">C</span><span>Cultinex</span></a>
+    <a class="brand" href="/"><span class="brand-mark">C</span><span>Cultinex</span></a>
     <button class="menu-toggle" aria-label="Toggle navigation" aria-controls="main-navigation" aria-expanded="false">☰</button>
     <nav id="main-navigation" class="main-nav" aria-label="Main navigation">
-      <a href="#platform">Platform</a><a href="#pricing">Pricing</a><a href="app/signup.html">Sign up</a>
+      <a href="#platform">Platform</a><a href="#pricing">Pricing</a><a href="app/about.html">About Us</a><a href="app/signup.html">Sign up</a>
       <a class="nav-login" href="app/workspace.html">Sign in</a>
     </nav>
   </header>
@@ -32,7 +33,7 @@
         <p class="micro-note"><a href="#pricing">Estimate pricing ↓</a></p>
       </div>
       <a class="preview" href="app/farmer.html"><img class="landscape" src="static/fields.svg" width="640" height="540" alt="">
-          <span class="sample"><small>SIMULATED DATA</small><strong>North Field Farm</strong><span>Zone B · 1 h</span><b>View demo →</b></span>
+          <span class="sample"><small>SIMULATED DATA</small><strong>North Field Farm</strong><span>Zone B · <span id="sample-hour">1 h</span></span><b>View demo →</b></span>
         </a>
     </section>
 
@@ -59,14 +60,16 @@
           </label>
         </div>
 
-        <div class="totals">
-          <span>Estimated monthly subscription</span><output id="monthly" aria-live="polite">—</output>
+        <div class="totals" aria-live="polite" aria-atomic="true">
+          <span>Estimated monthly subscription</span><span id="monthly">—</span>
           <span id="annual">Enter your details to calculate</span>
         </div>
       </div>
       <form id="quote" method="post" class="panel">
-        <label>Area unit<select id="unit"><option value="1">Acres</option><option value="2.4710538147">Hectares</option></select></label><label>Farm area<input name="area" type="number" min="0.01" max="1000000" step="0.01" required value="10"></label>
-        <button type="button" id="retry" class="nav-login" hidden>Retry pricing</button><strong id="selected" aria-live="polite"></strong>
+        <label>Area unit<select id="unit"><option value="ac">Acres</option><option value="ha">Hectares</option></select></label><label>Farm area<input name="area" type="number" step="any" required value="10" aria-describedby="area-error area-basis"></label>
+        <small id="area-error" role="status" aria-atomic="true"></small>
+        <small id="area-basis" role="status"></small>
+        <button type="button" id="retry" class="nav-login" hidden>Retry pricing</button><strong id="selected"></strong>
         <details><summary>What do you grow?</summary><fieldset class="crops">
 
           <small>Select all that apply. Pricing uses your total acreage.</small>
@@ -102,7 +105,7 @@
       </div>
     </section>
   </main>
-  <footer class="site-footer"><a class="brand" href="#"><span class="brand-mark">C</span><span>Cultinex</span></a><a href="#quote">Contact</a><a href="#faq">Common questions</a><span>© <span id="year"></span> Cultinex</span></footer>
+  <footer class="site-footer"><a class="brand" href="#"><span class="brand-mark">C</span><span>Cultinex</span></a><a id="about" href="app/about.html">About Us</a><a href="#quote">Contact</a><a href="#faq">Common questions</a><span>© <span id="year"></span> Cultinex</span></footer>
   <script src="static/js/main.js"></script>
   <script type="module" src="static/js/public.js"></script>
 </body>
