@@ -262,3 +262,16 @@ details p,#welcome p{line-height:1.6;color:var(--muted)}
 #console #farm-tools form,#console #farm-tools>label,#console #estimate,#console #load-inquiries{margin-top:18px}
 #console form:not(#proof) button{justify-self:start}
 #console #description{overflow-wrap:anywhere}
+
+#about{background:var(--paper);scroll-margin-top:90px}
+#about p{line-height:1.6;color:var(--muted);margin:1em 0 0}
+.team-list{list-style:none;padding:0;margin:0}
+.team-list li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:20px;padding:16px 0}
+.team-list li+li{border-top:1px solid var(--line)}
+.team-list strong{font:normal clamp(22px,2vw,32px) var(--display)}
+.team-list span:last-child{color:var(--muted)}
+.team-photo{width:64px;aspect-ratio:1;border-radius:50%;background:var(--cream);border:1px solid var(--line)}
+@media(max-width:650px){
+ .team-list li{grid-template-columns:auto 1fr;gap:4px 16px}
+ .team-photo{grid-row:span 2;width:52px}
+}
