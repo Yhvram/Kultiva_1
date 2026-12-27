@@ -1,4 +1,4 @@
-# Kultiva backend
+# Cultinex backend
 
 FastAPI serves the website and its API. Start in the repository root. The commands below use a macOS or Linux shell.
 

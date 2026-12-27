@@ -227,7 +227,7 @@ def mfa_setup(user: User = Depends(get_current_user), db: Session = Depends(get_
     user.mfa_enabled = False
     user.mfa_recovery_codes = None
     db.commit()
-    uri = pyotp.TOTP(secret).provisioning_uri(name=user.email, issuer_name="Kultiva")
+    uri = pyotp.TOTP(secret).provisioning_uri(name=user.email, issuer_name="Cultinex")
     return {"secret": secret, "otpauth_uri": uri, "message": "Add this account to an authenticator app, then verify a code to enable MFA."}
 
 

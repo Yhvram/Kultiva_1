@@ -1,6 +1,6 @@
 # Delivery and rollback
 
-Repository [Yhvram/Kultiva_1](https://github.com/Yhvram/Kultiva_1) uses [Kultiva delivery](https://github.com/Yhvram/Kultiva_1/actions/workflows/delivery.yml). The backup schedule stays deferred. No deployment performs database DDL or changes the Cloudflare settings.
+Repository [Yhvram/Kultiva_1](https://github.com/Yhvram/Kultiva_1) uses [Cultinex delivery](https://github.com/Yhvram/Kultiva_1/actions/workflows/delivery.yml). The backup schedule stays deferred. No deployment performs database DDL or changes the Cloudflare settings.
 
 ## Daily work
 
@@ -11,13 +11,13 @@ Repository [Yhvram/Kultiva_1](https://github.com/Yhvram/Kultiva_1) uses [Kultiva
 | develop | Staging | Deploy the exact tested SHA after CI |
 | main | Production source | No automatic production deployment |
 
-Use pull requests into protected branches. Both Kultiva branches require the **CI gate** on current changes. Do not force push or commit credentials. If main has advanced, merge main into develop and check that the intended release contains exactly the code tested on staging.
+Use pull requests into protected branches. Both Cultinex branches require the **CI gate** on current changes. Do not force push or commit credentials. If main has advanced, merge main into develop and check that the intended release contains exactly the code tested on staging.
 
 The gate checks backend permissions and behavior, lint, JavaScript syntax, dependencies, semantic version and changelog, PostgreSQL 16 migration and encrypted recovery, and Chrome and Firefox user journeys with synthetic records. The migration rehearsal requires full history. Restore tests use a disposable key. CI jobs have no deployment credentials.
 
 ## Staging
 
-Kultiva deploys the shared [staging site](https://kultiva-staging.onrender.com/). After its develop workflow passes, fast-forward [Terra-Twin’s develop branch](https://github.com/abhipenumatsa/Terra-Twin/tree/develop) to the same commit. With remotes named `kultiva` and `origin` respectively, run:
+Cultinex deploys the shared [staging site](https://kultiva-staging.onrender.com/). After its develop workflow passes, fast-forward [Terra-Twin’s develop branch](https://github.com/abhipenumatsa/Terra-Twin/tree/develop) to the same commit. With remotes named `kultiva` and `origin` respectively, run:
 
 ```sh
 git fetch kultiva develop
@@ -40,7 +40,7 @@ Keep the repository variable `PRODUCTION_ENABLED` unset until release prerequisi
 2. In GitHub's **production** environment restrict deployment to main and require review by the owner. Configure a separate secret `RENDER_DEPLOY_HOOK` and environment variables `PRODUCTION_SERVICE_ID` and `PRODUCTION_ORIGIN` (HTTPS origin, no trailing slash). Confirm the correct approvals and rollback target before enabling production.
 3. For a release change VERSION and the first CHANGELOG.md entry in one pull request. Include a Rollback subsection for that release. Use 1.0.0 first, then increment patch for fixes, minor for compatible features or major for breaking changes. Do not pre-create the tag.
 4. Verify develop on staging and merge develop into main by pull request. Set repository variable `PRODUCTION_ENABLED=true` only after approval to enable the release process.
-5. Run **Kultiva delivery** manually on main with **release** selected. Review the exact SHA, staging results and recovery plan in GitHub before approving the production job. It checks that the latest develop tree matches main and probes staging again. If the job is skipped no release occurred.
+5. Run **Cultinex delivery** manually on main with **release** selected. Review the exact SHA, staging results and recovery plan in GitHub before approving the production job. It checks that the latest develop tree matches main and probes staging again. If the job is skipped no release occurred.
 6. Render handles traffic cutover once readiness succeeds. The workflow verifies the live version and SHA, then creates a GitHub Release and v-prefixed tag with the changelog, build, workflow URL and rollback notes. Verify the Release and confirm monitoring.
 
 ## Recovery

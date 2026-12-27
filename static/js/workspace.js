@@ -97,7 +97,7 @@ function addEstimate(row, farmId) {
   let expiry;
   async function checkEstimate() {
     clearTimeout(expiry);
-    output.textContent = translate("Checking Kultiva Brain…");
+    output.textContent = translate("Checking Cultinex Brain…");
     try {
       const plan = await api("farms/" + farmId + "/recommendations");
       const remaining = Date.parse(plan.expires_at) - Date.now();

@@ -18,7 +18,7 @@ Only an active password account with the developer role **and** an explicit entr
 
 Role changes are an operator task. Verify the identity, password setup, pending verification status and memberships first. In one transaction lock the user, revoke all old sessions, invalidate outstanding account links, change the role and audit the change. Never expose developer assignment through public signup, profile edits or admin APIs. Remove the environment entry and revoke sessions to withdraw access. Never paste real credentials into Git.
 
-1. Use **Sign in** with email and Kultiva password. Linked Google identities cannot issue staff sessions.
+1. Use **Sign in** with email and Cultinex password. Linked Google identities cannot issue staff sessions.
 2. Choose **Generate setup key**, enter it in an authenticator and verify the code. Save the single-use recovery codes privately.
 3. Sign back in using **Staff sign-in** and a current code. Select **Open developer console** or visit `/developer`.
 4. Each operational write requires the current password again. After a session expires, return to the workspace to refresh or sign in again.
