@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     firebase_app_id: str = ""
     firebase_google_enabled: bool = False
     firebase_phone_enabled: bool = False
-    app_name: str = "Kultiva API"
+    app_name: str = "Cultinex API"
     brain_evaluation_file: Path | None = None
     brain_plan_dir: Path | None = None
     environment: str = "development"

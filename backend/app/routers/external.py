@@ -88,7 +88,7 @@ def exchange(payload: Exchange, response: Response, db: Session = Depends(get_db
     user = db.scalar(select(User).where(User.external_id == identity).with_for_update())
     if user:
         if user.role == "developer":
-            raise HTTPException(403, "Use your Kultiva password and staff sign-in code.")
+            raise HTTPException(403, "Use your Cultinex password and staff sign-in code.")
         if (not user.is_active or user.role != "farmer" or user.mfa_enabled
                 or user.email != email or user.phone != phone):
             raise HTTPException(403, "Use your original sign-in method or contact your administrator.")
@@ -101,7 +101,7 @@ def exchange(payload: Exchange, response: Response, db: Session = Depends(get_db
                     or existing.role != "farmer" or existing.mfa_enabled or existing.phone):
                 raise HTTPException(403, "Use your original sign-in method or contact your administrator.")
             if payload.action != "link" or not payload.password:
-                raise HTTPException(409, "Confirm your Kultiva password to link Google.")
+                raise HTTPException(409, "Confirm your Cultinex password to link Google.")
             check_password_login(db, existing, payload.password)
             existing.external_id = identity
             record_audit(db, existing, "auth.google.linked", "user", existing.id)

@@ -89,8 +89,13 @@ def set_crop(data: Crop, farm: Farm = Depends(get_farm), actor: User = Depends(s
 
 @router.get("/admin/accounts")
 def accounts(actor: User = Depends(require_admin), db: Session = Depends(get_db)):
-    return [{"id": u.id, "name": u.full_name, "active": u.is_active, "plan": u.subscription_plan}
-            for u in db.scalars(select(User).where(User.role == "farmer").order_by(User.id))]
+    query = (
+        select(User.id, User.full_name.label("name"), User.is_active.label("active"),
+               User.subscription_plan.label("plan"))
+        .where(User.role == "farmer")
+        .order_by(User.id)
+    )
+    return db.execute(query).mappings().all()
 
 
 @router.post("/admin/accounts/{user_id}", dependencies=[Depends(writable)])

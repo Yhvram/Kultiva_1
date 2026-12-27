@@ -1,4 +1,12 @@
-# Kultiva changelog
+# Cultinex changelog
+
+## 1.0.0
+
+First production candidate for cultinex.in. Includes farmer accounts, staff MFA, farm assignments, pricing inquiries and read-only irrigation estimates. Requires schema `20261225_07`.
+
+### Rollback
+
+Restore the previously verified production commit. Check readiness, login and farm access before reopening traffic. Preserve the database and MFA key. If the first cutover fails, keep public traffic off the new service until verification succeeds.
 
 ## 0.8.0
 

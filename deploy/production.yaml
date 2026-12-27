@@ -1,11 +1,11 @@
-# Paid service. Review cost and prepare production data before applying.
+# Free pilot. Apply migrations and verify email delivery before opening registration.
 services:
   - type: web
-    name: kultiva-production
+    name: cultinex-production
     runtime: python
     branch: main
     region: singapore
-    plan: starter
+    plan: free
     autoDeployTrigger: "off"
     buildCommand: python -m pip install -r backend/requirements.txt
     # Apply Alembic separately before release. The runtime role has no DDL access.
@@ -25,13 +25,13 @@ services:
       - key: CORS_ORIGINS
         value: ""
       - key: PUBLIC_ORIGIN
-        sync: false
+        value: https://cultinex.in
       - key: STAGING_MODE
         value: "false"
       - key: RESEND_API_KEY
         sync: false
       - key: SMTP_SENDER
-        sync: false
+        value: accounts@notify.cultinex.in
       - key: FIREBASE_PROJECT_ID
         sync: false
       - key: FIREBASE_APP_ID

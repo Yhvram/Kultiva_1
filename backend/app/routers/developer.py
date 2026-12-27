@@ -11,7 +11,7 @@ from app.config import settings
 from app.controls import controls, writable
 from app.database import get_db
 from app.dependencies import grant, require_developer
-from app.models import AccountLink, Farm, PlatformControls, User
+from app.models import Farm, PlatformControls, User
 from app.routers import admin, public, workspace
 from app.routers.auth import check_password_login
 from app.schemas import FarmCreate, MembershipCreate
@@ -95,9 +95,8 @@ def change_policy(data: Policy, actor: User = Depends(require_developer), db: Se
 @router.get("/farmers")
 def directory(actor: User = Depends(require_developer), db: Session = Depends(get_db)):
     grant(actor, "farms")
-    pending = select(AccountLink.user_id).where(AccountLink.pending.is_(True))
-    return [{"id": u.id, "name": u.full_name} for u in db.scalars(select(User).where(
-        User.is_active.is_(True), User.role == "farmer", User.id.not_in(pending)))]
+    query = admin.active_farmers().with_only_columns(User.id, User.full_name.label("name"))
+    return db.execute(query).mappings().all()
 
 
 @router.post("/farms")

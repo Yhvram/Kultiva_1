@@ -18,34 +18,24 @@ def farm_reader(user: User = Depends(staff_or_farmer)):
     return user
 
 
+def accessible_farms(user: User):
+    query = select(Farm)
+    if user.role in {"admin", "developer"}:
+        return query
+    return query.join(FarmMembership).where(FarmMembership.user_id == user.id)
+
+
 @router.get("", response_model=list[FarmResponse])
 def list_accessible_farms(db: Session = Depends(get_db), user: User = Depends(farm_reader)):
-    # Platform admins can see all farms. Farmers can only see farms assigned to them.
-    if user.role in {"admin", "developer"}:
-        query = select(Farm).order_by(Farm.id)
-    else:
-        query = (
-            select(Farm)
-            .join(FarmMembership, FarmMembership.farm_id == Farm.id)
-            .where(FarmMembership.user_id == user.id)
-            .order_by(Farm.id)
-        )
-    return list(db.scalars(query).all())
+    return db.scalars(accessible_farms(user).order_by(Farm.id)).all()
 
 
 @router.get("/{farm_id}", response_model=FarmResponse)
 def get_farm(farm_id: int, db: Session = Depends(get_db), user: User = Depends(farm_reader)):
-    farm = db.get(Farm, farm_id)
+    # Missing and inaccessible farms must produce the same response.
+    farm = db.scalar(accessible_farms(user).where(Farm.id == farm_id))
     if farm is None:
         raise HTTPException(status_code=404, detail="Farm not found")
-    if user.role == "farmer":
-        membership = db.scalar(select(FarmMembership).where(
-            FarmMembership.user_id == user.id,
-            FarmMembership.farm_id == farm_id,
-        ))
-        if membership is None:
-            # Return 404 rather than disclose that another tenant's farm exists.
-            raise HTTPException(status_code=404, detail="Farm not found")
     return farm
 
 

@@ -19,7 +19,7 @@ SEMVER = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 def version():
     value = (ROOT / "VERSION").read_text().strip()
     notes = (ROOT / "CHANGELOG.md").read_text()
-    if not SEMVER.fullmatch(value) or not notes.startswith(f"# Kultiva changelog\n\n## {value}\n"):
+    if not SEMVER.fullmatch(value) or not notes.startswith(f"# Cultinex changelog\n\n## {value}\n"):
         raise ValueError("VERSION must match the first changelog section")
     if "### Rollback" not in notes.split("\n## ", 2)[1]:
         raise ValueError("Missing rollback instructions")

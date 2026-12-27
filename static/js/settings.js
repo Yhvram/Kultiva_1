@@ -53,8 +53,8 @@ Invalid or expired link. Request a new email.|लिंक अमान्य �
 Email verified. Sign in to continue.|ईमेल की पुष्टि हुई। साइन इन करें।|ఇమెయిల్ ధృవీకరించారు. సైన్ ఇన్ చేయండి.
 Check your details and try again.|विवरण जाँचकर फिर प्रयास करें।|వివరాలు చూసి మళ్లీ ప్రయత్నించండి.
 Connection failed. Please retry.|कनेक्शन विफल। फिर प्रयास करें।|కనెక్షన్ విఫలమైంది. మళ్లీ ప్రయత్నించండి.
-Confirm your Kultiva password to link Google.|Google जोड़ने के लिए अपना Kultiva पासवर्ड डालें।|Google లింక్ చేయడానికి మీ Kultiva పాస్‌వర్డ్ నమోదు చేయండి.
-Kultiva password|Kultiva पासवर्ड|Kultiva పాస్‌వర్డ్
+Confirm your Cultinex password to link Google.|Google जोड़ने के लिए अपना Cultinex पासवर्ड डालें।|Google లింక్ చేయడానికి మీ Cultinex పాస్‌వర్డ్ నమోదు చేయండి.
+Cultinex password|Cultinex पासवर्ड|Cultinex పాస్‌వర్డ్
 Link Google and sign in|Google जोड़ें और साइन इन करें|Google లింక్ చేసి సైన్ ఇన్ చేయండి
 Continue with Google (Gmail)|Google (Gmail) से जारी रखें|Google (Gmail) తో కొనసాగండి
 Email verification code|ईमेल सत्यापन कोड|ఇమెయిల్ ధృవీకరణ కోడ్
@@ -93,14 +93,14 @@ Hectares|हेक्टेयर|హెక్టార్లు
 Farm area|खेत का क्षेत्रफल|పొలం విస్తీర్ణం
 Retry pricing|कीमत फिर देखें|ధర మళ్లీ చూడండి
 Rates unavailable|दरें उपलब्ध नहीं हैं|ధరలు అందుబాటులో లేవు
-How Kultiva works|Kultiva कैसे काम करता है|Kultiva ఎలా పనిచేస్తుంది
+How Cultinex works|Cultinex कैसे काम करता है|Cultinex ఎలా పనిచేస్తుంది
 Connect your farm|अपना खेत जोड़ें|మీ పొలాన్ని జోడించండి
 Create an account. Your administrator assigns your farms.|खाता बनाएँ। प्रशासक आपके खेत जोड़ेंगे।|ఖాతా తెరవండి. నిర్వాహకులు మీ పొలాలను జోడిస్తారు.
 Plan your day|दिन की योजना बनाएँ|రోజు ప్రణాళిక
 Use the estimates to plan your work. You control irrigation.|अनुमान से काम की योजना बनाएँ। सिंचाई आपके नियंत्रण में है।|అంచనాలతో పని ప్లాన్ చేయండి. నీటిపారుదల మీ నియంత్రణలో ఉంటుంది.
 Common questions|आम सवाल|సాధారణ ప్రశ్నలు
 How do I connect a farm?|खेत कैसे जोड़ें?|పొలాన్ని ఎలా జోడించాలి?
-Does Kultiva control irrigation?|क्या Kultiva सिंचाई नियंत्रित करता है?|Kultiva నీటిపారుదలను నియంత్రిస్తుందా?
+Does Cultinex control irrigation?|क्या Cultinex सिंचाई नियंत्रित करता है?|Cultinex నీటిపారుదలను నియంత్రిస్తుందా?
 How are my details used?|मेरी जानकारी का उपयोग कैसे होता है?|నా వివరాలను ఎలా ఉపయోగిస్తారు?
 Contact|संपर्क|సంప్రదించండి
 Farms|खेत|పొలాలు
@@ -149,7 +149,7 @@ Confirm change|बदलाव की पुष्टि करें|మార�
 Changes saved.|बदलाव सहेजे गए।|మార్పులు సేవ్ అయ్యాయి.
 Audit log|ऑडिट लॉग|ఆడిట్ లాగ్
 Farm access|खेत की अनुमति|పొలం యాక్సెస్
-Use your Kultiva password and staff sign-in code.|Kultiva पासवर्ड और स्टाफ़ कोड का उपयोग करें।|Kultiva పాస్‌వర్డ్, సిబ్బంది కోడ్ ఉపయోగించండి.
+Use your Cultinex password and staff sign-in code.|Cultinex पासवर्ड और स्टाफ़ कोड का उपयोग करें।|Cultinex పాస్‌వర్డ్, సిబ్బంది కోడ్ ఉపయోగించండి.
 Forgot your password?|पासवर्ड भूल गए?|పాస్‌వర్డ్ మర్చిపోయారా?
 Contact your farm administrator for help accessing your account. Never share your password or verification codes.|अपने प्रशासक से सहायता लें। पासवर्ड या सत्यापन कोड साझा न करें।|నిర్వాహకులను సంప్రదించండి. పాస్‌వర్డ్ లేదా కోడ్‌లు పంచుకోవద్దు.
 After you sign in, your administrator can connect your farm using your email.|साइन इन के बाद प्रशासक आपके ईमेल से खेत जोड़ सकते हैं।|సైన్ ఇన్ తర్వాత మీ ఈమెయిల్‌తో నిర్వాహకులు పొలం జోడించవచ్చు.
@@ -177,7 +177,7 @@ Farm created.|खेत जोड़ा गया।|పొలం జోడి�
 Farmer assigned.|किसान जोड़ा गया।|రైతును కేటాయించారు.
 Simulation only|केवल सिमुलेशन|నమూనా మాత్రమే
 Model estimate|मॉडल का अनुमान|నమూనా అంచనా
-Checking Kultiva Brain…|Kultiva Brain से जाँच जारी…|Kultiva Brain తనిఖీ జరుగుతోంది…
+Checking Cultinex Brain…|Cultinex Brain से जाँच जारी…|Cultinex Brain తనిఖీ జరుగుతోంది…
 Estimate expired. Check again.|अनुमान की अवधि समाप्त। फिर जाँचें।|అంచనా గడువు ముగిసింది. మళ్లీ చూడండి.
 Advisory only. No equipment commands sent.|केवल सुझाव। उपकरण को आदेश नहीं भेजे गए।|సూచన మాత్రమే. పరికరాలకు ఆదేశాలు పంపలేదు.
 SIMULATED DATA|नमूना डेटा|నమూనా సమాచారం
@@ -266,7 +266,7 @@ Sign in|साइन इन करें|సైన్ ఇన్
 Sign out|साइन आउट|సైన్ అవుట్
 Your farm,|आपका खेत,|మీ పొలం,
 in one clear view.|एक नज़र में।|ఒకే చూపులో.
-See your assigned farms, review irrigation estimates when available and plan your farm budget with Kultiva.|Kultiva में अपने खेत देखें, उपलब्ध सिंचाई अनुमानों की समीक्षा करें और खेती का बजट बनाएँ।|Kultivaలో మీ పొలాలను చూడండి, అందుబాటులో ఉన్న నీటిపారుదల అంచనాలను పరిశీలించి బడ్జెట్ రూపొందించండి.
+See your assigned farms, review irrigation estimates when available and plan your farm budget with Cultinex.|Cultinex में अपने खेत देखें, उपलब्ध सिंचाई अनुमानों की समीक्षा करें और खेती का बजट बनाएँ।|Cultinexలో మీ పొలాలను చూడండి, అందుబాటులో ఉన్న నీటిపారుదల అంచనాలను పరిశీలించి బడ్జెట్ రూపొందించండి.
 Create an account|खाता बनाएँ|ఖాతా తెరవండి
 Estimate pricing ↓|कीमत का अनुमान ↓|ధర అంచనా ↓
 Explore the simulated farm preview ↗|खेत का नमूना देखें ↗|నమూనా పొలం చూడండి ↗
@@ -310,7 +310,7 @@ Full name|पूरा नाम|పూర్తి పేరు
 Email|ईमेल|ఇమెయిల్
 Farm needs (optional)|खेत की ज़रूरतें (वैकल्पिक)|పొలం అవసరాలు (ఐచ్ఛికం)
 Location or questions|स्थान या सवाल|ప్రాంతం లేదా ప్రశ్నలు
-Kultiva saves your contact and farm details so our team can respond to your request.|जवाब देने के लिए Kultiva आपके संपर्क और खेत का विवरण सहेजता है।|మీకు జవాబు ఇవ్వడానికి Kultiva మీ సంప్రదింపు, పొలం వివరాలను భద్రపరుస్తుంది.
+Cultinex saves your contact and farm details so our team can respond to your request.|जवाब देने के लिए Cultinex आपके संपर्क और खेत का विवरण सहेजता है।|మీకు జవాబు ఇవ్వడానికి Cultinex మీ సంప్రదింపు, పొలం వివరాలను భద్రపరుస్తుంది.
 Send inquiry →|पूछताछ भेजें →|విచారణ పంపండి →
 Building a more connected view of agriculture.|खेती की जानकारी एक जगह।|వ్యవసాయ సమాచారం ఒకేచోట.
 /acre/month|/एकड़/माह|/ఎకరం/నెల
@@ -318,17 +318,17 @@ Building a more connected view of agriculture.|खेती की जानक�
 per year|प्रति वर्ष|సంవత్సరానికి
 Enter a valid area|सही क्षेत्रफल भरें|సరైన విస్తీర్ణం ఇవ్వండి
 FARMER WORKSPACE|किसान कार्यक्षेत्र|రైతు కార్యస్థలం
-KULTIVA WORKSPACE|Kultiva कार्यक्षेत्र|Kultiva కార్యస్థలం
+CULTINEX WORKSPACE|Cultinex कार्यक्षेत्र|Cultinex కార్యస్థలం
 Create your account|अपना खाता बनाएँ|మీ ఖాతా తెరవండి
 Password|पासवर्ड|పాస్‌వర్డ్
 Confirm password|पासवर्ड दोहराएँ|పాస్‌వర్డ్ నిర్ధారించండి
 Use at least 12 characters including letters and numbers.|कम से कम 12 वर्ण रखें, अक्षर और अंक शामिल करें।|అక్షరాలు, అంకెలతో కనీసం 12 అక్షరాలు వాడండి.
-Kultiva saves your name, username and email for account access. An administrator assigns your farms separately.|Kultiva खाते के लिए आपका नाम, यूज़रनेम और ईमेल सहेजता है। प्रशासक आपके खेत अलग से जोड़ता है।|ఖాతా కోసం Kultiva మీ పేరు, వినియోగదారు పేరు, ఇమెయిల్ భద్రపరుస్తుంది. నిర్వాహకులు మీ పొలాలను విడిగా కేటాయిస్తారు.
+Cultinex saves your name, username and email for account access. An administrator assigns your farms separately.|Cultinex खाते के लिए आपका नाम, यूज़रनेम और ईमेल सहेजता है। प्रशासक आपके खेत अलग से जोड़ता है।|ఖాతా కోసం Cultinex మీ పేరు, వినియోగదారు పేరు, ఇమెయిల్ భద్రపరుస్తుంది. నిర్వాహకులు మీ పొలాలను విడిగా కేటాయిస్తారు.
 Create account|खाता बनाएँ|ఖాతా తెరవండి
-Sign in to Kultiva →|Kultiva में साइन इन करें →|Kultivaలో సైన్ ఇన్ చేయండి →
+Sign in to Cultinex →|Cultinex में साइन इन करें →|Cultinexలో సైన్ ఇన్ చేయండి →
 Administrator code (if enrolled)|प्रशासक कोड (यदि पंजीकृत हैं)|నిర్వాహక కోడ్ (నమోదైతే)
 Authenticator or recovery code|प्रमाणीकरण या रिकवरी कोड|ప్రామాణీకరణ లేదా రికవరీ కోడ్
-New to Kultiva?|Kultiva पर नए हैं?|Kultivaకి కొత్తా?
+New to Cultinex?|Cultinex पर नए हैं?|Cultinexకి కొత్తా?
 Sign up →|खाता बनाएँ →|నమోదు →
 Refresh|ताज़ा करें|తాజా సమాచారం
 My farms|मेरे खेत|నా పొలాలు
@@ -354,7 +354,7 @@ Saving…|सहेजा जा रहा है…|భద్రపరుస్
 Passwords do not match.|पासवर्ड मेल नहीं खाते।|పాస్‌వర్డ్‌లు సరిపోలలేదు.
 Account created. Sign in to continue.|खाता बन गया। साइन इन करें।|ఖాతా తెరిచారు. సైన్ ఇన్ చేయండి.
 Inquiry|पूछताछ|విచారణ
-saved. Thank you for contacting Kultiva.|सहेजी गई। Kultiva से संपर्क करने के लिए धन्यवाद।|భద్రపరిచాం. Kultivaని సంప్రదించినందుకు ధన్యవాదాలు.`;
+saved. Thank you for contacting Cultinex.|सहेजी गई। Cultinex से संपर्क करने के लिए धन्यवाद।|భద్రపరిచాం. Cultinexని సంప్రదించినందుకు ధన్యవాదాలు.`;
   const messages = new Map(copy.split("\n").map(row => {
     const [en, hi, te] = row.split("|");
     return [en, {en, hi, te}];

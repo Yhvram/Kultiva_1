@@ -15,3 +15,9 @@ backend/*.db
 !.env.example
 *.dump.age
 *.agekey
+
+# Local tooling and caches
+.ruff_cache/
+.agents/
+.codex/
+skills-lock.json

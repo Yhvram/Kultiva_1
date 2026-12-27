@@ -1,4 +1,4 @@
-# Phase 4 · Read-only irrigation estimates
+# Irrigation estimates and simulation
 
 The website API runs in FastAPI. A separate Brain HTTP server is optional.
 Brain writes one private JSON file per farm after inference. The site reads the
@@ -66,4 +66,22 @@ on sign-out. No simulation benchmark is substituted for missing results.
 - 404 means the farm is missing or inaccessible.
 - 503 means no valid current result is available.
 
-The public /api/v1/brain/simulation endpoint remains separate.
+For a mobile client, account for cookie-based refresh and CSRF. Scope cached estimates to the signed-in account and farm, show their expiry, and clear them on logout.
+
+## Public simulation
+
+Open the farmer preview at `/app/farmer.html` on the [local site](../backend/README.md#run-the-site). GET /api/v1/brain/simulation is public. With no configuration it returns a snapshot
+of the [PPO v1 noisy forecast benchmark](https://github.com/ItsSriRamRahul/TerraTwin/blob/main/docs/results/2026-11-04-ppo-v1.md).
+It uses 100 simulated maize farm-seasons. Relative yield is a ratio.
+
+To replace the snapshot, run the [Brain evaluator](https://github.com/ItsSriRamRahul/TerraTwin/blob/main/scripts/evaluate.py)
+in its own prepared environment with its weather data and one trusted checkpoint.
+
+```sh
+python scripts/evaluate.py --ckpt runs/ppo_v1_gpu/best.pt --forecast-noise 1 --out results/preview.md
+```
+
+Set BRAIN_EVALUATION_FILE in backend/.env to the absolute path of results/preview.json
+and restart FastAPI. Use only simulations approved for public release. The adapter reads
+one ppo: entry, averages irr_mm and rel_yield and returns only the summary.
+Missing or malformed configured data returns HTTP 503. No checkpoint runs in FastAPI.
