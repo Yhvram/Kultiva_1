@@ -70,11 +70,9 @@ For a mobile client, account for cookie-based refresh and CSRF. Scope cached est
 
 ## Public simulation
 
-Open the farmer preview at `/app/farmer.html` on the [local site](../backend/README.md#run-the-site). GET /api/v1/brain/simulation is public. With no configuration it returns a snapshot
-of the [PPO v1 noisy forecast benchmark](https://github.com/ItsSriRamRahul/TerraTwin/blob/main/docs/results/2026-11-04-ppo-v1.md).
-It uses 100 simulated maize farm-seasons. Relative yield is a ratio.
+Open the farmer preview at `/app/farmer.html` on the [local site](../backend/README.md#run-the-site). GET /api/v1/brain/simulation is public. Without an approved evaluation it returns HTTP 204. The demo withholds figures until a source documents the baseline, method and definition of relative yield.
 
-To replace the snapshot, run the [Brain evaluator](https://github.com/ItsSriRamRahul/TerraTwin/blob/main/scripts/evaluate.py)
+To prepare an evaluation, run the [Brain evaluator](https://github.com/ItsSriRamRahul/TerraTwin/blob/main/scripts/evaluate.py)
 in its own prepared environment with its weather data and one trusted checkpoint.
 
 ```sh

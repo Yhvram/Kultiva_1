@@ -3,66 +3,115 @@ const quote = document.querySelector("#quote");
 const feedback = document.querySelector("#feedback");
 const form = signup || quote;
 const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
-const units = key => Math.round(100 * quote.elements[key].valueAsNumber * Number(document.querySelector("#unit").value));
-
-let rates;
-function calculate() {
-  const acres = quote.elements.area.validity.valid ? units("area") : 0;
-  const plan = quote.elements.plan.value;
-  for (const key of ["digital_twin", "automation"]) {
-    const rate = rates[key] / 100;
-    document.getElementById(key).textContent = money.format(rate) + translate("/acre/month") +
-      (acres ? " · " + money.format(rate * acres / 100) + translate("/month") : "");
-  }
-  const amount = acres * rates[plan] / 10000;
-  document.querySelector("#monthly").textContent = amount ? money.format(amount) : "—";
-  document.querySelector("#annual").textContent = amount
-    ? money.format(amount * 12) + " " + translate("per year") : translate("Enter a valid area");
-  document.querySelector("#selected").textContent =
-    translate(plan === "automation" ? "Automation (planned)" : "Digital Twin") +
-    (amount ? " · " + money.format(amount) + translate("/month") : "");
+// Only input events from the area field replace the original decimal text.
+// All arithmetic before currency formatting uses integer ratios.
+function decimal(text) {
+  const [whole, fraction = ""] = text.split(".");
+  return { n: BigInt(whole + fraction), d: 10n ** BigInt(fraction.length) };
+}
+function roundRatio(n, d) {
+  return (n + d / 2n) / d;
 }
 
-function setUnit(convert) {
-  const unit = document.querySelector("#unit");
-  const area = quote.elements.area;
-  const factor = Number(unit.value);
-  const hectares = factor !== 1;
-  area.step = hectares ? "0.00001" : "0.01";
-  area.min = hectares ? "0.00405" : "0.01";
-  area.max = (1000000 / factor).toFixed(hectares ? 5 : 2);
-  if (convert && area.value) {
-    const acres = area.valueAsNumber * (hectares ? 1 : Number(unit.options[1].value));
-    area.value = (acres / factor).toFixed(hectares ? 5 : 2);
+let rates, policy, source, hundredths;
+const unit = document.querySelector("#unit");
+const area = quote?.elements.area;
+function rememberArea() {
+  source = { text: area.value, unit: unit.value };
+}
+
+function calculate() {
+  const rule = policy[source.unit];
+  const text = source.text;
+  const places = (text.split(".")[1] || "").length;
+  let error = "";
+  if (!text || text.length > 32 || !/^(?:[0-9]+(?:[.][0-9]*)?|[.][0-9]+)$/.test(text)) {
+    error = translate("Enter a positive decimal number.");
+  } else if (places > rule.places) {
+    error = translate("Use at most {n} decimal places.").replace("{n}", rule.places);
+  } else if (Number(text) < Number(rule.min) || Number(text) > Number(rule.max)) {
+    error = translate("Enter {min} to {max} {unit}.").replace("{min}", rule.min)
+      .replace("{max}", rule.max).replace("{unit}", translate(source.unit === "ac" ? "Acres" : "Hectares"));
   }
+  const basis = document.querySelector("#area-basis");
+  hundredths = 0;
+  if (error) {
+    unit.value = source.unit;
+    basis.textContent = "";
+  } else {
+    const value = decimal(text);
+    const factor = decimal(rule.factor);
+    const n = value.n * factor.n;
+    const d = value.d * factor.d;
+    hundredths = Number(roundRatio(n * 100n, d));
+    const converted = source.unit !== unit.value;
+    if (converted) {
+      const target = decimal(policy[unit.value].factor);
+      const scaled = roundRatio(n * target.d * 100000000n, d * target.n);
+      area.value = (Number(scaled) / 1e8).toString();
+    } else if (area.value !== text) {
+      area.value = text;
+    }
+    basis.textContent = (converted ? translate("Approximate conversion.") + " " : "") +
+      translate("Estimate based on {n} acres (nearest 0.01 acre).").replace("{n}", (hundredths / 100).toFixed(2));
+  }
+  area.setCustomValidity(error);
+  area.setAttribute("aria-invalid", String(Boolean(error)));
+  document.querySelector("#area-error").textContent = error;
+  const plan = quote.elements.plan.value;
+  const price = key => Math.round(hundredths * rates[key] / 100);
+  for (const key of ["digital_twin", "automation"]) {
+    document.getElementById(key).textContent = money.format(rates[key] / 100) + translate("/acre/month") +
+      (hundredths ? " · " + money.format(price(key) / 100) + translate("/month") : "");
+  }
+  const paise = price(plan);
+  document.querySelector("#monthly").textContent = paise ? money.format(paise / 100) : "—";
+  document.querySelector("#annual").textContent = paise
+    ? money.format(paise * 12 / 100) + " " + translate("per year") : translate("Enter a valid area");
+  document.querySelector("#selected").textContent =
+    translate(plan === "automation" ? "Automation (planned)" : "Digital Twin") +
+    (paise ? " · " + money.format(paise / 100) + translate("/month") : "");
 }
 
 if (quote) {
-  window.addEventListener("kultiva-settings", () => { if (rates) calculate(); });
   const retry = document.querySelector("#retry");
-  const unit = document.querySelector("#unit");
-  unit.onchange = () => {
-    setUnit(true);
+  rememberArea();
+  area.oninput = () => {
+    rememberArea();
     if (rates) calculate();
   };
-  setUnit(false);
-  function loadRates() {
+  unit.disabled = true;
+  unit.onchange = calculate;
+  for (const radio of document.querySelectorAll('[name="plan"]')) {
+    radio.onchange = () => { if (rates) calculate(); };
+  }
+  function unavailable() {
+    for (const id of ["digital_twin", "automation", "annual"]) {
+      document.getElementById(id).textContent = translate("Rates unavailable");
+    }
+    retry.hidden = false;
+    document.querySelector("#monthly").textContent = "—";
+  }
+  window.addEventListener("kultiva-settings", () => {
+    if (rates) calculate();
+    else if (!retry.hidden) unavailable();
+  });
+  async function loadRates() {
     retry.hidden = true;
     feedback.textContent = "";
-    fetch("/api/v1/pricing", {signal: AbortSignal.timeout(10000)}).then(response => {
+    try {
+      const response = await fetch("/api/v1/pricing", {signal: AbortSignal.timeout(10000)});
       if (!response.ok) throw new Error();
-      return response.json();
-    }).then(data => {
+      const data = await response.json();
+      policy = data.area_policy;
       rates = data.rates;
       calculate();
+      unit.disabled = false;
       quote.querySelector(".button-primary").disabled = false;
-      document.querySelector("#pricing").addEventListener("input", calculate);
-    }).catch(() => {
-      for (const id of ["digital_twin", "automation"]) document.getElementById(id).textContent = translate("Rates unavailable");
-      retry.hidden = false;
-      document.querySelector("#annual").textContent = translate("Rates unavailable");
-      document.querySelector("#monthly").textContent = "—";
-    });
+    } catch {
+      rates = null;
+      unavailable();
+    }
   }
   retry.onclick = loadRates;
   loadRates();
@@ -82,8 +131,9 @@ form.addEventListener("submit", async event => {
       if (data.password !== data.confirm) throw new Error(translate("Passwords do not match."));
       delete data.confirm;
     } else {
-      data.acres_hundredths = units("area");
-      delete data.area;
+      data.acres_hundredths = hundredths;
+      data.area = source.text;
+      data.area_unit = source.unit;
       const crops = new FormData(quote).getAll("crop");
       const other = document.querySelector("#other-crop").value.trim();
       if (other) crops.push(other);
@@ -133,7 +183,7 @@ form.addEventListener("submit", async event => {
       next.hidden = false;
       next.focus();
     } else {
-      setUnit(false);
+      rememberArea();
       calculate();
       feedback.textContent = translate("Inquiry") + " #" + result.id + " " + translate("saved. Thank you for contacting Cultinex.");
     }

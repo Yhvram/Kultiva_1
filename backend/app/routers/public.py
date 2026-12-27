@@ -1,7 +1,9 @@
+import re
+from decimal import Decimal, ROUND_HALF_UP
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, model_validator
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -29,10 +31,34 @@ class Signup(Contact):
     password: str = Field(min_length=12, max_length=128)
 
 
+# Decimal strings keep the browser and API on the same conversion factor and bounds.
+AREA_POLICY = {
+    "ac": {"factor": "1", "min": "0.01", "max": "1000000", "places": 2},
+    "ha": {"factor": "2.4710538147", "min": "0.00405", "max": "404685.64224", "places": 5},
+}
+
+
 class Inquiry(Contact):
+    area: str | None = Field(default=None, max_length=32)
+    area_unit: Literal["ac", "ha"] | None = None
     acres_hundredths: int = Field(strict=True, gt=0, le=100_000_000)
     plan: Literal["digital_twin", "automation"]
     message: str = Field(default="", max_length=1500, pattern=r"^[^\x00]*$")
+
+    @model_validator(mode="after")
+    def check_area(self):
+        if self.area is None and self.area_unit is None:
+            return self  # Older clients send only whole hundredths.
+        if not self.area_unit or not self.area or not re.fullmatch(r"(?:[0-9]+(?:[.][0-9]*)?|[.][0-9]+)", self.area):
+            raise ValueError("Invalid area")
+        rule = AREA_POLICY[self.area_unit]
+        amount = Decimal(self.area)
+        if len(self.area.partition(".")[2]) > rule["places"] or not Decimal(rule["min"]) <= amount <= Decimal(rule["max"]):
+            raise ValueError("Area outside range or precision")
+        units = (amount * Decimal(rule["factor"]) * 100).quantize(Decimal(1), ROUND_HALF_UP)
+        if units != self.acres_hundredths:
+            raise ValueError("Inconsistent estimate basis")
+        return self
 
 
 @router.post("/auth/signup", status_code=201)
@@ -69,7 +95,7 @@ RATES = {"digital_twin": 10000, "automation": 25000}
 
 @router.get("/pricing")
 def pricing():
-    return {"rates": RATES, "currency": "INR", "period": "month", "provisional": True}
+    return {"area_policy": AREA_POLICY, "rates": RATES, "currency": "INR", "period": "month", "provisional": True}
 
 
 @router.post("/inquiries", status_code=201)
@@ -77,10 +103,10 @@ def inquire(payload: Inquiry, db: Session = Depends(get_db)):
     writable(db)
     if not controls(db).inquiries:
         raise HTTPException(503, "Inquiries are temporarily paused.")
-    inquiry = PricingInquiry(**payload.model_dump(), rate_paise=RATES[payload.plan])
+    inquiry = PricingInquiry(**payload.model_dump(exclude={"area", "area_unit"}), rate_paise=RATES[payload.plan])
     db.add(inquiry)
     db.commit()
-    return {"id": inquiry.id}
+    return {"id": inquiry.id, "monthly_paise": (inquiry.acres_hundredths * inquiry.rate_paise + 50) // 100}
 
 
 @router.get("/admin/inquiries", dependencies=[Depends(require_admin)])

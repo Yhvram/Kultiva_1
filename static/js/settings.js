@@ -333,6 +333,18 @@ Building a more connected view of agriculture.|खेती की जानक�
 /acre/month|/एकड़/माह|/ఎకరం/నెల
 /month|/माह|/నెల
 per year|प्रति वर्ष|సంవత్సరానికి
+Review irrigation estimates by zone, compare subscription costs and plan your farm budget with Cultinex.|Cultinex पर हर हिस्से के सिंचाई अनुमान देखें, सदस्यता शुल्क की तुलना करें और खेती का बजट बनाएँ।|Cultinexలో ప్రాంతాల వారీగా సాగునీటి అంచనాలు చూసి, చందా ఖర్చులు పోల్చి, సాగు బడ్జెట్ రూపొందించండి.
+Meet the Cultinex team and learn why farm costs, water quality and health shape our work.|Cultinex की टीम से मिलें और जानें कि खेती का खर्च, पानी की गुणवत्ता और स्वास्थ्य हमारे काम को कैसे दिशा देते हैं।|Cultinex బృందాన్ని కలవండి. సాగు ఖర్చులు, నీటి నాణ్యత, ఆరోగ్యం మా పనికి ఎలా దిశ చూపుతాయో తెలుసుకోండి.
+Today we focus on irrigation. Farmers can compare water estimates across zones before deciding where to irrigate and how to budget for it.|आज हमारा ध्यान सिंचाई पर है। किसान खेत के अलग-अलग हिस्सों में पानी की अनुमानित ज़रूरत की तुलना करके तय कर सकते हैं कि कहाँ सिंचाई करें और कितना बजट रखें।|ప్రస్తుతం మేము సాగునీటిపై దృష్టి పెడుతున్నాం. రైతులు వేర్వేరు ప్రాంతాల నీటి అంచనాలను పోల్చి ఎక్కడ నీరు పెట్టాలో, ఎంత ఖర్చు కేటాయించాలో నిర్ణయించుకోవచ్చు.
+Soil node|मिट्टी का सेंसर|నేల సెన్సర్
+Example|उदाहरण|ఉదాహరణ
+Simulation only. No recommendation for your farm.|केवल सिमुलेशन। आपके खेत के लिए सुझाव नहीं।|ఇది నమూనా మాత్రమే. మీ పొలానికి సిఫార్సు కాదు.
+Simulation results are withheld pending review.|समीक्षा पूरी होने तक सिमुलेशन के परिणाम नहीं दिखाए जाएँगे।|సమీక్ష పూర్తయ్యే వరకు నమూనా ఫలితాలు చూపించము.
+Enter a positive decimal number.|शून्य से बड़ी संख्या भरें।|సున్నా కంటే పెద్ద సంఖ్యను నమోదు చేయండి.
+Use at most {n} decimal places.|दशमलव के बाद अधिकतम {n} अंक भरें।|దశాంశ బిందువు తర్వాత గరిష్ఠంగా {n} అంకెలు నమోదు చేయండి.
+Enter {min} to {max} {unit}.|{min} से {max} {unit} तक भरें।|{min} నుంచి {max} {unit} వరకు నమోదు చేయండి.
+Approximate conversion.|इकाई बदलने पर लगभग मान।|ఇది సుమారు మార్పిడి విలువ.
+Estimate based on {n} acres (nearest 0.01 acre).|अनुमान का आधार {n} एकड़ है (निकटतम 0.01 एकड़ तक)।|అంచనా కోసం {n} ఎకరాలు తీసుకున్నాం (సమీప 0.01 ఎకరానికి).
 Enter a valid area|सही क्षेत्रफल भरें|సరైన విస్తీర్ణం ఇవ్వండి
 FARMER WORKSPACE|किसान कार्यक्षेत्र|రైతు కార్యస్థలం
 CULTINEX WORKSPACE|Cultinex कार्यक्षेत्र|Cultinex కార్యస్థలం
@@ -411,8 +423,15 @@ saved. Thank you for contacting Cultinex.|सहेजी गई। Cultinex स
       if (messages.has(key)) nodes.push([node, key, node.data]);
     }
     const placeholders = Array.from(document.querySelectorAll("[placeholder]"), el => [el, el.placeholder]);
+    const sampleHour = document.querySelector("#sample-hour");
+    const description = document.querySelector('meta[name="description"]');
+    const originalDescription = description?.content;
     function update() {
       appearance();
+      if (sampleHour) sampleHour.textContent = new Intl.NumberFormat(root.lang + "-IN", {
+        style: "unit", unit: "hour", unitDisplay: "short"
+      }).format(1);
+      if (description) description.content = translate(originalDescription);
       trigger.setAttribute("aria-label", translate("Settings"));
       document.querySelector(".menu-toggle")?.setAttribute("aria-label", translate("Toggle navigation"));
       for (const [node, key, original] of nodes) node.data = original.replace(key, translate(key));
