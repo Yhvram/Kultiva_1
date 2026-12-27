@@ -259,6 +259,11 @@ Page layout|पेज का आकार|పేజీ అమరిక
 Automatic|स्क्रीन के अनुसार|స్వయంచాలకం
 Desktop|डेस्कटॉप|డెస్క్‌టాప్
 Done|हो गया|పూర్తయింది
+About Us|हमारे बारे में|మా గురించి
+Which field needs water first, and how does that decision fit the farm budget?|किस खेत को पहले पानी चाहिए और इस फैसले का खेती के बजट पर क्या असर होगा?|ముందుగా ఏ పొలానికి నీరు కావాలి? ఆ నిర్ణయం సాగు బడ్జెట్‌పై ఎలాంటి ప్రభావం చూపుతుంది?
+We built Cultinex to help farmers answer both questions in one place. By bringing irrigation estimates and costs together, we aim to make it easier to plan a day’s work across fields.|हमने Cultinex इसलिए बनाया ताकि किसानों को दोनों सवालों के जवाब एक ही जगह मिलें। सिंचाई के अनुमान और खर्च एक साथ दिखाकर हम अलग-अलग खेतों के लिए दिन भर के काम की योजना बनाना आसान करना चाहते हैं।|రైతులకు ఈ రెండు ప్రశ్నలకు ఒకే చోట సమాధానాలు దొరకాలని Cultinex రూపొందించాం. నీటిపారుదల అంచనాలు, ఖర్చులు కలిపి చూపించి వేర్వేరు పొలాల్లో రోజువారీ పనుల ప్రణాళికను సులభం చేయాలన్నది మా లక్ష్యం.
+Chief Intern Officer|मुख्य इंटर्न अधिकारी|చీఫ్ ఇంటర్న్ ఆఫీసర్
+Co-founder|सह-संस्थापक|సహ వ్యవస్థాపకుడు
 Platform|प्लैटफ़ॉर्म|వేదిక
 Pricing|कीमतें|ధరలు
 Sign up|खाता बनाएँ|నమోదు
