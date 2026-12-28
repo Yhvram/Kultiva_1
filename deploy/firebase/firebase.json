@@ -4,7 +4,7 @@
     "redirects": [
       {
         "source": "/",
-        "destination": "/app/about.html",
+        "destination": "https://www.cultinex.in/",
         "type": 302
       }
     ],
