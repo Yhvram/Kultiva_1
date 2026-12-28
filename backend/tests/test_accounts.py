@@ -36,6 +36,7 @@ def test_email_confirmation_and_recovery(client, outbox):
         assert client.post(AUTH + "request-link", json=dict(email=addr, purpose="reset")).status_code == 202
     assert len(outbox) == 1
     reset = dict(purpose="reset", token=outbox[0][2], password="ChangedExample456")
+    assert client.post(AUTH + "complete-link", json=dict(reset, password=LOGIN["password"])).status_code == 400
     assert client.post(AUTH + "complete-link", json=reset).status_code == 200
     assert client.get(AUTH + "me").status_code == 401
     assert client.post(AUTH + "complete-link", json=reset).status_code == 400

@@ -58,6 +58,8 @@ def test_private_console(client, role):
     assert client.get("/app/developer.html").status_code == 404
     assert "/api/v1/developer/status" not in app.openapi()["paths"]
     user = bearer(account(role))
+    assert client.get("/app/admin.html").status_code == 401
+    assert client.get("/app/admin.html", headers=user).status_code == (200 if role == "admin" else 403)
     for path in ("/developer", dev + "status", dev + "farmers", dev + "inquiries"):
         assert client.get(path, headers=user).status_code == 403
     assert client.get(api + "audit", headers=user).status_code == (403 if role == "farmer" else 200)
