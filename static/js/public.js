@@ -151,6 +151,7 @@ form.addEventListener("submit", async event => {
     });
     const result = await response.json().catch(() => null);
     if (response.status !== 201 || !result) {
+      if (signup && response.status === 503 && typeof result?.detail === "string") throw new Error(result.detail);
       if (signup && response.status === 422 && Array.isArray(result?.detail)) {
         const field = result.detail[0]?.loc?.[1];
         const hints = {
@@ -172,7 +173,7 @@ form.addEventListener("submit", async event => {
     if (signup) {
       if (result.verification_required) {
         try { sessionStorage.setItem("kultiva.verifyEmail", data.email); } catch {}
-        location.replace("access.html?code");
+        showCode(data.email, data.password);
         return;
       }
       form.hidden = true;
@@ -195,3 +196,61 @@ form.addEventListener("submit", async event => {
     button.disabled = false;
   }
 });
+
+const codeForm = document.getElementById("email-code");
+function showCode(email, password = "") {
+  signup.hidden = true;
+  document.getElementById("providers").hidden = true;
+  codeForm.hidden = false;
+  codeForm.elements.email.value = email;
+  codeForm.elements.password.value = password;
+  feedback.textContent = "";
+  codeForm.elements.code.focus();
+}
+
+if (codeForm) {
+  let pending = "";
+  try { pending = sessionStorage.getItem("kultiva.verifyEmail") || ""; } catch {}
+  if (pending) showCode(pending);
+  const resend = document.getElementById("resend-code");
+  const change = document.getElementById("change-email");
+  change.onclick = () => {
+    try { sessionStorage.removeItem("kultiva.verifyEmail"); } catch {}
+    location.reload();
+  };
+  async function handleCode(sendAgain) {
+    if (!codeForm.elements.password.reportValidity()) return;
+    const data = Object.fromEntries(new FormData(codeForm));
+    if (sendAgain) delete data.code;
+    const buttons = codeForm.querySelectorAll("button");
+    buttons.forEach(button => button.disabled = true);
+    try {
+      const response = await fetch("/api/v1/auth/" + (sendAgain ? "resend-code" : "verify-email"), {
+        method: "POST", credentials: "omit", headers: {"Content-Type":"application/json"},
+        body: JSON.stringify(data), signal: AbortSignal.timeout(90000)
+      });
+      const result = await response.json();
+      if (!response.ok || (!sendAgain && result.verified !== true)) {
+        throw new Error(typeof result.detail === "string" ? result.detail : "Verification failed. Try again.");
+      }
+      feedback.classList.remove("error");
+      feedback.textContent = translate(result.message);
+      if (sendAgain) {
+        codeForm.elements.code.value = "";
+        codeForm.elements.code.focus();
+      } else {
+        try { sessionStorage.removeItem("kultiva.verifyEmail"); } catch {}
+        codeForm.reset();
+        codeForm.hidden = true;
+        document.getElementById("continue").hidden = false;
+      }
+    } catch (error) {
+      feedback.classList.add("error");
+      feedback.textContent = translate(error.name === "Error" ? error.message : "Connection failed. Please retry.");
+    } finally {
+      buttons.forEach(button => button.disabled = false);
+    }
+  }
+  codeForm.onsubmit = event => { event.preventDefault(); handleCode(false); };
+  resend.onclick = () => handleCode(true);
+}

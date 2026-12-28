@@ -1,5 +1,13 @@
 # Cultinex changelog
 
+## 1.0.2
+
+Verify and resend signup codes on the registration page. Hosted email signup requires an eligible mail route. Report provider submission failures and reject expired, replaced and consumed codes.
+
+### Rollback
+
+Redeploy production build 53e45a9. This patch uses the existing schema.
+
 ## 1.0.1
 
 Resume interrupted farmer registrations with the original credentials. Preserve the verification email across refreshes and allow verification after a password-reset request. Fix area conversion and estimate precision, localize the farmer demo, and revise public research claims and navigation.

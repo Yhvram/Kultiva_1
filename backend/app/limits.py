@@ -11,6 +11,7 @@ LIMITS = {
     "/api/v1/auth/signup": 10,
     "/api/v1/auth/login": 30,
     "/api/v1/auth/external": 30,
+    "/api/v1/auth/resend-code": 10,
     "/api/v1/auth/request-link": 10,
     "/api/v1/auth/verify-email": 20,
     "/api/v1/auth/complete-link": 10,

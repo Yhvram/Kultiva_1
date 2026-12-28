@@ -49,8 +49,10 @@ def deliver(address: str, purpose: str, token: str):
                                 json={"from": settings.smtp_sender, "to": [address],
                                       "subject": "Cultinex · " + title, "text": body})
             result.raise_for_status()
-        except httpx.HTTPError:
-            logger.error("Account email delivery failed. Check Resend configuration.")
+        except httpx.HTTPError as exc:
+            logger.error("Resend delivery failed (%s, status=%s)", type(exc).__name__,
+                         getattr(getattr(exc, "response", None), "status_code", None))
+            return False
         return
     message = EmailMessage()
     message["Subject"] = f"Cultinex · {title}"
@@ -65,9 +67,10 @@ def deliver(address: str, purpose: str, token: str):
             smtp.send_message(message)
     except (OSError, smtplib.SMTPException):
         logger.error("Account email delivery failed. Check SMTP configuration.")
+        return False
 
 
-def issue(db, user, purpose, tasks, *, pending=False):
+def issue(db, user, purpose, *, pending=False):
     now = datetime.now(timezone.utc)
     link = db.get(AccountLink, user.id)
     if link is None:
@@ -80,6 +83,8 @@ def issue(db, user, purpose, tasks, *, pending=False):
     if purpose == "verify":
         purpose = "otp"
         token = f"{secrets.randbelow(1_000_000):06d}"
+        if otp_digest(user.id, token) == link.digest:
+            token = f"{(int(token) + 1 + secrets.randbelow(999_999)) % 1_000_000:06d}"
         link.digest = otp_digest(user.id, token)
         link.otp_attempts = 0
     else:
@@ -87,7 +92,12 @@ def issue(db, user, purpose, tasks, *, pending=False):
         link.digest = hashlib.sha256(token.encode()).hexdigest()
     link.purpose = purpose
     link.issued_at = now
-    tasks.add_task(deliver, user.email, purpose, token)
+    return purpose, token
+
+
+def send_code(address, issued):
+    if issued and deliver(address, *issued) is False:
+        raise HTTPException(503, "Email delivery failed. Wait one minute and request another code.")
 
 
 class RequestLink(BaseModel):
@@ -107,9 +117,33 @@ def request_link(payload: RequestLink, tasks: BackgroundTasks, db: Session = Dep
         raise HTTPException(503, "Email delivery is unavailable. Contact your administrator.")
     user = db.scalar(select(User).where(User.email == payload.email.lower()).with_for_update())
     if user and user.is_active and user.has_password:
-        issue(db, user, payload.purpose, tasks)
+        issued = issue(db, user, payload.purpose)
         db.commit()
+        if issued:
+            tasks.add_task(deliver, user.email, *issued)
     return {"message": "If eligible, you will receive an email. Check your inbox and spam folder."}
+
+
+class ResendCode(BaseModel):
+    email: EmailStr
+    password: str = Field(min_length=1, max_length=128)
+
+
+@router.post("/resend-code")
+def resend_code(payload: ResendCode, db: Session = Depends(get_db)):
+    user = db.scalar(select(User).where(User.email == payload.email.lower()).with_for_update())
+    link = db.get(AccountLink, user.id) if user else None
+    if not (link and link.pending and user.is_active and user.has_password
+            and verify_password(payload.password, user.password_hash)):
+        raise HTTPException(400, "Check your email and signup password.")
+    if not settings.mail_enabled_for(user.email):
+        raise HTTPException(503, "Email delivery is unavailable.")
+    issued = issue(db, user, "verify")
+    if not issued:
+        raise HTTPException(429, "Wait one minute before requesting a new code.")
+    db.commit()
+    send_code(user.email, issued)
+    return {"message": "Check your inbox and spam folder for the new code."}
 
 
 class VerifyEmail(BaseModel):
@@ -126,7 +160,7 @@ def verify_email(payload: VerifyEmail, db: Session = Depends(get_db)):
         raise invalid
     link = db.get(AccountLink, user.id)
     now = datetime.now(timezone.utc)
-    if (not link or link.email != user.email or link.purpose != "otp" or not link.digest
+    if (not link or not link.pending or link.verified_at or link.email != user.email or link.purpose != "otp" or not link.digest
             or link.otp_attempts >= MAX_ATTEMPTS or not link.issued_at
             or link.issued_at.replace(tzinfo=timezone.utc) + OTP_TTL <= now):
         raise invalid
@@ -143,7 +177,7 @@ def verify_email(payload: VerifyEmail, db: Session = Depends(get_db)):
         raise invalid
     record_audit(db, user, "auth.email.verify", "user", user.id)
     db.commit()
-    return {"message": "Email verified. Sign in to continue."}
+    return {"verified": True, "message": "Email verified. Sign in to continue."}
 
 
 @router.post("/complete-link")
