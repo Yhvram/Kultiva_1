@@ -90,6 +90,8 @@ def signup(payload: Signup, tasks: BackgroundTasks, db: Session = Depends(get_db
             db.commit()
             send_code(existing.email, issued)
             return {"verification_required": True, "message": "Check your email to verify your account before signing in."}
+        if existing:
+            raise HTTPException(409, "Account already exists. Please log in.") from exc
         if payload.username and db.scalar(select(User.id).where(
             func.lower(User.username) == payload.username.lower()
         )):

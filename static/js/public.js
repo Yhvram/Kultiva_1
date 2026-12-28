@@ -221,7 +221,11 @@ if (codeForm) {
   async function handleCode(sendAgain) {
     if (!codeForm.elements.password.reportValidity()) return;
     const data = Object.fromEntries(new FormData(codeForm));
-    if (sendAgain) delete data.code;
+    if (sendAgain) {
+      delete data.code;
+      feedback.classList.remove("error");
+      feedback.textContent = "Sending verification email…";
+    }
     const buttons = codeForm.querySelectorAll("button");
     buttons.forEach(button => button.disabled = true);
     try {

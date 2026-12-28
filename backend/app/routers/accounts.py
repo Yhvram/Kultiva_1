@@ -70,7 +70,7 @@ def deliver(address: str, purpose: str, token: str):
         return False
 
 
-def issue(db, user, purpose, *, pending=False):
+def issue(db, user, purpose, *, pending=False, resend=False):
     now = datetime.now(timezone.utc)
     link = db.get(AccountLink, user.id)
     if link is None:
@@ -78,8 +78,12 @@ def issue(db, user, purpose, *, pending=False):
         db.add(link)
     elif link.email != user.email or (purpose == "verify" and link.verified_at):
         return
-    elif link.digest and link.purpose == ("otp" if purpose == "verify" else purpose) and link.issued_at.replace(tzinfo=timezone.utc) > now - timedelta(minutes=1):
-        return
+    if link.digest and link.issued_at and link.issued_at.replace(tzinfo=timezone.utc) > now - timedelta(minutes=1):
+        if purpose == "verify":
+            if link.purpose == "otp-resend" or (link.purpose == "otp" and not resend):
+                return
+        elif link.purpose == purpose:
+            return
     if purpose == "verify":
         purpose = "otp"
         token = f"{secrets.randbelow(1_000_000):06d}"
@@ -90,7 +94,7 @@ def issue(db, user, purpose, *, pending=False):
     else:
         token = secrets.token_urlsafe(32)
         link.digest = hashlib.sha256(token.encode()).hexdigest()
-    link.purpose = purpose
+    link.purpose = "otp-resend" if resend else purpose
     link.issued_at = now
     return purpose, token
 
@@ -138,7 +142,7 @@ def resend_code(payload: ResendCode, db: Session = Depends(get_db)):
         raise HTTPException(400, "Check your email and signup password.")
     if not settings.mail_enabled_for(user.email):
         raise HTTPException(503, "Email delivery is unavailable.")
-    issued = issue(db, user, "verify")
+    issued = issue(db, user, "verify", resend=True)
     if not issued:
         raise HTTPException(429, "Wait one minute before requesting a new code.")
     db.commit()
@@ -160,7 +164,7 @@ def verify_email(payload: VerifyEmail, db: Session = Depends(get_db)):
         raise invalid
     link = db.get(AccountLink, user.id)
     now = datetime.now(timezone.utc)
-    if (not link or not link.pending or link.verified_at or link.email != user.email or link.purpose != "otp" or not link.digest
+    if (not link or not link.pending or link.verified_at or link.email != user.email or link.purpose not in {"otp", "otp-resend"} or not link.digest
             or link.otp_attempts >= MAX_ATTEMPTS or not link.issued_at
             or link.issued_at.replace(tzinfo=timezone.utc) + OTP_TTL <= now):
         raise invalid
