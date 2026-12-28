@@ -1,5 +1,13 @@
 # Cultinex changelog
 
+## 1.0.4
+
+Improve signed-in navigation, dark workspace selection, farm inquiry layout and footer links. Expand FAQs and add co-founder Abhiram Varma.
+
+### Rollback
+
+Restore v1.0.3.
+
 ## 1.0.3
 
 Allow the first authenticated resend immediately and identify existing accounts during signup.

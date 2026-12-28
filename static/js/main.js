@@ -28,3 +28,21 @@ document.addEventListener("keydown", event => {
     menuButton.focus();
   }
 });
+
+async function refreshAccountLink() {
+  const signup = nav?.querySelector('a[href$="signup.html"]');
+  const account = nav?.querySelector('a[href$="workspace.html"]');
+  if (!signup || !account) return;
+  try {
+    const response = await fetch("/api/v1/auth/me", {cache: "no-store"});
+    const user = response.ok ? await response.json() : null;
+    const name = user?.username || user?.full_name;
+    signup.hidden = Boolean(name);
+    if (name) account.textContent = name;
+    else if (account.hasAttribute("data-authenticated")) location.reload();
+    account.toggleAttribute("data-authenticated", Boolean(name));
+  } catch {
+    // Guest navigation remains available when the session service is offline.
+  }
+}
+window.addEventListener("pageshow", refreshAccountLink);
