@@ -286,3 +286,14 @@ details p,#welcome p{line-height:1.6;color:var(--muted)}
 #quote #area-error{color:#963321}
 [data-mode=dark] #quote #area-error{color:#ffb7a6}
 #area-error:empty,#area-basis:empty{position:absolute;width:1px;height:1px;overflow:hidden}
+
+[data-mode=dark] .side-link:is(.active,:hover,:focus-visible),
+[data-mode=dark] .field-map button:focus-visible {background:#304a3b;color:#f1f8f3}
+[data-mode=dark] .app-body ::selection {background:#385843;color:white}
+.app-topbar #logout {order:2;margin-left:0}
+.site-footer a:not(.brand) {text-decoration:underline;text-underline-offset:4px}
+.site-footer > span {color:var(--muted);font-size:.875rem}
+#quote label:has(textarea) {min-width:0}
+#quote textarea {box-sizing:border-box;width:100%;max-width:100%;min-width:0;resize:vertical;font-size:1rem;line-height:1.5}
+.main-nav a[hidden] {display:none}
+.main-nav .nav-login {max-width:20ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

@@ -98,7 +98,7 @@ Connect your farm|अपना खेत जोड़ें|మీ పొలా�
 Create an account. Your administrator assigns your farms.|खाता बनाएँ। प्रशासक आपके खेत जोड़ेंगे।|ఖాతా తెరవండి. నిర్వాహకులు మీ పొలాలను జోడిస్తారు.
 Plan your day|दिन की योजना बनाएँ|రోజు ప్రణాళిక
 Use the estimates to plan your work. You control irrigation.|अनुमान से काम की योजना बनाएँ। सिंचाई आपके नियंत्रण में है।|అంచనాలతో పని ప్లాన్ చేయండి. నీటిపారుదల మీ నియంత్రణలో ఉంటుంది.
-Common questions|आम सवाल|సాధారణ ప్రశ్నలు
+FAQs|आम सवाल|సాధారణ ప్రశ్నలు
 How do I connect a farm?|खेत कैसे जोड़ें?|పొలాన్ని ఎలా జోడించాలి?
 Does Cultinex control irrigation?|क्या Cultinex सिंचाई नियंत्रित करता है?|Cultinex నీటిపారుదలను నియంత్రిస్తుందా?
 How are my details used?|मेरी जानकारी का उपयोग कैसे होता है?|నా వివరాలను ఎలా ఉపయోగిస్తారు?
