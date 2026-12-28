@@ -31,6 +31,7 @@ def test_email_confirmation_and_recovery(client, outbox):
     assert client.post(AUTH + "verify-email", json=complete).status_code == 200
     assert client.post(AUTH + "verify-email", json=complete).status_code == 400
     assert client.post(AUTH + "login", json=LOGIN).status_code == 200
+    assert client.post(AUTH + "signup", json=SIGNUP).json()["detail"] == "Account already exists. Please log in."
     for addr in [email, email, "unknown@example.org"]:
         assert client.post(AUTH + "request-link", json=dict(email=addr, purpose="reset")).status_code == 202
     assert len(outbox) == 1
@@ -119,12 +120,9 @@ def test_interrupted_signup_resumes_pending_verification(client, outbox):
 def test_inline_resend_requires_password_and_replaces_code(client, outbox):
     client.post(AUTH + "signup", json=SIGNUP)
     first = outbox[-1][2]
-    assert client.post(AUTH + "resend-code", json=LOGIN).status_code == 429
-    with SessionLocal() as db:
-        db.scalar(select(AccountLink)).issued_at -= timedelta(minutes=2)
-        db.commit()
     assert client.post(AUTH + "resend-code", json={**LOGIN, "password":"wrong"}).status_code == 400
     assert client.post(AUTH + "resend-code", json=LOGIN).status_code == 200
+    assert client.post(AUTH + "resend-code", json=LOGIN).status_code == 429
     assert len(outbox) == 2
     assert client.post(AUTH + "verify-email", json={**LOGIN, "code":first}).status_code == 400
     assert client.post(AUTH + "login", json=LOGIN).status_code == 403

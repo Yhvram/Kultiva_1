@@ -58,6 +58,10 @@ def check(browser, origin, mailbox, width):
     assert mailbox[-1][:2] == (email, "otp")
     assert page.input_value("#email-code [name=email]") == email
     assert page.url.endswith("/app/signup.html")
+    old_code = mailbox[-1][2]
+    page.click("#resend-code")
+    page.wait_for_function("document.querySelector('#feedback').textContent.includes('new code')")
+    assert mailbox[-1][2] != old_code
     wrong = f"{(int(mailbox[-1][2]) + 1) % 1_000_000:06d}"
     submit("#email-code", code=wrong, password=password)
     page.wait_for_selector("#feedback.error")

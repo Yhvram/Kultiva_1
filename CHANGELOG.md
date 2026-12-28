@@ -1,5 +1,13 @@
 # Cultinex changelog
 
+## 1.0.3
+
+Allow the first authenticated resend immediately and identify existing accounts during signup.
+
+### Rollback
+
+Restore v1.0.2. Pending replacement codes may require another resend after rollback.
+
 ## 1.0.2
 
 Verify and resend signup codes on the registration page. Hosted email signup requires an eligible mail route. Report provider submission failures and reject expired, replaced and consumed codes.
