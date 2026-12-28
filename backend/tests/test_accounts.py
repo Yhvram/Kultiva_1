@@ -98,8 +98,8 @@ def test_owner_only_delivery(client, outbox, monkeypatch):
     monkeypatch.setattr(settings, "mail_test_recipient", LOGIN["email"].upper())
     other = {**LOGIN, "email": "other@example.org"}
     response = client.post(AUTH + "signup", json={**SIGNUP, **other})
-    assert response.status_code == 201 and not response.json().get("verification_required")
-    assert client.post(AUTH + "login", json=other).status_code == 200
+    assert response.status_code == 503
+    assert client.post(AUTH + "login", json=other).status_code == 401
     for purpose in ("verify", "reset"):
         request = dict(email=other["email"], purpose=purpose)
         assert client.post(AUTH + "request-link", json=request).status_code == 503
@@ -115,3 +115,24 @@ def test_interrupted_signup_resumes_pending_verification(client, outbox):
         assert response.status_code == 201 and response.json()["verification_required"]
     assert len(outbox) == 1
     assert client.post(AUTH + "verify-email", json={**LOGIN, "code": outbox[0][2]}).status_code == 200
+
+def test_inline_resend_requires_password_and_replaces_code(client, outbox):
+    client.post(AUTH + "signup", json=SIGNUP)
+    first = outbox[-1][2]
+    assert client.post(AUTH + "resend-code", json=LOGIN).status_code == 429
+    with SessionLocal() as db:
+        db.scalar(select(AccountLink)).issued_at -= timedelta(minutes=2)
+        db.commit()
+    assert client.post(AUTH + "resend-code", json={**LOGIN, "password":"wrong"}).status_code == 400
+    assert client.post(AUTH + "resend-code", json=LOGIN).status_code == 200
+    assert len(outbox) == 2
+    assert client.post(AUTH + "verify-email", json={**LOGIN, "code":first}).status_code == 400
+    assert client.post(AUTH + "login", json=LOGIN).status_code == 403
+    assert client.post(AUTH + "verify-email", json={**LOGIN, "code":outbox[-1][2]}).json()["verified"] is True
+    assert client.post(AUTH + "verify-email", json={**LOGIN, "code":outbox[-1][2]}).status_code == 400
+
+
+def test_failed_delivery_keeps_account_pending(client, outbox, monkeypatch):
+    monkeypatch.setattr(accounts, "deliver", lambda *args: False)
+    assert client.post(AUTH + "signup", json=SIGNUP).status_code == 503
+    assert client.post(AUTH + "login", json=LOGIN).status_code == 403

@@ -66,6 +66,16 @@
         <p>Cultinex saves your name, username and email for account access. An administrator assigns your farms separately.</p>
         <button class="button button-primary">Create account</button>
       </form>
+      <form id="email-code" method="post" hidden>
+        <p>Check your inbox and spam folder. Enter the latest code within 10 minutes.</p>
+        <label>Email<input name="email" type="email" autocomplete="email" readonly required></label>
+        <label>Email verification code<input name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>
+        <label>Signup password<input name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+        <button class="button button-primary">Verify email</button>
+        <button type="button" id="resend-code" class="nav-login">Resend verification email</button>
+        <small>Wait one minute before requesting a new code.</small>
+        <button type="button" id="change-email" class="nav-login">Use another email</button>
+      </form>
       <p role="status" id="feedback"></p>
       <p id="next" hidden>After you sign in, your administrator can connect your farm using your email.</p>
       <a id="continue" class="button button-primary" href="workspace.html" hidden>Sign in to Cultinex →</a>

@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.controls import controls, registration_open, writable
-from app.routers.accounts import issue
+from app.routers.accounts import issue, send_code
 from app.database import get_db
 from app.dependencies import require_admin
 from app.models import AccountLink, PricingInquiry, User
@@ -71,11 +71,14 @@ def signup(payload: Signup, tasks: BackgroundTasks, db: Session = Depends(get_db
     user = User(full_name=payload.full_name, username=payload.username, email=payload.email.lower(),
                 password_hash=hashed, role="farmer")
     verify_email = settings.mail_enabled_for(user.email)
+    if not verify_email and (settings.environment.lower() == "production" or settings.mail_enabled):
+        raise HTTPException(503, "Email verification is unavailable for this address.")
+    issued = None
     db.add(user)
     try:
         db.flush()
         if verify_email:
-            issue(db, user, "verify", tasks, pending=True)
+            issued = issue(db, user, "verify", pending=True)
         db.commit()
     except IntegrityError as exc:
         db.rollback()
@@ -83,8 +86,9 @@ def signup(payload: Signup, tasks: BackgroundTasks, db: Session = Depends(get_db
         link = db.get(AccountLink, existing.id) if existing else None
         if (link and link.pending and existing.is_active and existing.has_password
                 and existing.role == "farmer" and verify_password(payload.password, existing.password_hash)):
-            issue(db, existing, "verify", tasks)
+            issued = issue(db, existing, "verify")
             db.commit()
+            send_code(existing.email, issued)
             return {"verification_required": True, "message": "Check your email to verify your account before signing in."}
         if payload.username and db.scalar(select(User.id).where(
             func.lower(User.username) == payload.username.lower()
@@ -92,6 +96,7 @@ def signup(payload: Signup, tasks: BackgroundTasks, db: Session = Depends(get_db
             raise HTTPException(409, "Username already taken. Choose another.") from exc
         raise HTTPException(409, "Unable to register this email. Try signing in.") from exc
     if verify_email:
+        send_code(user.email, issued)
         return {"verification_required": True, "message": "Check your email to verify your account before signing in."}
     return {"message": "Account created. Sign in to continue."}
 
