@@ -290,7 +290,8 @@ details p,#welcome p{line-height:1.6;color:var(--muted)}
 [data-mode=dark] .side-link:is(.active,:hover,:focus-visible),
 [data-mode=dark] .field-map button:focus-visible {background:#304a3b;color:#f1f8f3}
 [data-mode=dark] .app-body ::selection {background:#385843;color:white}
-.app-topbar #logout {order:2;margin-left:0}
+.app-topbar #logout {margin-left:auto}
+.app-topbar #logout:not([hidden]) ~ .preferences {margin-left:0}
 .site-footer a:not(.brand) {text-decoration:underline;text-underline-offset:4px}
 .site-footer > span {color:var(--muted);font-size:.875rem}
 #quote label:has(textarea) {min-width:0}

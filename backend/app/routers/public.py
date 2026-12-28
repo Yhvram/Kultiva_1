@@ -35,12 +35,16 @@ class Signup(Contact):
 AREA_POLICY = {
     "ac": {"factor": "1", "min": "0.01", "max": "1000000", "places": 2},
     "ha": {"factor": "2.4710538147", "min": "0.00405", "max": "404685.64224", "places": 5},
+    "sqyd": {"factor": "1", "divisor": "4840", "min": "48.4", "max": "4840000000", "places": 5},
+    "gunta": {"factor": "1", "divisor": "40", "min": "0.4", "max": "40000000", "places": 5},
+    "sqft": {"factor": "1", "divisor": "43560", "min": "435.6", "max": "43560000000", "places": 5},
+    "cent": {"factor": "1", "divisor": "100", "min": "1", "max": "100000000", "places": 5},
 }
 
 
 class Inquiry(Contact):
     area: str | None = Field(default=None, max_length=32)
-    area_unit: Literal["ac", "ha"] | None = None
+    area_unit: Literal["ac", "ha", "sqyd", "gunta", "sqft", "cent"] | None = None
     acres_hundredths: int = Field(strict=True, gt=0, le=100_000_000)
     plan: Literal["digital_twin", "automation"]
     message: str = Field(default="", max_length=1500, pattern=r"^[^\x00]*$")
@@ -55,7 +59,7 @@ class Inquiry(Contact):
         amount = Decimal(self.area)
         if len(self.area.partition(".")[2]) > rule["places"] or not Decimal(rule["min"]) <= amount <= Decimal(rule["max"]):
             raise ValueError("Area outside range or precision")
-        units = (amount * Decimal(rule["factor"]) * 100).quantize(Decimal(1), ROUND_HALF_UP)
+        units = (amount * Decimal(rule["factor"]) * 100 / Decimal(rule.get("divisor", "1"))).quantize(Decimal(1), ROUND_HALF_UP)
         if units != self.acres_hundredths:
             raise ValueError("Inconsistent estimate basis")
         return self

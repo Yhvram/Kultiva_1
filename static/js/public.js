@@ -31,7 +31,7 @@ function calculate() {
     error = translate("Use at most {n} decimal places.").replace("{n}", rule.places);
   } else if (Number(text) < Number(rule.min) || Number(text) > Number(rule.max)) {
     error = translate("Enter {min} to {max} {unit}.").replace("{min}", rule.min)
-      .replace("{max}", rule.max).replace("{unit}", translate(source.unit === "ac" ? "Acres" : "Hectares"));
+      .replace("{max}", rule.max).replace("{unit}", unit.querySelector(`option[value="${source.unit}"]`).textContent);
   }
   const basis = document.querySelector("#area-basis");
   hundredths = 0;
@@ -42,12 +42,12 @@ function calculate() {
     const value = decimal(text);
     const factor = decimal(rule.factor);
     const n = value.n * factor.n;
-    const d = value.d * factor.d;
+    const d = value.d * factor.d * BigInt(rule.divisor || 1);
     hundredths = Number(roundRatio(n * 100n, d));
     const converted = source.unit !== unit.value;
     if (converted) {
       const target = decimal(policy[unit.value].factor);
-      const scaled = roundRatio(n * target.d * 100000000n, d * target.n);
+      const scaled = roundRatio(n * target.d * BigInt(policy[unit.value].divisor || 1) * 100000000n, d * target.n);
       area.value = (Number(scaled) / 1e8).toString();
     } else if (area.value !== text) {
       area.value = text;
