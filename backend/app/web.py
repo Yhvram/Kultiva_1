@@ -2,7 +2,7 @@
 from pathlib import Path
 
 from fastapi import Depends, HTTPException
-from app.dependencies import require_developer
+from app.dependencies import require_admin, require_developer
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -18,9 +18,14 @@ def home():
     return FileResponse(ROOT / "index.html")
 
 
+@app.get("/app/admin.html", include_in_schema=False, dependencies=[Depends(require_admin)])
+def admin_console():
+    return FileResponse(ROOT / "app" / "admin.html", headers={"Cache-Control": "no-store"})
+
+
 @app.get("/app/{page}", include_in_schema=False)
 def dashboard(page: str):
-    if page not in {"about.html", "access.html", "signup.html", "workspace.html", "farmer.html", "admin.html"}:
+    if page not in {"about.html", "access.html", "signup.html", "workspace.html", "farmer.html"}:
         raise HTTPException(404)
     return FileResponse(ROOT / "app" / page, headers={"Cache-Control": "no-store"})
 

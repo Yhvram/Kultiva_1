@@ -198,6 +198,8 @@ def complete_link(payload: CompleteLink, db: Session = Depends(get_db)):
             or link.purpose != payload.purpose or link.digest != digest
             or link.issued_at.replace(tzinfo=timezone.utc) + TTL <= now):
         raise invalid
+    if payload.purpose == "reset" and verify_password(payload.password, user.password_hash):
+        raise HTTPException(400, "New password must differ from the current password")
     # Claim once, including on databases without SELECT FOR UPDATE.
     claimed = db.execute(update(AccountLink).where(
         AccountLink.user_id == uid, AccountLink.digest == digest

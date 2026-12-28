@@ -1,5 +1,13 @@
 # Cultinex changelog
 
+## 1.0.5
+
+Add regional quote area units, restrict the admin page, reject current-password reuse during recovery, reposition sign out and expand the team introduction.
+
+### Rollback
+
+Restore v1.0.4. A code rollback does not restore deleted accounts.
+
 ## 1.0.4
 
 Improve signed-in navigation, dark workspace selection, farm inquiry layout and footer links. Expand FAQs and add co-founder Abhiram Varma.
