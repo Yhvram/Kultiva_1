@@ -98,6 +98,12 @@ Connect your farm|अपना खेत जोड़ें|మీ పొలా�
 Create an account. Your administrator assigns your farms.|खाता बनाएँ। प्रशासक आपके खेत जोड़ेंगे।|ఖాతా తెరవండి. నిర్వాహకులు మీ పొలాలను జోడిస్తారు.
 Plan your day|दिन की योजना बनाएँ|రోజు ప్రణాళిక
 Use the estimates to plan your work. You control irrigation.|अनुमान से काम की योजना बनाएँ। सिंचाई आपके नियंत्रण में है।|అంచనాలతో పని ప్లాన్ చేయండి. నీటిపారుదల మీ నియంత్రణలో ఉంటుంది.
+Where can I see my assigned farms?|मुझे सौंपे गए खेत कहाँ दिखेंगे?|నాకు కేటాయించిన పొలాలను ఎక్కడ చూడగలను?
+Sign in and open your workspace. If your farm is missing, ask your administrator to check its assignment.|साइन इन करके अपना वर्कस्पेस खोलें। अगर आपका खेत नहीं दिखता है, तो अपने व्यवस्थापक से जाँच करने को कहें।|సైన్ ఇన్ చేసి మీ వర్క్‌స్పేస్ తెరవండి. మీ పొలం కనిపించకపోతే, కేటాయింపును పరిశీలించమని మీ నిర్వాహకుడిని అడగండి.
+How do I reset my password?|मैं अपना पासवर्ड कैसे रीसेट करूँ?|నా పాస్‌వర్డ్‌ను ఎలా రీసెట్ చేయాలి?
+Open Sign in and select Forgot your password to start recovery.|साइन इन पेज खोलें और पासवर्ड भूल गए विकल्प चुनें।|సైన్ ఇన్ పేజీ తెరిచి పాస్‌వర్డ్ మర్చిపోయారా అనే ఎంపికను ఎంచుకోండి.
+What can I compare before irrigating?|सिंचाई से पहले मैं किसकी तुलना कर सकता हूँ?|నీరు పెట్టే ముందు వేటిని పోల్చవచ్చు?
+Review water estimates by zone to help plan irrigation and pumping costs.|सिंचाई और पंपिंग की लागत की योजना बनाने के लिए हर क्षेत्र के पानी के अनुमान देखें।|నీటిపారుదల, పంపింగ్ ఖర్చులను అంచనా వేయడానికి ప్రతి జోన్‌కు అవసరమైన నీటి అంచనాలను చూడండి.
 FAQs|आम सवाल|సాధారణ ప్రశ్నలు
 How do I connect a farm?|खेत कैसे जोड़ें?|పొలాన్ని ఎలా జోడించాలి?
 Does Cultinex control irrigation?|क्या Cultinex सिंचाई नियंत्रित करता है?|Cultinex నీటిపారుదలను నియంత్రిస్తుందా?
