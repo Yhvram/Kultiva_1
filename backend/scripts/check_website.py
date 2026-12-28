@@ -57,6 +57,11 @@ def check(browser, origin, mailbox, width):
     page.wait_for_selector("#email-code")
     assert mailbox[-1][:2] == (email, "otp")
     assert page.input_value("#email-code [name=email]") == email
+    assert page.url.endswith("/app/signup.html")
+    wrong = f"{(int(mailbox[-1][2]) + 1) % 1_000_000:06d}"
+    submit("#email-code", code=wrong, password=password)
+    page.wait_for_selector("#feedback.error")
+    assert page.locator("#continue").is_hidden()
     submit("#email-code", code=mailbox[-1][2], password=password)
     page.click("#continue")
     submit("#login", email=email, password=password)

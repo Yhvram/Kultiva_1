@@ -85,7 +85,7 @@ async function init() {
     google.hidden = google.disabled;
     byId("providers").querySelector(".divider").hidden = google.disabled;
     byId("providers").querySelector(".methods").hidden = phone.disabled;
-    byId("providers").hidden = false;
+    byId("providers").hidden = Boolean(signup && !byId("email-code").hidden);
   } catch {
     notice = "Google and phone are unavailable. Please use email.";
   }
