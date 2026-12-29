@@ -349,9 +349,9 @@ async function inquiries(before) {
     entry.textContent = [
       "#" + item.id + " · " + new Date(item.created_at).toLocaleString(),
       item.full_name + " · " + item.email,
-      item.acres_hundredths / 100 + " acres" +
+      (item.area ? item.area + " " + item.area_unit : item.acres_hundredths / 100 + " acres") +
         (item.plan === "automation" ? " · Automation" : " · Digital Twin") +
-        " · Estimated ₹" + (item.acres_hundredths * item.rate_paise / 10000).toFixed(2) + "/month",
+        " · Estimated ₹" + ((item.monthly_paise ?? item.acres_hundredths * item.rate_paise / 100) / 100).toFixed(2) + "/month",
       item.message
     ].join("\n");
     list.append(entry);

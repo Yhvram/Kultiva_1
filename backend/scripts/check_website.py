@@ -28,6 +28,8 @@ def check(browser, origin, mailbox, width):
             assert "Zone A" in page.inner_text("#reading")
         if path == "/app/access.html":
             page.wait_for_selector("#request")
+            assert not page.locator("#request select, #again").count()
+            assert page.locator("#request [name=purpose]").input_value() == "reset"
     if width < 500:
         page.click(".menu-toggle")
         page.click('.main-nav a[href="#pricing"]')
@@ -158,15 +160,13 @@ def main():
             raise RuntimeError("Unexpected test database")
         settings.brain_plan_dir = settings.brain_evaluation_file = None
         settings.smtp_host = "capture.invalid"
-        settings.developer_access = {}
         mailbox = []
         accounts.deliver = lambda *args: mailbox.append(args)
         Base.metadata.create_all(engine)
         with SessionLocal() as db:
             for size in [390, 1366]:
                 dev_email = f"dev{size}@example.org"
-                settings.developer_access[dev_email] = {"farms", "inquiries"}
-                db.add(User(email=dev_email, role="developer", full_name="Developer",
+                db.add(User(email=dev_email, role="developer", developer_grants=3, full_name="Developer",
                             password_hash=hash_password("BrowserExample123")))
                 db.add(User(email=f"admin{size}@example.org", role="admin", full_name="Admin",
                             password_hash=hash_password("BrowserExample123")))

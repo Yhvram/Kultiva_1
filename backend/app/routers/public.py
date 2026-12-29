@@ -33,11 +33,11 @@ class Signup(Contact):
 
 # Decimal strings keep the browser and API on the same conversion factor and bounds.
 AREA_POLICY = {
-    "ac": {"factor": "1", "min": "0.01", "max": "1000000", "places": 2},
-    "ha": {"factor": "2.4710538147", "min": "0.00405", "max": "404685.64224", "places": 5},
-    "sqyd": {"factor": "1", "divisor": "4840", "min": "48.4", "max": "4840000000", "places": 5},
-    "gunta": {"factor": "1", "divisor": "40", "min": "0.4", "max": "40000000", "places": 5},
-    "sqft": {"factor": "1", "divisor": "43560", "min": "435.6", "max": "43560000000", "places": 5},
+    "ac": {"factor": "1", "min": "1", "max": "1000000", "places": 2},
+    "ha": {"factor": "2.4710538147", "min": "1", "max": "404685.64224", "places": 5},
+    "sqyd": {"factor": "1", "divisor": "4840", "min": "1", "max": "4840000000", "places": 5},
+    "gunta": {"factor": "1", "divisor": "40", "min": "1", "max": "40000000", "places": 5},
+    "sqft": {"factor": "1", "divisor": "43560", "min": "1", "max": "43560000000", "places": 5},
     "cent": {"factor": "1", "divisor": "100", "min": "1", "max": "100000000", "places": 5},
 }
 
@@ -45,13 +45,15 @@ AREA_POLICY = {
 class Inquiry(Contact):
     area: str | None = Field(default=None, max_length=32)
     area_unit: Literal["ac", "ha", "sqyd", "gunta", "sqft", "cent"] | None = None
-    acres_hundredths: int = Field(strict=True, gt=0, le=100_000_000)
+    acres_hundredths: int = Field(strict=True, ge=0, le=100_000_000)
     plan: Literal["digital_twin", "automation"]
     message: str = Field(default="", max_length=1500, pattern=r"^[^\x00]*$")
 
     @model_validator(mode="after")
     def check_area(self):
         if self.area is None and self.area_unit is None:
+            if not self.acres_hundredths:
+                raise ValueError("Invalid area")
             return self  # Older clients send only whole hundredths.
         if not self.area_unit or not self.area or not re.fullmatch(r"(?:[0-9]+(?:[.][0-9]*)?|[.][0-9]+)", self.area):
             raise ValueError("Invalid area")
@@ -121,10 +123,17 @@ def inquire(payload: Inquiry, db: Session = Depends(get_db)):
     writable(db)
     if not controls(db).inquiries:
         raise HTTPException(503, "Inquiries are temporarily paused.")
-    inquiry = PricingInquiry(**payload.model_dump(exclude={"area", "area_unit"}), rate_paise=RATES[payload.plan])
+    rate = RATES[payload.plan]
+    if payload.area_unit:
+        rule = AREA_POLICY[payload.area_unit]
+        paise = Decimal(payload.area) * Decimal(rule["factor"]) * rate / Decimal(rule.get("divisor", "1"))
+        monthly = int(paise.quantize(Decimal(1), ROUND_HALF_UP))
+    else:
+        monthly = (payload.acres_hundredths * rate + 50) // 100
+    inquiry = PricingInquiry(**payload.model_dump(), rate_paise=rate, monthly_paise=monthly)
     db.add(inquiry)
     db.commit()
-    return {"id": inquiry.id, "monthly_paise": (inquiry.acres_hundredths * inquiry.rate_paise + 50) // 100}
+    return {"id": inquiry.id, "monthly_paise": monthly}
 
 
 @router.get("/admin/inquiries", dependencies=[Depends(require_admin)])

@@ -11,7 +11,23 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.routers import accounts, admin, auth, brain, external, farms, public, developer, workspace
 
-app = FastAPI(title=settings.app_name, version=settings.app_version)
+from contextlib import asynccontextmanager
+from app.database import SessionLocal
+
+
+@asynccontextmanager
+async def lifespan(app):
+    if settings.database_url.startswith("postgresql"):
+        # Only pre-migration developer rows receive the sentinel. Never regrant on restart.
+        with SessionLocal.begin() as db:
+            for user in db.scalars(select(User).where(User.developer_grants == -1).with_for_update()):
+                grants = settings.developer_access.get((user.email or "").lower())
+                user.developer_grants = (None if grants is None or user.role != "developer" else
+                                         int("farms" in grants) + 2 * int("inquiries" in grants))
+    yield
+
+
+app = FastAPI(title=settings.app_name, version=settings.app_version, lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins,

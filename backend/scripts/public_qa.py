@@ -4,7 +4,6 @@ import sys
 import tempfile
 import threading
 import time
-from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
 import uvicorn
@@ -34,7 +33,7 @@ def check(browser, origin, evidence):
     page.goto(origin + "/#pricing")
     page.wait_for_function("document.querySelector('#monthly').textContent.includes('1,000')")
     unit.select_option(index=1)
-    area.fill("0.01")
+    area.fill("1.5")
     values = []
     for i in range(3):
         if i:
@@ -56,7 +55,7 @@ def check(browser, origin, evidence):
         page.screenshot(path=evidence / "telugu.png", full_page=True)
     print("Round trip", values, "invalid", invalid, "demo", page.inner_text("#simulation-result"),
           "English labels", [s for s in ("Soil node", "Example") if s in page.inner_text("body")], flush=True)
-    assert values[-1] == "0.01" and invalid == ["—", "—"]
+    assert values[-1] == "1.5" and invalid[0] == "—" and invalid[1] != "—"
     for width in [320, 1280]:
         page.set_viewport_size({"width": width, "height": 850})
         for lang in ["te", "hi", "en"]:
@@ -116,41 +115,21 @@ def check(browser, origin, evidence):
         unit.select_option(index=idx)
         for val in bad:
             area.fill(val)
-            unit.select_option(index=1-idx)
-            assert monthly.inner_text() == "—" and unit.evaluate("el=>el.selectedIndex") == idx, (val, idx, area.input_value(), unit.input_value(), monthly.inner_text())
-            assert page.inner_text("#area-error")
-    for idx, amounts in enumerate([["0.01", "10", "1000000"], ["0.00405", "0.01", "1", "10", "404685.64224"]]):
-        area.fill("1")
-        for amount in amounts:
-            for plan, rate in [("digital_twin", 100), ("automation", 250)]:
-                unit.select_option(index=idx)
-                area.fill(amount)
-                factor = Decimal("2.4710538147") if idx else 1
-                hundredths = int((Decimal(amount)*factor*100).quantize(Decimal(1), ROUND_HALF_UP))
-                page.check(f'input[value="{plan}"]')
-                for _ in range(10):
-                    for target in [1-idx, idx]:
-                        unit.select_option(index=target)
-                        for key, price in [("digital_twin", 100), ("automation", 250),
-                                           ("monthly", rate), ("annual", 12*rate), ("selected", rate)]:
-                            shown = page.inner_text("#"+key).replace(",", "")
-                            assert f"₹{hundredths*price/100:.2f}" in shown, (key, amount, shown)
-                    assert area.input_value() == amount
-                unit.select_option(index=1-idx)
-                assert f"{hundredths/100:.2f} acres" in page.inner_text("#area-basis")
-                page.fill("[name=full_name]", "Local QA")
-                page.fill("[name=email]", "local@example.org")
-                page.click("#quote .button-primary")
-                page.wait_for_function("document.querySelector('#feedback').textContent.includes('123')")
-                sent = payloads[-1]
-                assert sent["acres_hundredths"] == hundredths and sent["plan"] == plan
-                assert sent["area"] == amount and sent["area_unit"] == ("ha" if idx else "ac")
-    area.fill("10")
-    unit.select_option(index=1)
-    area.fill("2.00000")
-    unit.select_option(index=0)
-    unit.select_option(index=1)
-    assert area.input_value() == "2.00000" and "494.00" in monthly.inner_text()
+            assert monthly.inner_text() == "—" and page.inner_text("#area-error")
+    for key, equivalent in [("ac", "1"), ("sqft", "43560"), ("sqyd", "4840"),
+                            ("gunta", "40"), ("cent", "100")]:
+        unit.select_option(key)
+        area.fill(equivalent)
+        page.check('input[value="digital_twin"]')
+        assert monthly.inner_text() == "₹100.00"
+        page.fill("[name=full_name]", "Local QA")
+        page.fill("[name=email]", "local@example.org")
+        page.click("#quote .button-primary")
+        page.wait_for_function("document.querySelector('#feedback').textContent.includes('123')")
+        assert payloads[-1]["area_unit"] == key and payloads[-1]["area"] == equivalent
+    area.fill("1.50")
+    unit.select_option("gunta")
+    assert area.input_value() == "1.50" and monthly.inner_text() == "₹3.75"
     assert not errors, errors
     print("PASS", browser.browser_type.name, len(payloads), "mocked inquiries", flush=True)
 

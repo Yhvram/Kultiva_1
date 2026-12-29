@@ -10,13 +10,15 @@ Administrators with MFA can create and assign farms, remove assignments, create 
 
 ## Private console
 
-Only an active password account with the developer role **and** an explicit entry in server-side DEVELOPER_ACCESS can enroll. The setting is a JSON object keyed by lowercase email. An empty array grants diagnostics, platform controls and the audit feed. Optional grants are `farms` for all farms, assignment, crop changes and estimates, and `inquiries` for customer inquiries. Example for an illustrative address only:
+Developer access requires an active password account, the developer role, a database grant and staff MFA. From the backend directory, configure DATABASE_URL for the intended environment and run the operator command for a verified, dedicated staff email:
 
-```json
-{"operator@example.org":["farms","inquiries"]}
+```sh
+python -m scripts.staff_access --email operator@example.org --role developer --grant farms --grant inquiries
 ```
 
-Role changes are an operator task. Verify the identity, password setup, pending verification status and memberships first. In one transaction lock the user, revoke all old sessions, invalidate outstanding account links, change the role and audit the change. Never expose developer assignment through public signup, profile edits or admin APIs. Remove the environment entry and revoke sessions to withdraw access. Never paste real credentials into Git.
+Omit either grant to remove that permission. A developer with no optional grants can see diagnostics, change platform controls and read the audit feed. Use `--role admin` for administrator access or `--role farmer` to withdraw staff access. Each invocation replaces the role and grants, records the change and revokes sessions. The user signs in again. No deployment is required. Keep an active administrator when withdrawing access.
+
+The v1.0.6 migration marks existing developer accounts for one-time import of their existing Render allowlist entries at startup. Later edits use the database exclusively.
 
 1. Use **Sign in** with email and Cultinex password. Linked Google identities cannot issue staff sessions.
 2. Choose **Generate setup key**, enter it in an authenticator and verify the code. Save the single-use recovery codes privately.
