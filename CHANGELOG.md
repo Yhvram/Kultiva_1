@@ -1,5 +1,13 @@
 # Cultinex changelog
 
+## 1.0.6
+
+Calculate quotes in the entered units, link profile preferences to pricing, and manage developer grants in the database.
+
+### Rollback
+
+Restore v1.0.5 after reconciling Render developer access with current database permissions. Keep the additive schema.
+
 ## 1.0.5
 
 Add regional quote area units, restrict the admin page, reject current-password reuse during recovery, reposition sign out and expand the team introduction.

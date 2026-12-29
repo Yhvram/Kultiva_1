@@ -94,6 +94,7 @@ Guntas|गुंटे|గుంటలు
 Square feet / Chadarapu adugu|वर्ग फुट|చదరపు అడుగులు
 Cents|सेंट|సెంట్లు
 I want a farmer to be able to open Cultinex and answer a simple question: which part of my field needs water today?|मैं चाहता हूँ कि किसान Cultinex खोलकर इस सवाल का जवाब पा सके: आज मेरे खेत के किस हिस्से को पानी चाहिए?|రైతు Cultinex తెరిచి ఒక ప్రశ్నకు సమాధానం పొందాలని కోరుకుంటాను: ఈ రోజు నా పొలంలో ఏ భాగానికి నీరు అవసరం?
+Pricing calculator|मूल्य कैलकुलेटर|ధర కాలిక్యులేటర్
 Hectares|हेक्टेयर|హెక్టార్లు
 Farm area|खेत का क्षेत्रफल|పొలం విస్తీర్ణం
 Retry pricing|कीमत फिर देखें|ధర మళ్లీ చూడండి
