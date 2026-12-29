@@ -22,10 +22,7 @@
       <h1>Account access</h1>
       <form id="request" method="post" hidden>
         <label>Email<input type="email" name="email" autocomplete="email" maxlength="255" required></label>
-        <label>Choose an action<select name="purpose">
-          <option value="reset">Reset password</option>
-          <option value="verify">Resend verification email</option>
-        </select></label>
+        <input type="hidden" name="purpose" value="reset">
         <button class="button button-primary">Send email</button>
       </form>
       <form id="email-code" method="post" hidden>
@@ -47,7 +44,6 @@
         <button class="button button-primary"><span id="verify-action">Verify email</span><span id="reset-action">Reset password</span></button>
       </form>
       <p id="feedback" role="status" tabindex="-1"></p>
-      <a id="again" href="access.html" hidden>Request a new email</a>
       <a id="continue" href="workspace.html" class="button button-primary" hidden>Sign in to Cultinex →</a>
     </section>
   </main>

@@ -20,7 +20,6 @@ el("existing").querySelector("input").disabled = !verify;
 el("verify-action").hidden = !verify;
 el("new-fields").hidden = el("reset-action").hidden = verify;
 for (const input of el("new-fields").querySelectorAll("input")) input.disabled = verify;
-el("again").hidden = !token;
 const feedback = el("feedback");
 form.onsubmit = async event => {
   event.preventDefault();
@@ -48,7 +47,6 @@ form.onsubmit = async event => {
     if (code) { try { sessionStorage.removeItem("kultiva.verifyEmail"); } catch {} }
     form.reset();
     form.hidden = true;
-    el("again").hidden = Boolean(token || code);
     el("continue").hidden = false;
     feedback.textContent = translate(result.message);
     if (token && !verify && window.BroadcastChannel) {

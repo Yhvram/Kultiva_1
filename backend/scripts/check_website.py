@@ -28,6 +28,8 @@ def check(browser, origin, mailbox, width):
             assert "Zone A" in page.inner_text("#reading")
         if path == "/app/access.html":
             page.wait_for_selector("#request")
+            assert not page.locator("#request select, #again").count()
+            assert page.locator("#request [name=purpose]").input_value() == "reset"
     if width < 500:
         page.click(".menu-toggle")
         page.click('.main-nav a[href="#pricing"]')
