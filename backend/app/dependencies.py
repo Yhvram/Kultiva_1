@@ -4,7 +4,6 @@ from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 import jwt
 from app.database import get_db
-from app.config import settings
 from app.models import AuthSession, User
 from app.security import decode_access_token
 
@@ -80,7 +79,7 @@ def require_admin(user: User = Depends(get_current_user)) -> User:
 
 def developer_allowed(user: User) -> bool:
     return (user.role == "developer" and user.has_password
-            and bool(user.email) and user.email.lower() in settings.developer_access)
+            and bool(user.email) and user.developer_grants in range(4))
 
 
 def require_developer(user: User = Depends(get_current_user)) -> User:
@@ -99,5 +98,5 @@ def staff_or_farmer(user: User = Depends(get_current_user)) -> User:
 
 def grant(user: User, permission: str):
     require_developer(user)
-    if permission not in settings.developer_access[user.email.lower()]:
+    if permission not in user.granted_permissions:
         raise HTTPException(403, "Additional developer permission required.")

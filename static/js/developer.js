@@ -155,7 +155,7 @@ async function events(kind, before) {
     const row = document.createElement("li");
     row.textContent = (audit
       ? [new Date(item.at).toLocaleString(), "User #" + (item.actor || "—"), item.action, item.target, item.reference, item.details]
-      : [item.full_name,item.email,item.plan,item.acres_hundredths / 100 + " acres", item.message]
+      : [item.full_name,item.email,item.plan,item.area ? item.area + " " + item.area_unit : item.acres_hundredths / 100 + " acres", item.message]
     ).filter(Boolean).join(" · ");
     list.append(row);
   }

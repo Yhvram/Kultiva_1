@@ -71,7 +71,7 @@ def status(actor: User = Depends(require_developer), db: Session = Depends(get_d
     directory = settings.brain_plan_dir
     return dict(database="connected", latency_ms=elapsed, version=settings.app_version,
                 build=settings.render_git_commit[:12] or "local", environment="staging" if settings.staging_mode else settings.environment,
-                grants=sorted(settings.developer_access[actor.email.lower()]),
+                grants=sorted(actor.granted_permissions),
                 subscriptions={plan or "none": total for plan, total in plans},
                 controls=policy(controls(db)), plans_available=bool(directory and directory.is_dir()),
                 evaluation_available=bool(settings.brain_evaluation_file and settings.brain_evaluation_file.is_file()))

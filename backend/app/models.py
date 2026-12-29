@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import event, Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint, Text, Index, func, false, true
+from sqlalchemy import event, BigInteger, Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint, Text, Index, func, false, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 
@@ -30,6 +30,14 @@ class User(Base):
     mfa_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     mfa_secret_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
     mfa_recovery_codes: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    # NULL disables developer access. Bits grant farms (1) and inquiries (2).
+    developer_grants: Mapped[int | None] = mapped_column(Integer)
+
+    @property
+    def granted_permissions(self):
+        return {name for name, bit in (("farms", 1), ("inquiries", 2))
+                if self.developer_grants in range(4) and self.developer_grants & bit}
 
     @property
     def has_password(self) -> bool:
@@ -99,6 +107,9 @@ class PricingInquiry(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     full_name: Mapped[str] = mapped_column(String(160))
     email: Mapped[str] = mapped_column(String(255))
+    area: Mapped[str | None] = mapped_column(String(32))
+    area_unit: Mapped[str | None] = mapped_column(String(8))
+    monthly_paise: Mapped[int | None] = mapped_column(BigInteger)
     acres_hundredths: Mapped[int] = mapped_column(Integer)
     plan: Mapped[str] = mapped_column(String(24))
     rate_paise: Mapped[int] = mapped_column(Integer)

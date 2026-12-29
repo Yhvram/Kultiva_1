@@ -34,6 +34,7 @@ function calculate() {
       .replace("{max}", rule.max).replace("{unit}", unit.querySelector(`option[value="${source.unit}"]`).textContent);
   }
   const basis = document.querySelector("#area-basis");
+  let numerator = 0n, denominator = 1n;
   hundredths = 0;
   if (error) {
     unit.value = source.unit;
@@ -44,33 +45,28 @@ function calculate() {
     const n = value.n * factor.n;
     const d = value.d * factor.d * BigInt(rule.divisor || 1);
     hundredths = Number(roundRatio(n * 100n, d));
-    const converted = source.unit !== unit.value;
-    if (converted) {
-      const target = decimal(policy[unit.value].factor);
-      const scaled = roundRatio(n * target.d * BigInt(policy[unit.value].divisor || 1) * 100000000n, d * target.n);
-      area.value = (Number(scaled) / 1e8).toString();
-    } else if (area.value !== text) {
-      area.value = text;
-    }
-    basis.textContent = (converted ? translate("Approximate conversion.") + " " : "") +
-      translate("Estimate based on {n} acres (nearest 0.01 acre).").replace("{n}", (hundredths / 100).toFixed(2));
+    numerator = n;
+    denominator = d;
+    basis.textContent = text + " " + unit.selectedOptions[0].textContent;
+
   }
   area.setCustomValidity(error);
   area.setAttribute("aria-invalid", String(Boolean(error)));
   document.querySelector("#area-error").textContent = error;
   const plan = quote.elements.plan.value;
-  const price = key => Math.round(hundredths * rates[key] / 100);
+  const price = (key, months = 1) => Number(roundRatio(numerator * BigInt(rates[key] * months), denominator));
+  const perUnit = new Intl.NumberFormat("en-IN", {style: "currency", currency: "INR", maximumFractionDigits: 6});
   for (const key of ["digital_twin", "automation"]) {
-    document.getElementById(key).textContent = money.format(rates[key] / 100) + translate("/acre/month") +
-      (hundredths ? " · " + money.format(price(key) / 100) + translate("/month") : "");
+    document.getElementById(key).textContent = perUnit.format(rates[key] * Number(rule.factor) / (100 * Number(rule.divisor || 1))) + "/" + unit.selectedOptions[0].textContent + translate("/month") +
+      (!error ? " · " + money.format(price(key) / 100) + translate("/month") : "");
   }
   const paise = price(plan);
-  document.querySelector("#monthly").textContent = paise ? money.format(paise / 100) : "—";
-  document.querySelector("#annual").textContent = paise
-    ? money.format(paise * 12 / 100) + " " + translate("per year") : translate("Enter a valid area");
+  document.querySelector("#monthly").textContent = !error ? money.format(paise / 100) : "—";
+  document.querySelector("#annual").textContent = !error
+    ? money.format(price(plan, 12) / 100) + " " + translate("per year") : translate("Enter a valid area");
   document.querySelector("#selected").textContent =
     translate(plan === "automation" ? "Automation (planned)" : "Digital Twin") +
-    (paise ? " · " + money.format(paise / 100) + translate("/month") : "");
+    (!error ? " · " + money.format(paise / 100) + translate("/month") : "");
 }
 
 if (quote) {
@@ -81,7 +77,7 @@ if (quote) {
     if (rates) calculate();
   };
   unit.disabled = true;
-  unit.onchange = calculate;
+  unit.onchange = area.oninput;
   for (const radio of document.querySelectorAll('[name="plan"]')) {
     radio.onchange = () => { if (rates) calculate(); };
   }

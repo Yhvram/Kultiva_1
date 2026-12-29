@@ -1,7 +1,6 @@
 import pyotp
 import pytest
 from app.web import app
-from app.config import settings
 from app.database import SessionLocal
 from app.models import User
 from app.security import create_access_token, hash_password
@@ -36,7 +35,8 @@ def enroll(client, monkeypatch, grants=()):
         db.commit()
     login = dict(email=address, password=password)
     assert client.post(api + "auth/login", json=login).status_code == 403
-    monkeypatch.setattr(settings, "developer_access", {address: set(grants)})
+    with SessionLocal.begin() as db:
+        db.get(User, uid).developer_grants = int("farms" in grants) + 2 * int("inquiries" in grants)
     assert client.get("/developer", headers=bearer(uid)).status_code == 401
     assert client.post(api + "auth/login", json=login).json()["mfa_setup_required"]
     assert client.get("/developer").status_code == 403
@@ -66,7 +66,7 @@ def test_private_console(client, role):
 
 
 def test_developer_reauth_and_controls(client, monkeypatch):
-    enroll(client, monkeypatch)
+    uid = enroll(client, monkeypatch)
     assert client.get(api + "farms").status_code == 403
     assert client.get(dev + "inquiries").status_code == 403
     assert client.get(api + "admin/accounts").status_code == 403
@@ -86,7 +86,8 @@ def test_developer_reauth_and_controls(client, monkeypatch):
     assert post(client, "auth/signup", email="a@example.org", full_name="A B", password=password).status_code == 503
     assert post(client, "inquiries", email="a@example.org", full_name="A B",
                 acres_hundredths=120, plan="digital_twin").status_code == 503
-    monkeypatch.setattr(settings, "developer_access", {})
+    with SessionLocal.begin() as db:
+        db.get(User, uid).developer_grants = None
     assert client.get(dev + "status").status_code == 401
 
 
