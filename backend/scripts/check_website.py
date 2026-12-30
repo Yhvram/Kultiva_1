@@ -94,7 +94,8 @@ def check(browser, origin, mailbox, width):
     page.click("#saved")
     page.click("#mfa summary")
     submit("#login", email=f"admin{width}@example.org", password=password, otp=totp.now())
-    page.get_by_text("Crops · Rice", exact=False).first.wait_for()
+    page.wait_for_selector("#manage")
+    assert page.locator("#inbox").count() == 0
     page.click("#parcel-panel summary")
     page.select_option("#parcel-form [name=district]", "Prakasam")
     page.wait_for_function("Array.from(document.querySelector('[name=mandal]').options).some(o => o.value === 'Tangutur')")
@@ -157,6 +158,7 @@ def check(browser, origin, mailbox, width):
     page.click('#staff-tools a[href="workspace.html?admin"]')
     page.wait_for_selector("#manage")
     page.click("#back-profile")
+    page.get_by_role("button", name="Done").click()
     page.click('#staff-tools a[href="/developer"]')
     page.wait_for_function("document.querySelector('#staff-picker').options.length > 1")
     page.wait_for_selector("#policy")
