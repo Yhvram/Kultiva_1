@@ -19,7 +19,7 @@ function message(text, error = false) {
 
 function signedOut() {
   document.querySelectorAll("form").forEach(form => form.reset());
-  for (const id of ["secret", "codes", "person", "leads", "farms", "choices", "growers", "picker"]) el(id).replaceChildren();
+  for (const id of ["secret", "codes", "person", "farms", "choices", "growers", "picker"]) el(id).replaceChildren();
   window.dispatchEvent(new Event("reset-provider"));
   viewer = null;
   for (const id of ["profile-panel","subscription","operations","history"]) el(id).open = false;
@@ -158,9 +158,6 @@ async function dashboard() {
   el("person").textContent = user.username || user.full_name;
   el("account").hidden = !user.has_password;
   el("manage").hidden = !admin;
-  el("inbox").hidden = !admin;
-  el("leads").replaceChildren();
-  el("older").hidden = true;
   el("farms").replaceChildren();
   el("choices").replaceChildren(new Option(translate("Select a farm"), ""));
   el("heading").textContent = translate("My farms");
@@ -177,10 +174,9 @@ async function dashboard() {
     el("staff-tools").append(link, adminLink);
     return;
   }
-  for (const link of document.querySelectorAll('#sections a[href="#manage"], #sections a[href="#inbox"]')) link.hidden = !admin;
+  for (const link of document.querySelectorAll('#sections a[href="#manage"]')) link.hidden = !admin;
   el("pages").hidden = el("filters").hidden = el("welcome").hidden = true;
   el("matches").textContent = "";
-  el("hint").hidden = false;
   el("growers").replaceChildren(new Option(translate("Select a farmer"), ""));
   for (const id of ["count", "places", "updated"]) el(id).textContent = "—";
   const farms = await api(admin ? "admin/farms" : "farms");
@@ -229,7 +225,7 @@ async function dashboard() {
   }
   filterFarms();
   el("parcel-target").replaceChildren(new Option("New farm", ""), ...farms.map(f => new Option(f.name + " (#" + f.id + ")", f.id)));
-  if (admin) { await loadFarmers(); await inquiries(); }
+  if (admin) await loadFarmers();
 }
 
 async function loadFarmers(selected = "") {
@@ -356,30 +352,6 @@ window.addEventListener("pageshow", event => { if (event.persisted) location.rel
 if (csrf()) run(dashboard);
 else { signedOut(); message(""); }
 
-async function inquiries(before) {
-  const rows = await api("admin/inquiries" + (before ? "?before=" + before : ""));
-  const list = el("leads");
-  el("hint").hidden = true;
-  list.replaceChildren();
-  if (!rows.length) list.textContent = translate("No inquiries found.");
-  for (const item of rows) {
-    const entry = document.createElement("article");
-    entry.textContent = [
-      "#" + item.id + " · " + new Date(item.created_at).toLocaleString(),
-      [item.full_name, item.email, item.contact_phone].filter(Boolean).join(" · "),
-      (item.area ? item.area + " " + item.area_unit : item.acres_hundredths / 100 + " acres") +
-        (item.plan === "automation" ? " · Automation" : " · Digital Twin") +
-        " · Estimated ₹" + ((item.monthly_paise ?? item.acres_hundredths * item.rate_paise / 100) / 100).toFixed(2) + "/month",
-      item.message
-    ].join("\n");
-    list.append(entry);
-  }
-  el("older").hidden = rows.length !== 25;
-  el("older").onclick = () => run(() => inquiries(rows.at(-1).id));
-}
-el("latest").onclick = () => run(() => inquiries());
-
-
 window.addEventListener("kultiva-settings", () => {
   if (el("dashboard").hidden || viewer?.role === "developer") return;
   const admin = !el("manage").hidden;
@@ -482,7 +454,6 @@ async function refreshAdminLists() {
   if (document.hidden || updatingLists || el("dashboard").hidden || el("manage").hidden) return;
   updatingLists = true;
   try {
-    await inquiries();
     if (!el("manage").contains(document.activeElement) && !el("operations").contains(document.activeElement)
         && !el("parcel-form").contains(document.activeElement)) await loadFarmers(el("growers").value);
   } catch (error) {
