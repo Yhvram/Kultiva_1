@@ -186,7 +186,7 @@ export function setupParcelForm(api, run, dashboard) {
     fields.confirmed.checked = false;
     status.textContent = "";
   }
-  let lookupTimer;
+  let lookupTimer, tileDirectory;
   for (const key of ["district","mandal","village","survey"]) fields[key].oninput = () => {
     clearTimeout(lookupTimer);
     if (key === "district") listMandals();
@@ -207,19 +207,39 @@ export function setupParcelForm(api, run, dashboard) {
     const village = fields.village.value.trim(), survey = fields.survey.value.trim();
     if (!village || !survey) { status.textContent = "Enter a revenue village and survey number."; return; }
     const query = new URLSearchParams({district:fields.district.value, mandal:fields.mandal.value, village, survey});
-    status.textContent = "Checking APCRDA survey parcels…";
+    status.textContent = "Checking mapped survey parcels…";
     try {
-      const response = await fetch(service + "?" + query, {signal:AbortSignal.timeout(15000),credentials:"omit"});
-      const data = await response.json();
+      let features = [], regional = false;
+      try {
+        const response = await fetch(service + "?" + query, {signal:AbortSignal.timeout(12000), credentials:"omit"});
+        if (response.ok) features = (await response.json()).features || [];
+        regional = features.length > 0;
+      } catch { /* Fall back to the cadastral tile index. */ }
       if (generation !== request) return;
-      if (!response.ok || !Array.isArray(data.features)) throw Error();
-      if (data.coverage === false) {
-        status.textContent = "Direct search covers indexed APCRDA villages in Guntur. Check the district, mandal and village spelling, or place a manual pin.";
-        return;
+      if (!regional) {
+        if (!tileDirectory) {
+          const response = await fetch("/static/data/ap-survey-tiles.json");
+          if (!response.ok) throw Error();
+          tileDirectory = await response.json();
+        }
+        const sameLocality = record => {
+          const place = placeFromRecord(record);
+          return place?.district === fields.district.value && place.mandal === fields.mandal.value && place.village === village;
+        };
+        const tiles = new Map();
+        for (const [d_name,m_name,v_name,locations] of tileDirectory) {
+          if (localityKey(v_name) !== localityKey(village) || !sameLocality({d_name,m_name,v_name})) continue;
+          for (const xy of locations) tiles.set(xy.join(","),xy);
+        }
+        if (tiles.size) {
+          const {surveyByNumber} = await import("./survey-pick.js");
+          features = await surveyByNumber([...tiles.values()],survey,sameLocality,AbortSignal.timeout(30000));
+        }
       }
-      status.textContent = data.features.length ? "Select a matching survey, check the boundary, then confirm the pin." :
+      if (generation !== request) return;
+      status.textContent = features.length ? "Select a matching survey, check the boundary, then confirm the pin." :
         "No regional match. Check BhuNaksha and select your farm on the map.";
-      for (const feature of data.features) {
+      for (const feature of features) {
         const button = document.createElement("button");
         button.type = "button";
         button.textContent = village + " · " + feature.properties.parcel_num;
@@ -227,11 +247,11 @@ export function setupParcelForm(api, run, dashboard) {
           if (outline) map.removeLayer(outline);
           outline = L.geoJSON(feature).addTo(map);
           map.fitBounds(outline.getBounds());
-          const center = outline.getBounds().getCenter();
-          setPin(center.lat,center.lng,feature.properties.objectid || feature.id);
+          const center = outline.getLayers()[0].getCenter();
+          setPin(center.lat,center.lng,regional ? feature.properties.objectid || feature.id : null);
         };
         status.append(button);
-        if (data.features.length === 1) button.click();
+        if (features.length === 1) button.click();
       }
     } catch {
       if (generation === request) status.textContent = "Regional lookup unavailable. Check BhuNaksha and select your farm on the map.";

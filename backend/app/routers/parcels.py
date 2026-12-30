@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from app.audit import record_audit
 from app.controls import writable
 from app.database import get_db
-from app.dependencies import staff_or_farmer
+from app.dependencies import require_admin
 from app.models import AccountLink, Farm, FarmMembership, User
 
 router = APIRouter(prefix="/parcels")
@@ -43,7 +43,7 @@ class Submission(BaseModel):
 
 
 @router.post("", dependencies=[Depends(writable)])
-def submit_parcel(data: Submission, user: User = Depends(staff_or_farmer), db: Session = Depends(get_db)):
+def submit_parcel(data: Submission, user: User = Depends(require_admin), db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.id == user.id).with_for_update())
     actor = user
     staff = actor.role in ("admin", "developer")
