@@ -70,6 +70,8 @@ def secrets_compare(left: str, right: str) -> bool:
 
 
 def require_admin(user: User = Depends(get_current_user)) -> User:
+    if user.role == "developer":
+        return require_developer(user)
     if user.role != "admin":
         raise HTTPException(status_code=403, detail="Administrator permission required")
     if not user.mfa_enabled:

@@ -43,8 +43,10 @@
       <button class="button button-primary">Review changes</button>
     </form>
     <section class="panel"><h2>Administrator access</h2>
-      <form id="staff-search"><label>Name or email<input name="q" minlength="2" maxlength="160" required></label>
-      <button class="nav-login">Search registered users</button></form><div id="staff-results" aria-live="polite"></div></section>
+      <label>Filter by name or email<input id="staff-filter" maxlength="160" type="search"></label>
+      <label>Registered user<select id="staff-picker"></select></label>
+      <button id="staff-action" class="nav-login" disabled>Change admin access</button>
+      </section>
     <section class="panel" id="farm-tools" hidden>
       <h2>Farm access</h2>
       <form id="create" method="post">

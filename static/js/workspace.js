@@ -100,7 +100,7 @@ function addEstimate(row, farmId) {
     clearTimeout(expiry);
     output.textContent = translate("Checking Cultinex Brain…");
     try {
-      const plan = await api("farms/" + farmId + "/recommendations");
+      const plan = await api((el("manage").hidden ? "farms/" : "admin/farms/") + farmId + "/recommendations");
       const remaining = Date.parse(plan.expires_at) - Date.now();
       if (!(remaining > 0)) throw new Error("Expired estimate");
       const heading = document.createElement("strong");
@@ -134,11 +134,14 @@ function addEstimate(row, farmId) {
 
 async function dashboard() {
   const user = await api("auth/me");
-  const admin = user.role === "admin";
-  const developer = user.role === "developer";
+  const adminView = user.role === "developer" && new URLSearchParams(location.search).has("admin");
+  const admin = user.role === "admin" || adminView;
+  const developer = user.role === "developer" && !adminView;
   if ((admin || developer) && !user.mfa_enabled) return show("enroll");
   viewer = user;
-  el("parcel-panel").hidden = user.role !== "farmer";
+  el("parcel-panel").hidden = developer;
+  el("parcel-owner").hidden = !admin;
+  el("parcel-farmer").disabled = !admin;
   editProfile(false);
   el("profile").elements.full_name.value = user.full_name;
   el("profile").elements.username.value = user.username || "";
@@ -165,7 +168,10 @@ async function dashboard() {
     link.href = "/developer";
     link.className = "button button-primary";
     link.textContent = translate("Open developer console");
-    el("staff-tools").append(link);
+    const adminLink = link.cloneNode();
+    adminLink.href = "workspace.html?admin";
+    adminLink.textContent = "Open admin console";
+    el("staff-tools").append(link, adminLink);
     return;
   }
   for (const link of document.querySelectorAll('#sections a[href="#manage"], #sections a[href="#inbox"]')) link.hidden = !admin;
@@ -207,7 +213,7 @@ async function dashboard() {
     crop.elements.crop.value = farm.crop || "";
     crop.querySelector("button").textContent = translate("Save crop");
     submit(crop, async data => {
-      const saved = await api("farms/" + farm.id + "/crop", {crop: data.crop.trim() || null});
+      const saved = await api((admin ? "admin/farms/" : "farms/") + farm.id + "/crop", {crop: data.crop.trim() || null});
       crop.elements.crop.value = saved.crop || "";
       message("Crop saved.");
     });
@@ -228,6 +234,7 @@ async function loadFarmers(selected = "") {
   for (const user of users) {
     el("growers").add(new Option(user.full_name + " · " + (user.email || user.phone), user.id));
   }
+  el("parcel-farmer").replaceChildren(...Array.from(el("growers").options, option => option.cloneNode(true)));
   el("growers").value = selected;
   const links = await api("admin/memberships");
   await loadAccounts(links);

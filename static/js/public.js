@@ -60,6 +60,9 @@ function calculate() {
     document.getElementById(key).textContent = perUnit.format(rates[key] * Number(rule.factor) / (100 * Number(rule.divisor || 1))) + "/" + unit.selectedOptions[0].textContent + translate("/month") +
       (!error ? " · " + money.format(price(key) / 100) + translate("/month") : "");
   }
+  const saving = rupees => money.format(Number(roundRatio(numerator * BigInt(rupees * 100), denominator)) / 100);
+  document.querySelector("#savings").textContent = error ? "Enter a valid area." :
+    "Pesticides " + saving(100) + " · Labour " + saving(200) + " · Total " + saving(300);
   const paise = price(plan);
   document.querySelector("#monthly").textContent = !error ? money.format(paise / 100) : "—";
   document.querySelector("#annual").textContent = !error
@@ -70,15 +73,6 @@ function calculate() {
 }
 
 if (quote) {
-  const hours = document.querySelector("#saved-hours");
-  const cost = document.querySelector("#hour-cost");
-  function updateSavings() {
-    const value = hours.valueAsNumber * cost.valueAsNumber;
-    document.querySelector("#savings").textContent = Number.isFinite(value) && hours.validity.valid && cost.validity.valid
-      ? money.format(value) + " estimated monthly pumping savings before subscription costs."
-      : "Enter both values to estimate monthly savings before subscription costs.";
-  }
-  hours.oninput = cost.oninput = updateSavings;
   const retry = document.querySelector("#retry");
   rememberArea();
   area.oninput = () => {
@@ -174,7 +168,7 @@ form.addEventListener("submit", async event => {
       throw new Error(typeof result?.detail === "string" ? result.detail :
         "Check your details and try again.");
     }
-    form.reset();
+    if (!signup || !result.verification_required) form.reset();
     if (signup) {
       if (result.verification_required) {
         try { sessionStorage.setItem("kultiva.verifyEmail", data.email); } catch {}
@@ -221,7 +215,11 @@ if (codeForm) {
   const change = document.getElementById("change-email");
   change.onclick = () => {
     try { sessionStorage.removeItem("kultiva.verifyEmail"); } catch {}
-    location.reload();
+    codeForm.reset();
+    codeForm.hidden = true;
+    signup.hidden = false;
+    signup.elements.email.focus();
+    feedback.textContent = "Correct your details and request a new code.";
   };
   async function handleCode(sendAgain) {
     if (!codeForm.elements.password.reportValidity()) return;
@@ -249,6 +247,7 @@ if (codeForm) {
         codeForm.elements.code.focus();
       } else {
         try { sessionStorage.removeItem("kultiva.verifyEmail"); } catch {}
+        signup.reset();
         codeForm.reset();
         codeForm.hidden = true;
         document.getElementById("continue").hidden = false;

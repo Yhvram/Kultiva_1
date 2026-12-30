@@ -32,7 +32,7 @@ def create_farmer(payload: UserCreate, db: Session = Depends(get_db), admin: Use
 
 @router.post("/farms", response_model=FarmResponse, status_code=201, dependencies=[Depends(writable)])
 def create_farm(payload: FarmCreate, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
-    farm = Farm(name=payload.name, location=payload.location, monitor_id=admin.id if admin.role == "admin" else None)
+    farm = Farm(name=payload.name, location=payload.location, monitor_id=admin.id)
     db.add(farm)
     db.flush()
     record_audit(db, admin, "farm.created", "farm", farm.id, payload.name)
@@ -43,10 +43,14 @@ def create_farm(payload: FarmCreate, db: Session = Depends(get_db), admin: User 
 
 @router.post("/memberships", status_code=201, dependencies=[Depends(writable)])
 def assign_farmer(payload: MembershipCreate, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
+    return assign_membership(payload, db, admin, scoped=True)
+
+
+def assign_membership(payload, db, admin, *, scoped):
     user = db.get(User, payload.user_id)
     farm = db.get(Farm, payload.farm_id)
     link = db.get(AccountLink, payload.user_id)
-    if (farm and admin.role == "admin" and farm.monitor_id != admin.id):
+    if farm and scoped and farm.monitor_id != admin.id:
         raise HTTPException(404, "Farm not found")
     if (user is None or not user.is_active or user.role != "farmer" or farm is None
             or (link and link.pending)):

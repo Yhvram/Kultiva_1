@@ -1,7 +1,7 @@
 const selector = id => document.getElementById(id);
 const service = "https://gis.apcrda.org/server/rest/services/APCRDAGIS/BBAS_GISMAP/MapServer/5/query";
 function baseMap(container, center, zoom) {
-  const map = L.map(container, {scrollWheelZoom:false}).setView(center, zoom);
+  const map = L.map(container, {scrollWheelZoom:true}).setView(center, zoom);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom:19, attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
   }).addTo(map);
@@ -9,6 +9,23 @@ function baseMap(container, center, zoom) {
     minZoom:7, maxNativeZoom:18, maxZoom:19, opacity:0.8, attribution:"Survey parcels: APSAC, Government of Andhra Pradesh"
   }).addTo(map);
   L.control.layers({}, {"Government survey parcels":surveys}, {collapsed:false}).addTo(map);
+  const size = L.control({position:"topright"});
+  size.onAdd = () => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "map-size";
+    button.textContent = "Expand map";
+    button.setAttribute("aria-expanded","false");
+    L.DomEvent.disableClickPropagation(button);
+    button.onclick = () => {
+      const big = container.classList.toggle("expanded-map");
+      button.textContent = big ? "Collapse map" : "Expand map";
+      button.setAttribute("aria-expanded", String(big));
+      map.invalidateSize();
+    };
+    return button;
+  };
+  size.addTo(map);
   return map;
 }
 export function appendParcelMap(row, parcel) {
