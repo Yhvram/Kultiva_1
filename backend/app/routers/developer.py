@@ -11,8 +11,8 @@ from app.config import settings
 from app.controls import controls, writable
 from app.database import get_db
 from app.dependencies import grant, require_developer
-from app.models import AccountLink, AuthSession, Farm, PlatformControls, User, utcnow
-from app.routers import admin, public, workspace
+from app.models import AccountLink, AuthSession, Farm, PlatformControls, PricingInquiry, User, utcnow
+from app.routers import admin, workspace
 from app.routers.auth import check_password_login
 from app.schemas import FarmCreate, MembershipCreate
 
@@ -125,7 +125,10 @@ def leads(before: int | None = None, actor: User = Depends(require_developer), d
     grant(actor, "inquiries")
     record_audit(db, actor, "developer.inquiries.read", "inquiries", "list")
     db.commit()
-    return public.inquiries(before, db)
+    query = select(PricingInquiry).order_by(PricingInquiry.id.desc()).limit(25)
+    if before:
+        query = query.where(PricingInquiry.id < before)
+    return list(db.scalars(query))
 
 
 class AdminAccess(BaseModel):

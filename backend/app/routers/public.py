@@ -2,7 +2,7 @@ import re
 from decimal import Decimal, ROUND_HALF_UP
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, model_validator
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -12,7 +12,7 @@ from app.config import settings
 from app.controls import controls, registration_open, writable
 from app.routers.accounts import issue, send_code, pending_user
 from app.database import get_db
-from app.dependencies import require_admin, staff_or_farmer
+from app.dependencies import staff_or_farmer
 from app.models import AccountLink, PricingInquiry, User, utcnow
 from app.security import hash_password, verify_password
 
@@ -155,11 +155,3 @@ def save_quote(payload, db, full_name, email, account_id=None, contact_phone=Non
     db.add(inquiry)
     db.commit()
     return {"id": inquiry.id, "monthly_paise": monthly}
-
-
-@router.get("/admin/inquiries", dependencies=[Depends(require_admin)])
-def inquiries(before: int | None = Query(None, gt=0), db: Session = Depends(get_db)):
-    query = select(PricingInquiry).order_by(PricingInquiry.id.desc()).limit(25)
-    if before:
-        query = query.where(PricingInquiry.id < before)
-    return list(db.scalars(query))

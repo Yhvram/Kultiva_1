@@ -91,10 +91,10 @@
       <h1 id="person"></h1>
       <nav class="dock" id="sections">
         <a href="#dashboard">Overview</a><a href="#directory">My farms</a>
-        <a href="#manage" hidden>Manage</a><a href="#inbox" hidden>Inquiries</a>
+        <a href="#manage" hidden>Manage</a>
         <a href="farmer.html">View demo</a>
       </nav>
-      <details class="panel" id="parcel-panel" hidden><summary>Select your field by survey number</summary>
+      <details class="panel" id="parcel-panel" hidden><summary>Select your farm by survey number</summary>
         <form id="parcel-form">
           <label id="parcel-owner" hidden>Farmer<select id="parcel-farmer" name="farmer_id" required disabled></select></label>
           <label>Farm<select id="parcel-target"><option value="">New farm</option></select></label>
@@ -105,7 +105,7 @@
           <label>Survey / subdivision number<input name="survey" required maxlength="65"></label>
 
           <a href="https://bhunaksha.ap.gov.in/" target="_blank" rel="noopener noreferrer">Check government survey records ↗</a>
-          <button type="button" id="find-parcel">Find mapped survey in the capital region</button>
+          <button type="button" id="find-parcel">Find mapped survey</button>
           <p id="parcel-result" role="status"></p>
           <p>Zoom in and click inside a mapped survey to fill its location and survey number. Check your village and survey number, then select the farm location on the map or enter its coordinates.</p>
           <div id="parcel-map" class="survey-map" aria-label="Select farm location"></div>
@@ -165,11 +165,6 @@
           <button class="nav-login" id="following">Next</button>
         </div>
       </div>
-      <section id="inbox" class="panel" hidden>
-        <div class="panel-heading"><h2>Pricing inquiries</h2><button id="latest" class="nav-login">View latest</button></div>
-        <p id="hint">Select View latest to load inquiries.</p><div id="leads"></div>
-        <button id="older" hidden class="nav-login">Older inquiries</button>
-      </section>
       <div id="manage" hidden>
         <form class="panel" method="post" data-route="farms">
           <h2>Add farm</h2>

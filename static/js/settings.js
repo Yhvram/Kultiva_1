@@ -7,7 +7,7 @@
   const prefs = {
     language: ["hi", "te"].includes(saved?.language) ? saved.language : "en",
     theme: ["light", "dark"].includes(saved?.theme) ? saved.theme : "system",
-    layout: saved?.layout === "desktop" ? "desktop" : "auto"
+    layout: "auto"
   };
   const system = matchMedia("(prefers-color-scheme: dark)");
   function appearance() {
@@ -419,12 +419,25 @@ saved. Thank you for contacting Cultinex.|सहेजी गई। Cultinex स
       <label>Appearance<select name="theme">
         <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
       </select></label>
-      <label>Page layout<select name="layout">
-        <option value="auto">Automatic</option><option value="desktop">Desktop</option>
-      </select></label>
       <button class="button button-primary">Done</button>`;
     document.body.append(dialog);
-    trigger.onclick = () => dialog.showModal();
+    trigger.onclick = () => {
+      const dashboard = document.getElementById("dashboard");
+      for (const id of ["profile-panel", "account"]) {
+        const panel = document.getElementById(id);
+        if (dashboard && panel) {
+          if (!dashboard.hidden) dialog.insertBefore(panel, dialog.lastElementChild);
+          else dashboard.append(panel);
+        }
+      }
+      if (!dialog.open) dialog.showModal();
+    };
+    document.addEventListener("click", event => {
+      const box = event.target;
+      if (!(box instanceof HTMLDialogElement) || !box.open) return;
+      const r = box.getBoundingClientRect();
+      if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) box.close();
+    });
     dialog.querySelector("button").onclick = () => dialog.close();
     const nodes = [];
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);

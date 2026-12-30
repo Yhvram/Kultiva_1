@@ -36,3 +36,26 @@ export async function surveyAt(lat, lng, signal) {
   }
   return matches;
 }
+
+// Read the same cadastral tiles used for point selection, narrowed by the village index.
+export async function surveyByNumber(tiles, survey, sameLocality, signal) {
+  const found = new Map();
+  for (let start = 0; start < tiles.length; start += 6) {
+    await Promise.all(tiles.slice(start, start + 6).map(async ([x,y]) => {
+      const tile = await archive.getZxy(zoom, x, y, signal);
+      if (!tile) return;
+      const layer = new VectorTile(new Pbf(new Uint8Array(tile.data))).layers.APSAC_AP_Cadastrals;
+      for (let i = 0; layer && i < layer.length; i++) {
+        const f = layer.feature(i), p = f.properties;
+        if (f.type !== 3 || String(p.parcel_num).trim().toUpperCase() !== survey.toUpperCase() || !sameLocality(p)) continue;
+        const feature = f.toGeoJSON(x,y,zoom);
+        const key = p.objectid ?? f.id;
+        const group = key == null ? null : found.get(key);
+        const polygons = feature.geometry.type === "Polygon" ? [feature.geometry.coordinates] : feature.geometry.coordinates;
+        if (group) group.geometry.coordinates.push(...polygons);
+        else found.set(key ?? Symbol(), {...feature, geometry:{type:"MultiPolygon",coordinates:polygons}});
+      }
+    }));
+  }
+  return [...found.values()];
+}
