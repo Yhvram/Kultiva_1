@@ -80,7 +80,7 @@ def test_staging_estimate_parity(client, monkeypatch):
         ("sqft", {"1": 0, "43560": 100}),
         ("sqyd", {"1": 0, "4840": 100}),
         ("cent", {"1": 1, "100": 100}),
-        ("ac", {"10": 1000, "1000000": 100000000}),
+        ("ac", {"0.1": 10, "0.5": 50, "10": 1000, "1000000": 100000000}),
     ]:
         for amount, basis in samples.items():
             for plan, rate in rates.items():

@@ -1,0 +1,111 @@
+const selector = id => document.getElementById(id);
+const service = "https://gis.apcrda.org/server/rest/services/APCRDAGIS/BBAS_GISMAP/MapServer/5/query";
+function baseMap(container, center, zoom) {
+  const map = L.map(container, {scrollWheelZoom:false}).setView(center, zoom);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom:19, attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  }).addTo(map);
+  return map;
+}
+export function appendParcelMap(row, parcel) {
+  const details = document.createElement("details");
+  const summary = document.createElement("summary");
+  summary.textContent = "View farm map · Survey " + parcel.survey;
+  const text = document.createElement("p");
+  text.textContent = parcel.land_use + " · Farmer-confirmed pin · " + parcel.latitude + ", " + parcel.longitude;
+  const container = document.createElement("div");
+  container.className = "survey-map";
+  details.append(summary,text,container);
+  row.append(details);
+  let map;
+  details.ontoggle = () => {
+    if (!details.open) return;
+    if (!map) {
+      const point = [parcel.latitude, parcel.longitude];
+      map = baseMap(container, point, 16);
+      L.circleMarker(point).addTo(map);
+    }
+    map.invalidateSize();
+  };
+}
+
+export function setupParcelForm(api, run, dashboard) {
+  const form = selector("parcel-form"), panel = selector("parcel-panel"), fields = form.elements;
+  const status = selector("parcel-result");
+  let map, pin, outline, request = 0;
+  function setPin(lat, lng) {
+    const position = [lat,lng];
+    fields.latitude.value = lat.toFixed(6);
+    fields.longitude.value = lng.toFixed(6);
+    fields.confirmed.checked = false;
+    if (pin) pin.setLatLng(position);
+    else pin = L.circleMarker(position).addTo(map);
+  }
+  panel.ontoggle = () => {
+    if (!panel.open) return;
+    if (!map) {
+      map = baseMap(selector("parcel-map"), [16.2,80.5], 6);
+      map.on("click", e => setPin(e.latlng.lat, e.latlng.lng));
+    }
+    map.invalidateSize();
+  };
+  for (const key of ["latitude","longitude"]) fields[key].onchange = () => {
+    fields.confirmed.checked = false;
+    if (![fields.latitude, fields.longitude].every(f => f.value && f.validity.valid)) return;
+    const point = [fields.latitude.valueAsNumber,fields.longitude.valueAsNumber];
+    setPin(...point);
+    map.setView(point,16);
+  };
+  function clearSelection() {
+    request++;
+    if (outline) { map.removeLayer(outline); outline = null; }
+    if (pin) { map.removeLayer(pin); pin = null; }
+    fields.latitude.value = fields.longitude.value = "";
+    fields.confirmed.checked = false;
+    status.textContent = "";
+  }
+  for (const key of ["district","mandal","village","survey"]) fields[key].oninput = clearSelection;
+  selector("find-parcel").onclick = async () => {
+    clearSelection();
+    const generation = request;
+    const village = fields.village.value.trim(), survey = fields.survey.value.trim();
+    if (!village || !survey) { status.textContent = "Enter a revenue village and survey number."; return; }
+    const literal = value => "'" + value.replaceAll("'", "''").toUpperCase() + "'";
+    const query = new URLSearchParams({f:"geojson", outSR:"4326", returnGeometry:"true",outFields:"rvillage,parcel_num",
+      where:"UPPER(rvillage)=" + literal(village) + " AND UPPER(parcel_num)=" + literal(survey), resultRecordCount:"10"});
+    status.textContent = "Checking APCRDA survey parcels…";
+    try {
+      const response = await fetch(service + "?" + query, {signal:AbortSignal.timeout(15000),credentials:"omit"});
+      const data = await response.json();
+      if (generation !== request) return;
+      if (!response.ok || !Array.isArray(data.features)) throw Error();
+      status.textContent = data.features.length ? "Select a matching survey, check the boundary, then confirm the pin." :
+        "No regional match. Check BhuNaksha and select your farm on the map.";
+      for (const feature of data.features) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = feature.properties.rvillage + " · " + feature.properties.parcel_num;
+        button.onclick = () => {
+          if (outline) map.removeLayer(outline);
+          outline = L.geoJSON(feature).addTo(map);
+          map.fitBounds(outline.getBounds());
+          const center = outline.getBounds().getCenter();
+          setPin(center.lat,center.lng);
+        };
+        status.append(button);
+      }
+    } catch {
+      if (generation === request) status.textContent = "Regional lookup unavailable. Check BhuNaksha and select your farm on the map.";
+    }
+  };
+  form.onsubmit = event => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(form));
+    run(async () => {
+      await api("parcels",{...data,latitude:Number(data.latitude),longitude:Number(data.longitude),confirmed:true});
+      form.reset(); clearSelection(); panel.open = false;
+      await dashboard();
+      selector("status").textContent = "Farm location submitted.";
+    });
+  };
+}

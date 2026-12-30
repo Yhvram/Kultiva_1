@@ -42,6 +42,9 @@
       <small>Only matching, unexpired plans will be displayed. This does not deploy a model or start equipment.</small>
       <button class="button button-primary">Review changes</button>
     </form>
+    <section class="panel"><h2>Administrator access</h2>
+      <form id="staff-search"><label>Name or email<input name="q" minlength="2" maxlength="160" required></label>
+      <button class="nav-login">Search registered users</button></form><div id="staff-results" aria-live="polite"></div></section>
     <section class="panel" id="farm-tools" hidden>
       <h2>Farm access</h2>
       <form id="create" method="post">
@@ -51,6 +54,8 @@
       </form>
       <label>Select a farm<select id="farm"></select></label>
       <div id="selected-farm" hidden>
+        <p id="farm-location"></p><form id="monitor-form"><label>Monitoring administrator<select id="monitor"></select></label>
+          <button class="nav-login">Save monitoring assignment</button></form>
         <form id="assign" method="post">
           <label>Farmer<select id="farmer" required></select></label>
           <button class="nav-login">Assign farmer</button>

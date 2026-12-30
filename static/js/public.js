@@ -70,6 +70,15 @@ function calculate() {
 }
 
 if (quote) {
+  const hours = document.querySelector("#saved-hours");
+  const cost = document.querySelector("#hour-cost");
+  function updateSavings() {
+    const value = hours.valueAsNumber * cost.valueAsNumber;
+    document.querySelector("#savings").textContent = Number.isFinite(value) && hours.validity.valid && cost.validity.valid
+      ? money.format(value) + " estimated monthly pumping savings before subscription costs."
+      : "Enter both values to estimate monthly savings before subscription costs.";
+  }
+  hours.oninput = cost.oninput = updateSavings;
   const retry = document.querySelector("#retry");
   rememberArea();
   area.oninput = () => {

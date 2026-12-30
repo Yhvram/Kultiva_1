@@ -7,6 +7,8 @@
   <title>Workspace | Cultinex</title>
   <link rel="stylesheet" href="../static/css/styles.css">
   <link rel="stylesheet" href="../static/css/workspace.css">
+  <link rel="stylesheet" href="../static/vendor/leaflet/leaflet.css">
+  <script defer src="../static/vendor/leaflet/leaflet.js"></script>
   <script type="module" src="../static/js/workspace.js"></script>
   <link rel="stylesheet" href="../static/css/design.css">
   <script src="../static/js/settings.js"></script>
@@ -90,13 +92,33 @@
         <a href="#manage" hidden>Manage</a><a href="#inbox" hidden>Inquiries</a>
         <a href="farmer.html">View demo</a>
       </nav>
+      <details class="panel" id="parcel-panel" hidden><summary>Submit Andhra Pradesh land</summary>
+        <form id="parcel-form">
+          <label>District<select name="district" required><option value="">Select district</option><option>Alluri Sitharama Raju</option><option>Anakapalli</option><option>Ananthapur</option><option>Annamayya</option><option>Bapatla</option><option>Chittoor</option><option>Dr B R Ambedkar Konaseema</option><option>East Godavari</option><option>Eluru</option><option>Guntur</option><option>Kakinada</option><option>Krishna</option><option>Kurnool</option><option>Markapuram</option><option>NTR</option><option>Nandyal</option><option>Palnadu</option><option>Parvathipuram Manyam</option><option>Polavaram</option><option>Prakasam</option><option>Sri Potti Sriramulu Nellore</option><option>Sri Sathya Sai</option><option>Srikakulam</option><option>Tirupati</option><option>Visakhapatnam</option><option>Vizianagaram</option><option>West Godavari</option><option>YSR Kadapa</option></select></label>
+          <label>Mandal<input name="mandal" required maxlength="65"></label>
+          <label>Revenue village<input name="village" required maxlength="65"></label>
+          <label>Survey / subdivision number<input name="survey" required maxlength="65"></label>
+          <label>Land use<select name="land_use"><option>Cultivable</option><option>Vegetable cultivation</option></select></label>
+          <a href="https://bhunaksha.ap.gov.in/" target="_blank" rel="noopener noreferrer">Check government survey records ↗</a>
+          <button type="button" id="find-parcel">Find mapped survey in the capital region</button>
+          <p id="parcel-result" role="status"></p>
+          <p>Check your village and survey number, then select the farm location on the map or enter its coordinates.</p>
+          <div id="parcel-map" class="survey-map" aria-label="Select farm location"></div>
+          <label>Latitude<input name="latitude" type="number" step="any" min="12.5" max="19.95" required></label>
+          <label>Longitude<input name="longitude" type="number" step="any" min="76.7" max="85" required></label>
+          <label><input type="checkbox" name="confirmed" required> I confirm this survey reference and location.</label>
+          <button class="button button-primary">Submit farm location</button>
+        </form>
+      </details>
       <div id="staff-tools"></div>
       <details class="panel" id="profile-panel">
         <summary>My profile</summary>
         <form id="profile" method="post">
           <label>Full name<input name="full_name" required minlength="2" maxlength="160" autocomplete="name"></label>
           <label>Username<input name="username" pattern="[A-Za-z0-9_]{3,30}" maxlength="30" autocomplete="username"></label>
-          <button class="button button-primary">Save profile</button>
+          <button id="edit-profile" type="button" class="nav-login">Edit profile</button>
+          <button id="save-profile" class="button button-primary" hidden>Save profile</button>
+          <button id="cancel-profile" type="button" hidden>Cancel</button>
         </form>
       </details>
       <details class="panel" id="subscription" hidden>

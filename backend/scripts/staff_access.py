@@ -5,7 +5,7 @@ from sqlalchemy import select, update
 
 from app.audit import record_audit
 from app.database import SessionLocal
-from app.models import AccountLink, AuthSession, FarmMembership, User, utcnow
+from app.models import AccountLink, AuthSession, Farm, FarmMembership, User, utcnow
 
 
 def main():
@@ -26,6 +26,8 @@ def main():
                 parser.exit(1, "Verify the staff email first.\n")
             if db.scalar(select(FarmMembership.id).where(FarmMembership.user_id == user.id).limit(1)):
                 parser.exit(1, "Use a dedicated staff account without farm assignments.\n")
+        if user.role == "admin" and args.role != "admin":
+            db.execute(update(Farm).where(Farm.monitor_id == user.id).values(monitor_id=None))
         user.role = args.role
         user.developer_grants = (int("farms" in args.grant) + 2 * int("inquiries" in args.grant)
                                  if args.role == "developer" else None)

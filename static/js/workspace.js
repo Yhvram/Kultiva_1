@@ -1,3 +1,4 @@
+import {setupParcelForm, appendParcelMap} from "./parcels.js";
 const el = id => document.getElementById(id);
 const csrf = () => document.cookie.split("; ").find(c => c.startsWith("tt_csrf="))?.slice(8);
 const base = "/api/v1/";
@@ -137,6 +138,8 @@ async function dashboard() {
   const developer = user.role === "developer";
   if ((admin || developer) && !user.mfa_enabled) return show("enroll");
   viewer = user;
+  el("parcel-panel").hidden = user.role !== "farmer";
+  editProfile(false);
   el("profile").elements.full_name.value = user.full_name;
   el("profile").elements.username.value = user.username || "";
   el("subscription").hidden = user.role !== "farmer";
@@ -154,7 +157,7 @@ async function dashboard() {
   el("older").hidden = true;
   el("farms").replaceChildren();
   el("choices").replaceChildren(new Option(translate("Select a farm"), ""));
-  el("heading").textContent = translate(admin ? "All farms" : "My farms");
+  el("heading").textContent = translate("My farms");
   show("dashboard");
   if (developer) {
     el("role").textContent = "DEVELOPER";
@@ -190,6 +193,7 @@ async function dashboard() {
     const location = document.createElement("small");
     location.textContent = farm.location;
     row.append(name, location);
+    if (farm.parcel) appendParcelMap(row, farm.parcel);
     if (admin) {
       const growers = document.createElement("small");
       growers.className = "assigned";
@@ -367,7 +371,7 @@ window.addEventListener("kultiva-settings", () => {
   const admin = !el("manage").hidden;
   el("role").textContent = translate(admin ? "PLATFORM ADMINISTRATOR" : "FARMER WORKSPACE");
   const rows = el("farms").querySelectorAll("article");
-  el("heading").textContent = translate(admin ? "All farms" : "My farms") + " (" + rows.length + ")";
+  el("heading").textContent = translate("My farms") + " (" + rows.length + ")";
   for (const row of rows) {
     row.querySelector("button").textContent = translate("Irrigation estimate");
     row.querySelector(".crop-form span").textContent = translate("Crop");
@@ -378,9 +382,24 @@ window.addEventListener("kultiva-settings", () => {
   if (el("choices").options.length) el("choices").options[0].text = translate("Select a farm");
 });
 
+function editProfile(editing) {
+  const fields = el("profile").elements;
+  fields.full_name.readOnly = fields.username.readOnly = !editing;
+  el("edit-profile").hidden = editing;
+  el("save-profile").hidden = el("cancel-profile").hidden = !editing;
+  if (!editing && viewer) {
+    fields.full_name.value = viewer.full_name;
+    fields.username.value = viewer.username || "";
+  }
+}
+el("edit-profile").onclick = () => { editProfile(true); el("profile").elements.full_name.focus(); };
+el("cancel-profile").onclick = () => editProfile(false);
 submit(el("profile"), async data => {
+  if (el("save-profile").hidden) return;
   const result = await api("profile", {...data, username:data.username || null});
   el("person").textContent = result.username || result.full_name;
+  Object.assign(viewer, result);
+  editProfile(false);
   message("Profile saved.");
 });
 submit(el("plan"), async data => {
@@ -440,3 +459,5 @@ el("refresh-audit").onclick = () => run(async () => {
     return row;
   }));
 });
+
+setupParcelForm(api, run, dashboard);
