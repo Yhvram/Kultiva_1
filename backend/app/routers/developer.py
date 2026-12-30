@@ -128,7 +128,8 @@ def leads(before: int | None = None, actor: User = Depends(require_developer), d
     return public.inquiries(before, db)
 
 
-class AdminAccess(Confirmation):
+class AdminAccess(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     user_id: int = Field(gt=0)
     enabled: bool = Field(strict=True)
 
@@ -153,7 +154,8 @@ def staff_search(q: str = Query(default="", max_length=160), actor: User = Depen
 @router.post("/admin-access")
 def admin_access(data: AdminAccess, actor: User = Depends(require_developer), db: Session = Depends(get_db)):
     writable(db)
-    confirm(db, actor, data)
+    db.refresh(actor, with_for_update=True)
+    require_developer(actor)
     user = db.scalar(select(User).where(User.id == data.user_id).with_for_update())
     if not user or not user.is_active or user.role not in ("farmer", "admin"):
         raise HTTPException(404, "Account unavailable.")
