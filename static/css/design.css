@@ -306,3 +306,5 @@ details p,#welcome p{line-height:1.6;color:var(--muted)}
 #parcel-form label:has([name=confirmed]) {display:flex;align-items:center;gap:.6em}
 #parcel-form input[name=confirmed] {min-height:0;width:1rem;height:1rem;padding:0;flex:none}
 .survey-map.expanded-map {height:76vh}
+#staff-tools:not(:empty) {display:flex;flex-wrap:wrap;gap:1rem}
+#back-profile {text-decoration:underline;text-underline-offset:3px}

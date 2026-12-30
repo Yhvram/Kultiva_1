@@ -36,6 +36,7 @@ async function refreshAccountLink() {
   try {
     const response = await fetch("/api/v1/auth/me", {cache: "no-store"});
     const user = response.ok ? await response.json() : null;
+    window.dispatchEvent(new CustomEvent("cultinex-account", {detail:user}));
     const name = user?.username || user?.full_name;
     signup.hidden = Boolean(name);
     if (name) account.textContent = name;

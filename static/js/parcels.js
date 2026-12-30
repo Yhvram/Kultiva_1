@@ -29,9 +29,10 @@ function baseMap(container, center, zoom) {
   return map;
 }
 export function appendParcelMap(row, parcel) {
+  const parcels = [parcel, ...(parcel.additional || [])];
   const details = document.createElement("details");
   const summary = document.createElement("summary");
-  summary.textContent = "View farm map · Survey " + parcel.survey;
+  summary.textContent = "View farm map · Survey " + parcels.map(p => p.survey).join(", ");
   const text = document.createElement("p");
   text.textContent = parcel.land_use + " · Farmer-confirmed pin · " + parcel.latitude + ", " + parcel.longitude;
   const container = document.createElement("div");
@@ -44,7 +45,13 @@ export function appendParcelMap(row, parcel) {
     if (!map) {
       const point = [parcel.latitude, parcel.longitude];
       map = baseMap(container, point, 16);
-      L.circleMarker(point).addTo(map);
+      const points = parcels.map(p => [p.latitude,p.longitude]);
+      for (const [i,coords] of points.entries()) {
+        const label = document.createElement("span");
+        label.textContent = parcels[i].village + " · " + parcels[i].survey;
+        L.circleMarker(coords).bindTooltip(label).addTo(map);
+      }
+      if (points.length > 1) map.fitBounds(points,{padding:[20,20],maxZoom:16});
     }
     map.invalidateSize();
   };
@@ -85,7 +92,18 @@ export function setupParcelForm(api, run, dashboard) {
     fields.confirmed.checked = false;
     status.textContent = "";
   }
-  for (const key of ["district","mandal","village","survey"]) fields[key].oninput = clearSelection;
+  let lookupTimer;
+  for (const key of ["district","mandal","village","survey"]) fields[key].oninput = () => {
+    clearTimeout(lookupTimer);
+    clearSelection();
+    if (["district","mandal","village","survey"].every(k=>fields[k].value.trim()))
+      lookupTimer = setTimeout(()=>selector("find-parcel").click(),650);
+  };
+  const target = selector("parcel-target");
+  target.onchange = () => {
+    fields.farm_name.disabled = Boolean(target.value);
+    selector("farm-name-label").hidden = Boolean(target.value);
+  };
   selector("find-parcel").onclick = async () => {
     clearSelection();
     const generation = request;
@@ -114,6 +132,7 @@ export function setupParcelForm(api, run, dashboard) {
           setPin(center.lat,center.lng);
         };
         status.append(button);
+        if (data.features.length === 1) button.click();
       }
     } catch {
       if (generation === request) status.textContent = "Regional lookup unavailable. Check BhuNaksha and select your farm on the map.";
@@ -122,9 +141,10 @@ export function setupParcelForm(api, run, dashboard) {
   form.onsubmit = event => {
     event.preventDefault();
     const data = Object.fromEntries(new FormData(form));
+    if (target.value) data.farm_id = Number(target.value);
     run(async () => {
       await api("parcels",{...data,latitude:Number(data.latitude),longitude:Number(data.longitude),confirmed:true});
-      form.reset(); clearSelection(); panel.open = false;
+      form.reset(); target.onchange(); clearSelection(); panel.open = false;
       await dashboard();
       selector("status").textContent = "Farm location submitted.";
     });

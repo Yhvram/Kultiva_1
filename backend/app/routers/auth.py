@@ -20,6 +20,7 @@ router = APIRouter(prefix="/auth", tags=["authentication"])
 
 
 class LoginRequest(BaseModel):
+    contact_phone: str | None = Field(None, pattern=r"^\+[1-9][0-9]{7,14}$")
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
     otp: str | None = Field(default=None, min_length=6, max_length=16)
@@ -107,6 +108,8 @@ def login(payload: LoginRequest, request: Request, response: Response, db: Sessi
                 failed_login(db, user)
             raise HTTPException(status_code=401, detail="A valid staff MFA code is required")
 
+    if payload.contact_phone:
+        user.contact_phone = payload.contact_phone
     return finish_login(db, user, response, mfa_verified=user.mfa_enabled)
 
 
@@ -215,7 +218,7 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
 
 @router.get("/me")
 def read_me(user: User = Depends(get_current_user)):
-    return {"id": user.id, "email": user.email, "full_name": user.full_name, "username": user.username, "role": user.role, "mfa_enabled": user.mfa_enabled, "external": bool(user.external_id), "has_password": user.has_password, "plan": user.subscription_plan}
+    return {"id": user.id, "email": user.email, "full_name": user.full_name, "username": user.username, "role": user.role, "mfa_enabled": user.mfa_enabled, "contact_phone": user.contact_phone, "external": bool(user.external_id), "has_password": user.has_password, "plan": user.subscription_plan}
 
 
 @router.post("/mfa/setup")

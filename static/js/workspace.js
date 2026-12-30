@@ -139,6 +139,9 @@ async function dashboard() {
   const developer = user.role === "developer" && !adminView;
   if ((admin || developer) && !user.mfa_enabled) return show("enroll");
   viewer = user;
+  el("back-profile").hidden = !admin;
+  el("back-profile").onclick = () => { el("profile-panel").open = true; };
+  if (location.hash === "#profile-panel") el("profile-panel").open = true;
   el("parcel-panel").hidden = developer;
   el("parcel-owner").hidden = !admin;
   el("parcel-farmer").disabled = !admin;
@@ -225,7 +228,8 @@ async function dashboard() {
     else if (farms.length === 1) await checkEstimate();
   }
   filterFarms();
-  if (admin) await loadFarmers();
+  el("parcel-target").replaceChildren(new Option("New farm", ""), ...farms.map(f => new Option(f.name + " (#" + f.id + ")", f.id)));
+  if (admin) { await loadFarmers(); await inquiries(); }
 }
 
 async function loadFarmers(selected = "") {
@@ -234,7 +238,9 @@ async function loadFarmers(selected = "") {
   for (const user of users) {
     el("growers").add(new Option(user.full_name + " · " + (user.email || user.phone), user.id));
   }
+  const owner = el("parcel-farmer").value;
   el("parcel-farmer").replaceChildren(...Array.from(el("growers").options, option => option.cloneNode(true)));
+  el("parcel-farmer").value = owner;
   el("growers").value = selected;
   const links = await api("admin/memberships");
   await loadAccounts(links);
@@ -292,6 +298,7 @@ submit(el("change"), async data => {
 });
 
 submit(el("login"), async data => {
+  if (!data.contact_phone) delete data.contact_phone;
   if (!data.otp) delete data.otp;
   try {
     await api("auth/login", data);
@@ -359,7 +366,7 @@ async function inquiries(before) {
     const entry = document.createElement("article");
     entry.textContent = [
       "#" + item.id + " · " + new Date(item.created_at).toLocaleString(),
-      item.full_name + " · " + item.email,
+      [item.full_name, item.email, item.contact_phone].filter(Boolean).join(" · "),
       (item.area ? item.area + " " + item.area_unit : item.acres_hundredths / 100 + " acres") +
         (item.plan === "automation" ? " · Automation" : " · Digital Twin") +
         " · Estimated ₹" + ((item.monthly_paise ?? item.acres_hundredths * item.rate_paise / 100) / 100).toFixed(2) + "/month",
@@ -391,10 +398,11 @@ window.addEventListener("kultiva-settings", () => {
 
 function editProfile(editing) {
   const fields = el("profile").elements;
-  fields.full_name.readOnly = fields.username.readOnly = !editing;
+  fields.contact_phone.readOnly = fields.full_name.readOnly = fields.username.readOnly = !editing;
   el("edit-profile").hidden = editing;
   el("save-profile").hidden = el("cancel-profile").hidden = !editing;
   if (!editing && viewer) {
+    fields.contact_phone.value = viewer.contact_phone || "";
     fields.full_name.value = viewer.full_name;
     fields.username.value = viewer.username || "";
   }
@@ -403,7 +411,7 @@ el("edit-profile").onclick = () => { editProfile(true); el("profile").elements.f
 el("cancel-profile").onclick = () => editProfile(false);
 submit(el("profile"), async data => {
   if (el("save-profile").hidden) return;
-  const result = await api("profile", {...data, username:data.username || null});
+  const result = await api("profile", {...data, contact_phone:data.contact_phone || null, username:data.username || null});
   el("person").textContent = result.username || result.full_name;
   Object.assign(viewer, result);
   editProfile(false);
@@ -468,3 +476,20 @@ el("refresh-audit").onclick = () => run(async () => {
 });
 
 setupParcelForm(api, run, dashboard);
+
+let updatingLists = false;
+async function refreshAdminLists() {
+  if (document.hidden || updatingLists || el("dashboard").hidden || el("manage").hidden) return;
+  updatingLists = true;
+  try {
+    await inquiries();
+    if (!el("manage").contains(document.activeElement) && !el("operations").contains(document.activeElement)
+        && !el("parcel-form").contains(document.activeElement)) await loadFarmers(el("growers").value);
+  } catch (error) {
+    message(error.message, true);
+  } finally {
+    updatingLists = false;
+  }
+}
+setInterval(refreshAdminLists, 15000);
+window.addEventListener("focus", refreshAdminLists);

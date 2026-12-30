@@ -1,5 +1,13 @@
 # Cultinex changelog
 
+## 1.0.9
+
+Staging review for account quotes, contact details, live directories and grouped farm surveys.
+
+### Rollback
+
+Restore v1.0.8 while retaining additive contact columns and survey data.
+
 ## 1.0.8
 
 Claim signup identifiers at verification, improve survey mapping and staff workflows, and show area-based seasonal savings.
