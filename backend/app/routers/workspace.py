@@ -115,7 +115,7 @@ def set_active(user_id: int, data: Active, actor: User = Depends(require_admin),
 def remove_assignment(farm_id: int, user_id: int, actor: User = Depends(require_admin),
                       db: Session = Depends(get_db)):
     link = db.scalar(select(FarmMembership).filter_by(farm_id=farm_id, user_id=user_id))
-    if not link:
+    if not link or db.scalar(select(Farm.monitor_id).where(Farm.id == farm_id)) != actor.id:
         raise HTTPException(404, "Assignment not found.")
     db.delete(link)
     record_audit(db, actor, "farm.membership.removed", "farm_membership", f"{user_id}:{farm_id}")
@@ -129,7 +129,7 @@ def audit(before: int | None = None, actor: User = Depends(staff_or_farmer), db:
         raise HTTPException(403, "Staff only.")
     query = select(AuditLog)
     if actor.role == "admin":
-        query = query.where(AuditLog.action.in_([
+        query = query.where(AuditLog.actor_user_id == actor.id, AuditLog.action.in_([
             "user.created", "user.enabled", "user.disabled", "farm.created", "farm.crop.updated",
             "farm.membership.created", "farm.membership.removed", "subscription.preference"]))
     if before:

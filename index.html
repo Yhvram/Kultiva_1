@@ -64,6 +64,12 @@
           <span>Estimated monthly subscription</span><span id="monthly">—</span>
           <span id="annual">Enter your details to calculate</span>
         </div>
+      <section class="panel" aria-labelledby="savings-title">
+        <h3 id="savings-title">Estimated pumping savings</h3>
+        <label>Expected pumping hours saved per month<input type="number" id="saved-hours" min="0" step="any"></label>
+        <label>Pumping cost per hour (₹)<input type="number" id="hour-cost" min="0" step="any"></label>
+        <p><output id="savings" aria-live="polite">Enter both values to estimate monthly savings before subscription costs.</output></p>
+      </section>
       </div>
       <form id="quote" method="post" class="panel">
         <label>Area unit<select id="unit"><option value="ac">Acres</option><option value="ha">Hectares</option><option value="sqyd">Square yards / Gajas</option><option value="gunta">Guntas</option><option value="sqft">Square feet / Chadarapu adugu</option><option value="cent">Cents</option></select></label><label>Farm area<input name="area" type="number" step="any" required value="10" aria-describedby="area-error area-basis"></label>

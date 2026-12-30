@@ -36,6 +36,8 @@ class FarmCreate(BaseModel):
 
 
 class FarmResponse(BaseModel):
+    parcel: dict | None = None
+    monitor_id: int | None = None
     crop: str | None = None
     id: int
     name: str

@@ -32,7 +32,7 @@ def create_farmer(payload: UserCreate, db: Session = Depends(get_db), admin: Use
 
 @router.post("/farms", response_model=FarmResponse, status_code=201, dependencies=[Depends(writable)])
 def create_farm(payload: FarmCreate, db: Session = Depends(get_db), admin: User = Depends(require_admin)):
-    farm = Farm(name=payload.name, location=payload.location)
+    farm = Farm(name=payload.name, location=payload.location, monitor_id=admin.id if admin.role == "admin" else None)
     db.add(farm)
     db.flush()
     record_audit(db, admin, "farm.created", "farm", farm.id, payload.name)
@@ -46,6 +46,8 @@ def assign_farmer(payload: MembershipCreate, db: Session = Depends(get_db), admi
     user = db.get(User, payload.user_id)
     farm = db.get(Farm, payload.farm_id)
     link = db.get(AccountLink, payload.user_id)
+    if (farm and admin.role == "admin" and farm.monitor_id != admin.id):
+        raise HTTPException(404, "Farm not found")
     if (user is None or not user.is_active or user.role != "farmer" or farm is None
             or (link and link.pending)):
         raise HTTPException(status_code=404, detail="Farmer or farm not found")
@@ -64,7 +66,7 @@ def assign_farmer(payload: MembershipCreate, db: Session = Depends(get_db), admi
 
 @router.get("/farms", response_model=list[FarmResponse])
 def list_all_farms(db: Session = Depends(get_db), admin: User = Depends(require_admin)):
-    return db.scalars(select(Farm).order_by(Farm.id)).all()
+    return db.scalars(select(Farm).where(Farm.monitor_id == admin.id).order_by(Farm.id)).all()
 
 
 def active_farmers():
@@ -81,6 +83,7 @@ def list_farmers(db: Session = Depends(get_db), admin: User = Depends(require_ad
 
 @router.get("/memberships", response_model=list[MembershipCreate])
 def list_memberships(db: Session = Depends(get_db), admin: User = Depends(require_admin)):
-    return list(db.scalars(select(FarmMembership).join(User).where(
+    return list(db.scalars(select(FarmMembership).join(User).join(Farm, Farm.id == FarmMembership.farm_id).where(
+        Farm.monitor_id == admin.id,
         User.role == "farmer", User.is_active.is_(True)
     ).order_by(FarmMembership.id)))
