@@ -170,6 +170,7 @@ export function setupParcelForm(api, run, dashboard) {
     map.invalidateSize();
   };
   for (const key of ["latitude","longitude"]) fields[key].onchange = () => {
+    clearTimeout(lookupTimer);
     request++;
     fields.confirmed.checked = false;
     if (![fields.latitude, fields.longitude].every(f => f.value && f.validity.valid)) return;
