@@ -134,7 +134,7 @@ def test_parcel_monitoring_and_role_changes(client, monkeypatch):
     assert client.post(api+"parcels", headers=bearer(grower), json=submission).json()["id"] == farm
     results = client.get(dev+"staff-search", params={"q":"monitor@"}).json()
     assert [u["id"] for u in results] == [staff]
-    change = dict(user_id=staff, enabled=True, password=password)
+    change = dict(user_id=staff, enabled=True)
     assert post(client, "developer/admin-access", **change).status_code == 200
     assert client.get(api+"admin/farms", headers=bearer(staff)).status_code == 403
     assert post(client, "developer/monitor", farm_id=farm, admin_id=staff, password=password).status_code == 200
