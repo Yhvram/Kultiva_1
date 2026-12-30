@@ -83,6 +83,9 @@ async function refresh(initial = false) {
 
 function review(path, data, description) {
   pending = {path, data};
+  const password = el("proof").elements.password;
+  password.disabled = path === "admin-access";
+  password.closest("label").hidden = password.disabled;
   el("description").textContent = description;
   el("approval").showModal();
 }
@@ -91,10 +94,11 @@ el("approval").onclose = () => { el("proof").reset(); pending = null; };
 el("proof").onsubmit = event => {
   event.preventDefault();
   const {path,data} = pending;
-  const password = el("proof").elements.password.value;
+  const password = el("proof").elements.password;
+  const body = password.disabled ? data : {...data, password: password.value};
   el("approval").close();
   run(async () => {
-    await api("developer/" + path, {...data, password});
+    await api("developer/" + path, body);
     if (path === "farms") el("create").reset();
     await refresh(true);
 
