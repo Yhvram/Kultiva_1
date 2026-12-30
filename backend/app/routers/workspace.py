@@ -23,6 +23,7 @@ class Change(BaseModel):
 
 
 class Profile(Change):
+    contact_phone: str | None = Field(None, pattern=r"^\+[1-9][0-9]{7,14}$")
     full_name: str = Field(min_length=2, max_length=160, pattern=r"^[^\x00]+$")
     username: str | None = Field(None, pattern=r"^[A-Za-z0-9_]{3,30}$")
 
@@ -41,6 +42,8 @@ class Active(Change):
 
 @router.post("/profile", dependencies=[Depends(writable)])
 def profile(data: Profile, actor: User = Depends(staff_or_farmer), db: Session = Depends(get_db)):
+    if "contact_phone" in data.model_fields_set:
+        actor.contact_phone = data.contact_phone
     actor.full_name = data.full_name
     if "username" in data.model_fields_set:
         actor.username = data.username
@@ -50,7 +53,7 @@ def profile(data: Profile, actor: User = Depends(staff_or_farmer), db: Session =
     except IntegrityError:
         db.rollback()
         raise HTTPException(409, "Username already taken. Choose another.") from None
-    return {"full_name": actor.full_name, "username": actor.username}
+    return {"contact_phone": actor.contact_phone, "full_name": actor.full_name, "username": actor.username}
 
 
 def farmer(db, uid):

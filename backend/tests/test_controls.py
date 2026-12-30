@@ -151,3 +151,27 @@ def test_parcel_monitoring_and_role_changes(client, monkeypatch):
     with SessionLocal() as db:
         assert db.get(Farm, farm).monitor_id is None
         assert db.query(FarmMembership).filter_by(user_id=grower, farm_id=farm).count() == 1
+
+
+def test_account_quote_uses_profile_and_groups_surveys(client):
+    from app.models import Farm, PricingInquiry
+    grower = account("farmer", "quote@example.org")
+    headers = bearer(grower)
+    profile = {"full_name":"Field Owner", "contact_phone":"+919876543210"}
+    assert client.post(api+"profile", headers=headers, json=profile).status_code == 200
+    quote = {"acres_hundredths":50, "area":"0.5", "area_unit":"ac", "plan":"digital_twin"}
+    assert client.post(api+"account/inquiries", json=quote).status_code == 401
+    assert client.post(api+"account/inquiries", headers=headers, json=quote).status_code == 201
+    parcel = dict(district="Guntur", mandal="Test", village="Village", survey="3", land_use="Cultivable",
+                  latitude=16.3, longitude=80.4, confirmed=True)
+    farm = client.post(api+"parcels", headers=headers, json=dict(parcel,farm_name="North")).json()["id"]
+    extra = dict(parcel, farm_id=farm, survey="4")
+    for _ in range(2):
+        assert client.post(api+"parcels", headers=headers, json=extra).status_code == 200
+    other = account("farmer", "other-farm@example.org")
+    assert client.post(api+"parcels", headers=bearer(other), json=extra).status_code == 404
+    with SessionLocal() as db:
+        saved = db.get(Farm, farm)
+        assert saved.name == "North" and len(saved.parcel["additional"]) == 1
+        lead = db.query(PricingInquiry).one()
+        assert (lead.account_id, lead.email, lead.contact_phone) == (grower, "quote@example.org", profile["contact_phone"])

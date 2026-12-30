@@ -12,7 +12,7 @@ from app.config import settings
 from app.controls import controls, registration_open, writable
 from app.routers.accounts import issue, send_code, pending_user
 from app.database import get_db
-from app.dependencies import require_admin
+from app.dependencies import require_admin, staff_or_farmer
 from app.models import AccountLink, PricingInquiry, User, utcnow
 from app.security import hash_password, verify_password
 
@@ -42,7 +42,8 @@ AREA_POLICY = {
 }
 
 
-class Inquiry(Contact):
+class Quote(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     area: str | None = Field(default=None, max_length=32)
     area_unit: Literal["ac", "ha", "sqyd", "gunta", "sqft", "cent"] | None = None
     acres_hundredths: int = Field(strict=True, ge=0, le=100_000_000)
@@ -65,6 +66,10 @@ class Inquiry(Contact):
         if units != self.acres_hundredths:
             raise ValueError("Inconsistent estimate basis")
         return self
+
+
+class Inquiry(Quote, Contact):
+    pass
 
 
 @router.post("/auth/signup", status_code=201)
@@ -126,6 +131,15 @@ def pricing():
 
 @router.post("/inquiries", status_code=201)
 def inquire(payload: Inquiry, db: Session = Depends(get_db)):
+    return save_quote(payload, db, payload.full_name, str(payload.email))
+
+
+@router.post("/account/inquiries", status_code=201)
+def account_inquiry(payload: Quote, actor: User = Depends(staff_or_farmer), db: Session = Depends(get_db)):
+    return save_quote(payload, db, actor.full_name, actor.email, actor.id, actor.contact_phone or actor.phone)
+
+
+def save_quote(payload, db, full_name, email, account_id=None, contact_phone=None):
     writable(db)
     if not controls(db).inquiries:
         raise HTTPException(503, "Inquiries are temporarily paused.")
@@ -136,7 +150,8 @@ def inquire(payload: Inquiry, db: Session = Depends(get_db)):
         monthly = int(paise.quantize(Decimal(1), ROUND_HALF_UP))
     else:
         monthly = (payload.acres_hundredths * rate + 50) // 100
-    inquiry = PricingInquiry(**payload.model_dump(), rate_paise=rate, monthly_paise=monthly)
+    inquiry = PricingInquiry(**payload.model_dump(exclude={"email", "full_name"}), full_name=full_name, email=email,
+                             account_id=account_id, contact_phone=contact_phone, rate_paise=rate, monthly_paise=monthly)
     db.add(inquiry)
     db.commit()
     return {"id": inquiry.id, "monthly_paise": monthly}

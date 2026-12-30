@@ -1,4 +1,5 @@
 const signup = document.querySelector("#signup");
+let accountQuote = false;
 const quote = document.querySelector("#quote");
 const feedback = document.querySelector("#feedback");
 const form = signup || quote;
@@ -73,6 +74,13 @@ function calculate() {
 }
 
 if (quote) {
+  window.addEventListener("cultinex-account", event => {
+    accountQuote = Boolean(event.detail);
+    for (const name of ["full_name","email"]) {
+      quote.elements[name].disabled = accountQuote;
+      quote.elements[name].closest("label").hidden = accountQuote;
+    }
+  });
   const retry = document.querySelector("#retry");
   rememberArea();
   area.oninput = () => {
@@ -144,9 +152,9 @@ form.addEventListener("submit", async event => {
         }
       }
     }
-    const response = await fetch(signup ? "/api/v1/auth/signup" : "/api/v1/inquiries", {
-      method: "POST", headers: {"Content-Type": "application/json"},
-      body: JSON.stringify(data), credentials: "omit", signal: AbortSignal.timeout?.(signup ? 90000 : 15000)
+    const response = await fetch(signup ? "/api/v1/auth/signup" : accountQuote ? "/api/v1/account/inquiries" : "/api/v1/inquiries", {
+      method: "POST", headers: {"Content-Type": "application/json", ...(accountQuote ? {"X-CSRF-Token": document.cookie.split("; ").find(v => v.startsWith("tt_csrf="))?.slice(8) || ""} : {})},
+      body: JSON.stringify(data), credentials: accountQuote ? "same-origin" : "omit", signal: AbortSignal.timeout?.(signup ? 90000 : 15000)
     });
     const result = await response.json().catch(() => null);
     if (response.status !== 201 || !result) {
