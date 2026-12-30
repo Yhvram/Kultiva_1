@@ -34,7 +34,7 @@ export function appendParcelMap(row, parcel) {
   const summary = document.createElement("summary");
   summary.textContent = "View farm map · Survey " + parcels.map(p => p.survey).join(", ");
   const text = document.createElement("p");
-  text.textContent = parcel.land_use + " · Farmer-confirmed pin · " + parcel.latitude + ", " + parcel.longitude;
+  text.textContent = "Confirmed pin · " + parcel.latitude + ", " + parcel.longitude;
   const container = document.createElement("div");
   container.className = "survey-map";
   details.append(summary,text,container);
@@ -78,18 +78,99 @@ export function setupParcelForm(api, run, dashboard) {
     if (pin) pin.setLatLng(position);
     else pin = L.circleMarker(position).addTo(map);
   }
+  let directory, loading;
+  const normalized = s => String(s || "").toLowerCase().replace(/\((?:og|ct)\)|\burban\b/g,"").replace(/[^a-z0-9]/g,"");
+  function localityKey(name) {
+    const key = normalized(name);
+    return ({thadepalle:"tadepalli",tadepalle:"tadepalli",etukuru:"etukur",thullur:"thulluru",tulluru:"thulluru"})[key] || key;
+  }
+  function populate(field, values, prompt) {
+    field.replaceChildren(new Option(prompt,""), ...values.map(name=>new Option(name,name)));
+    field.disabled = !values.length;
+  }
+  function listMandals() {
+    populate(fields.mandal,Object.keys(directory?.[fields.district.value] || {}),"Select mandal");
+    listVillages();
+  }
+  function listVillages() {
+    populate(fields.village,directory?.[fields.district.value]?.[fields.mandal.value] || [],"Select revenue village");
+  }
+  async function loadDirectory() {
+    if (!loading) loading = fetch("/static/data/ap-localities.json").then(r=>{
+      if (!r.ok) throw Error();
+      return r.json();
+    }).then(data=>{ directory = data; listMandals(); }).catch(error=>{ loading = null; throw error; });
+    return loading;
+  }
+  function placeFromRecord(record) {
+    // Historical district names may differ after AP reorganisation. Use an unambiguous mandal/village pair.
+    const candidates = [];
+    for (const [district,mandals] of Object.entries(directory)) {
+      for (const [mandal,villages] of Object.entries(mandals)) {
+        const oldMandal = localityKey(record.m_name);
+        if (localityKey(mandal) !== oldMandal && !(oldMandal === "guntur" && ["Guntur East","Guntur West"].includes(mandal))) continue;
+        for (const village of villages) if (localityKey(village) === localityKey(record.v_name))
+          candidates.push({district,mandal,village});
+      }
+    }
+    const sameDistrict = candidates.filter(c=>normalized(c.district)===normalized(record.d_name));
+    return sameDistrict.length === 1 ? sameDistrict[0] : candidates.length === 1 ? candidates[0] : null;
+  }
+  async function pickAt(lat,lng) {
+    clearTimeout(lookupTimer);
+    clearSelection();
+    setPin(lat,lng);
+    const generation = request;
+    status.textContent = "Checking the survey at this point…";
+    try {
+      await loadDirectory();
+      const {surveyAt} = await import("./survey-pick.js");
+      const matches = await surveyAt(lat,lng,AbortSignal.timeout(12000));
+      if (generation !== request) return;
+      if (!matches.length) {
+        status.textContent = "No indexed survey at this point. Check the localities and survey number before confirming the manual pin.";
+        return;
+      }
+      function apply(feature) {
+        const r = feature.properties, place = placeFromRecord(r);
+        if (outline) map.removeLayer(outline);
+        outline = L.geoJSON(feature).addTo(map);
+        fields.survey.value = String(r.parcel_num);
+        fields.district.value = place?.district || "";
+        listMandals();
+        if (place) {
+          fields.mandal.value = place.mandal;
+          listVillages();
+          fields.village.value = place.village;
+        }
+        fields.confirmed.checked = false;
+        status.textContent = place ? "Survey selected. Check the details and confirm the location." :
+          "Survey selected. Match the recorded locality to the current directory: " + [r.d_name,r.m_name,r.v_name].filter(Boolean).join(", ");
+      }
+      if (matches.length === 1) apply(matches[0]);
+      else {
+        status.textContent = "Choose the survey at this point: ";
+        for (const feature of matches) {
+          const button = document.createElement("button");
+          button.type = "button"; button.textContent = String(feature.properties.parcel_num);
+          button.onclick = () => apply(feature); status.append(button);
+        }
+      }
+    } catch {
+      if (generation === request) status.textContent = "Survey layer unavailable. Check the details before confirming the manual pin.";
+    }
+  }
   panel.ontoggle = () => {
     if (!panel.open) return;
+    loadDirectory().catch(()=>{ status.textContent = "Directory unavailable. Reopen to retry."; });
     if (!map) {
-      fetch("/api/v1/parcels/regional-villages").then(r=>r.json()).then(names=>{
-        selector("regional-villages").replaceChildren(...names.map(name=>new Option(name)));
-      }).catch(()=>{});
       map = baseMap(selector("parcel-map"), [16.2,80.5], 6);
-      map.on("click", e => setPin(e.latlng.lat, e.latlng.lng));
+      map.on("click", e => pickAt(e.latlng.lat, e.latlng.lng));
     }
     map.invalidateSize();
   };
   for (const key of ["latitude","longitude"]) fields[key].onchange = () => {
+    request++;
     fields.confirmed.checked = false;
     if (![fields.latitude, fields.longitude].every(f => f.value && f.validity.valid)) return;
     const point = [fields.latitude.valueAsNumber,fields.longitude.valueAsNumber];
@@ -108,6 +189,9 @@ export function setupParcelForm(api, run, dashboard) {
   let lookupTimer;
   for (const key of ["district","mandal","village","survey"]) fields[key].oninput = () => {
     clearTimeout(lookupTimer);
+    if (key === "district") listMandals();
+    if (key === "mandal") listVillages();
+    if (key === "district" || key === "mandal" || key === "village") fields.survey.value = "";
     clearSelection();
     if (["district","mandal","village","survey"].every(k=>fields[k].value.trim()))
       lookupTimer = setTimeout(()=>selector("find-parcel").click(),650);
@@ -160,7 +244,7 @@ export function setupParcelForm(api, run, dashboard) {
     if (target.value) data.farm_id = Number(target.value);
     run(async () => {
       await api("parcels",{...data,latitude:Number(data.latitude),longitude:Number(data.longitude),confirmed:true});
-      form.reset(); target.onchange(); clearSelection(); panel.open = false;
+      form.reset(); listMandals(); target.onchange(); clearSelection(); panel.open = false;
       await dashboard();
       selector("status").textContent = "Farm location submitted.";
     });

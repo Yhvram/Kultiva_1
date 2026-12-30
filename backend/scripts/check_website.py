@@ -111,6 +111,15 @@ def check(browser, origin, mailbox, width):
     page.fill("#farms [name=crop]", "Rice")
     page.click("#farms .crop-form button")
     page.wait_for_function("document.querySelector('#status').textContent.includes('Crop saved')")
+    page.click("#parcel-panel summary")
+    page.select_option("#parcel-form [name=district]", "Prakasam")
+    page.wait_for_function("Array.from(document.querySelector('[name=mandal]').options).some(o => o.value === 'Tangutur')")
+    page.select_option("#parcel-form [name=mandal]", "Tangutur")
+    page.select_option("#parcel-form [name=village]", "Konijedu")
+    assert page.locator("#parcel-form [name=land_use]").count() == 0
+    page.select_option("#parcel-form [name=district]", "Guntur")
+    assert page.input_value("#parcel-form [name=village]") == ""
+    page.click("#parcel-panel summary")
     page.click("#profile-panel summary")
     assert page.locator("#profile [name=username]").evaluate("x => x.readOnly")
     page.click("#edit-profile")
