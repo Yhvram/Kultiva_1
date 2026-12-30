@@ -22,9 +22,10 @@ function signedOut() {
   for (const id of ["secret", "codes", "person", "farms", "choices", "growers", "picker"]) el(id).replaceChildren();
   window.dispatchEvent(new Event("reset-provider"));
   viewer = null;
-  for (const id of ["profile-panel","subscription","operations","history"]) el(id).open = false;
-  for (const id of ["staff-tools","farmer-list","assignments","activity"]) el(id).replaceChildren();
-  el("account").open = el("mfa").open = false;
+  delete document.body.dataset.accountSettings;
+  for (const id of ["subscription","operations"]) el(id).open = false;
+  for (const id of ["staff-tools","farmer-list","assignments"]) el(id).replaceChildren();
+  el("mfa").open = false;
   el("query").value = "";
   el("setup").hidden = false;
   el("verify").hidden = el("secret").hidden = true;
@@ -139,32 +140,25 @@ async function dashboard() {
   const developer = user.role === "developer" && !adminView;
   if ((admin || developer) && !user.mfa_enabled) return show("enroll");
   viewer = user;
+  document.body.dataset.accountSettings = user.has_password ? "password" : "profile";
   el("back-profile").hidden = !admin;
-  el("back-profile").onclick = () => { document.querySelector(".preferences").click(); el("profile-panel").open = true; };
 
   el("parcel-panel").hidden = !admin;
   el("parcel-owner").hidden = !admin;
   el("parcel-farmer").disabled = !admin;
-  editProfile(false);
-  el("profile").elements.full_name.value = user.full_name;
-  el("profile").elements.username.value = user.username || "";
   el("subscription").hidden = user.role !== "farmer";
   el("plan").elements.plan.value = user.plan || "";
-  el("operations").hidden = el("history").hidden = !admin;
+  el("operations").hidden = !admin;
   el("directory").hidden = el("farm-stats").hidden = developer;
   el("staff-tools").replaceChildren();
   el("sections").hidden = developer;
   el("role").textContent = translate(admin ? "PLATFORM ADMINISTRATOR" : "FARMER WORKSPACE");
   el("person").textContent = user.username || user.full_name;
-  el("account").hidden = !user.has_password;
   el("manage").hidden = !admin;
   el("farms").replaceChildren();
   el("choices").replaceChildren(new Option(translate("Select a farm"), ""));
   el("heading").textContent = translate("My farms");
   show("dashboard");
-  const settingsDialog = document.querySelector("dialog[aria-labelledby=settings-heading]");
-  if (settingsDialog) for (const id of ["profile-panel","account"]) settingsDialog.insertBefore(el(id), settingsDialog.lastElementChild);
-  if (location.hash === "#profile-panel") { history.replaceState(null, "", location.pathname + location.search); el("back-profile").onclick(); }
   if (developer) {
     el("role").textContent = "DEVELOPER";
     const link = document.createElement("a");
@@ -183,6 +177,10 @@ async function dashboard() {
   el("growers").replaceChildren(new Option(translate("Select a farmer"), ""));
   for (const id of ["count", "places", "updated"]) el(id).textContent = "—";
   const farms = await api(admin ? "admin/farms" : "farms");
+  const assigned = !admin && farms.length > 0;
+  const fieldLink = el("field-link");
+  fieldLink.href = assigned ? "#directory" : "farmer.html";
+  fieldLink.textContent = assigned ? (farms.length === 1 ? farms[0].name : translate("My farms")) : translate("View demo");
   el("count").textContent = farms.length;
   el("places").textContent = new Set(farms.map(f => f.location.trim().toLowerCase()).filter(Boolean)).size || "—";
   el("updated").textContent = new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
@@ -315,15 +313,6 @@ function submit(form, action) {
   });
 }
 
-submit(el("change"), async data => {
-  await api("auth/password/change", data);
-  document.querySelector("dialog[open]")?.close();
-  signedOut();
-  channel?.postMessage("changed");
-  message("Password changed. Sign in again.");
-  window.scrollTo(0, 0);
-});
-
 submit(el("login"), async data => {
   if (!data.contact_phone) delete data.contact_phone;
   if (!data.otp) delete data.otp;
@@ -369,6 +358,7 @@ el("logout").onclick = () => run(async () => {
 for (const form of document.querySelectorAll("[data-route]")) {
   submit(form, async data => {
     const route = form.dataset.route;
+    if (!data.contact_phone) delete data.contact_phone;
     const result = await api("admin/" + route, data);
     form.reset();
     if (route === "users") await loadFarmers(result.id);
@@ -400,27 +390,6 @@ window.addEventListener("kultiva-settings", () => {
   if (el("choices").options.length) el("choices").options[0].text = translate("Select a farm");
 });
 
-function editProfile(editing) {
-  const fields = el("profile").elements;
-  fields.contact_phone.readOnly = fields.full_name.readOnly = fields.username.readOnly = !editing;
-  el("edit-profile").hidden = editing;
-  el("save-profile").hidden = el("cancel-profile").hidden = !editing;
-  if (!editing && viewer) {
-    fields.contact_phone.value = viewer.contact_phone || "";
-    fields.full_name.value = viewer.full_name;
-    fields.username.value = viewer.username || "";
-  }
-}
-el("edit-profile").onclick = () => { editProfile(true); el("profile").elements.full_name.focus(); };
-el("cancel-profile").onclick = () => editProfile(false);
-submit(el("profile"), async data => {
-  if (el("save-profile").hidden) return;
-  const result = await api("profile", {...data, contact_phone:data.contact_phone || null, username:data.username || null});
-  el("person").textContent = result.username || result.full_name;
-  Object.assign(viewer, result);
-  editProfile(false);
-  message("Profile saved.");
-});
 submit(el("plan"), async data => {
   await api("subscriptions/" + viewer.id, {plan:data.plan || null});
   message("Preference saved.");
@@ -470,15 +439,6 @@ submit(el("farmer-controls"), async () => {
   await loadFarmers();
   message("Preference saved.");
 });
-el("refresh-audit").onclick = () => run(async () => {
-  const events = await api("audit");
-  el("activity").replaceChildren(...events.map(item => {
-    const row = document.createElement("li");
-    row.textContent = [new Date(item.at).toLocaleString(), item.action, item.target, item.reference].join(" · ");
-    return row;
-  }));
-});
-
 setupParcelForm(api, run, dashboard);
 
 let updatingLists = false;

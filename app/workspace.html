@@ -21,7 +21,7 @@
     <button id="logout" class="nav-login" hidden>Sign out</button>
   </header>
   <main>
-    <a id="back-profile" href="workspace.html#profile-panel" hidden>← My profile</a>
+    <a id="back-profile" href="profile.html" hidden>← My profile</a>
     <p id="status" role="status">Checking your session…</p>
     <noscript>Enable JavaScript to sign in.</noscript>
     <section id="signin" class="panel compact" hidden>
@@ -92,7 +92,7 @@
       <nav class="dock" id="sections">
         <a href="#dashboard">Overview</a><a href="#directory">My farms</a>
         <a href="#manage" hidden>Manage</a>
-        <a href="farmer.html">View demo</a>
+        <a id="field-link" href="farmer.html">View demo</a>
       </nav>
       <details class="panel" id="parcel-panel" hidden><summary>Select your farm by survey number</summary>
         <form id="parcel-form">
@@ -116,17 +116,7 @@
         </form>
       </details>
       <div id="staff-tools"></div>
-      <details class="panel" id="profile-panel">
-        <summary>My profile</summary>
-        <form id="profile" method="post">
-          <label>Full name<input name="full_name" required minlength="2" maxlength="160" autocomplete="name"></label>
-          <label>Username<input name="username" pattern="[A-Za-z0-9_]{3,30}" maxlength="30" autocomplete="username"></label>
-          <label>Contact phone (optional, unverified)<input name="contact_phone" type="tel" autocomplete="tel" placeholder="+91…" pattern="[+][1-9][0-9]{7,14}"></label>
-          <button id="edit-profile" type="button" class="nav-login">Edit profile</button>
-          <button id="save-profile" class="button button-primary" hidden>Save profile</button>
-          <button id="cancel-profile" type="button" hidden>Cancel</button>
-        </form>
-      </details>
+
       <details class="panel" id="subscription" hidden>
         <summary>My subscription</summary>
         <form id="plan" method="post">
@@ -166,16 +156,12 @@
         </div>
       </div>
       <div id="manage" hidden>
-        <form class="panel" method="post" data-route="farms">
-          <h2>Add farm</h2>
-          <label>Farm name<input required name="name" minlength="2" maxlength="160"></label>
-          <label>Location<input name="location" maxlength="255"></label>
-          <button class="button button-primary">Create farm</button>
-        </form>
+  
         <form class="panel" method="post" data-route="users">
           <h2>Add farmer</h2>
           <label>Full name<input required name="full_name" minlength="2" maxlength="160"></label>
           <label>Email<input required type="email" name="email"></label>
+          <label>Contact phone (optional, unverified)<input name="contact_phone" type="tel" autocomplete="tel" pattern="[+][1-9][0-9]{7,14}" placeholder="+91…"></label>
           <label>Initial password (include letters and digits)<input required type="password" name="password" autocomplete="new-password" minlength="12" maxlength="128"></label>
           <button class="button button-primary">Create account</button>
         </form>
@@ -196,20 +182,8 @@
         </form>
         <div id="assignments"></div>
       </details>
-      <details class="panel" id="history" hidden>
-        <summary>Recent activity</summary>
-        <button type="button" class="nav-login" id="refresh-audit">Refresh</button>
-        <ol id="activity"></ol>
-      </details>
-      <details class="panel" id="account">
-        <summary>Change password</summary>
-        <form id="change" method="post">
-          <label>Current password<input type="password" name="current_password" required autocomplete="current-password"></label>
-          <label>New password<input type="password" name="new_password" required minlength="12" maxlength="128" autocomplete="new-password"></label>
-          <small>Use at least 12 characters including letters and numbers.</small>
-          <button class="button button-primary">Save and sign out everywhere</button>
-        </form>
-      </details>
+
+
     </section>
   </main>
 </body>
