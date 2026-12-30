@@ -1,5 +1,5 @@
 const selector = id => document.getElementById(id);
-const service = "https://gis.apcrda.org/server/rest/services/APCRDAGIS/BBAS_GISMAP/MapServer/5/query";
+const service = "/api/v1/parcels/regional-lookup";
 function baseMap(container, center, zoom) {
   const map = L.map(container, {scrollWheelZoom:true}).setView(center, zoom);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -53,7 +53,7 @@ export function appendParcelMap(row, parcel) {
       }
       const ids = parcels.map(p=>p.regional_parcel_id).filter(Number.isSafeInteger);
       if (ids.length) {
-        const params = new URLSearchParams({f:"geojson",objectIds:ids.join(","),outSR:"4326",returnGeometry:"true",outFields:"objectid"});
+        const params = new URLSearchParams({ids:ids.join(",")});
         fetch(service + "?" + params, {credentials:"omit", signal:AbortSignal.timeout(10000)})
           .then(r=>r.json()).then(data=>{
             if (data.features?.length) L.geoJSON(data).addTo(map);
@@ -81,6 +81,9 @@ export function setupParcelForm(api, run, dashboard) {
   panel.ontoggle = () => {
     if (!panel.open) return;
     if (!map) {
+      fetch("/api/v1/parcels/regional-villages").then(r=>r.json()).then(names=>{
+        selector("regional-villages").replaceChildren(...names.map(name=>new Option(name)));
+      }).catch(()=>{});
       map = baseMap(selector("parcel-map"), [16.2,80.5], 6);
       map.on("click", e => setPin(e.latlng.lat, e.latlng.lng));
     }
@@ -119,21 +122,23 @@ export function setupParcelForm(api, run, dashboard) {
     const generation = request;
     const village = fields.village.value.trim(), survey = fields.survey.value.trim();
     if (!village || !survey) { status.textContent = "Enter a revenue village and survey number."; return; }
-    const literal = value => "'" + value.replaceAll("'", "''").toUpperCase() + "'";
-    const query = new URLSearchParams({f:"geojson", outSR:"4326", returnGeometry:"true",outFields:"objectid,rvillage,parcel_num",
-      where:"UPPER(rvillage)=" + literal(village) + " AND UPPER(parcel_num)=" + literal(survey), resultRecordCount:"10"});
+    const query = new URLSearchParams({district:fields.district.value, mandal:fields.mandal.value, village, survey});
     status.textContent = "Checking APCRDA survey parcels…";
     try {
       const response = await fetch(service + "?" + query, {signal:AbortSignal.timeout(15000),credentials:"omit"});
       const data = await response.json();
       if (generation !== request) return;
       if (!response.ok || !Array.isArray(data.features)) throw Error();
+      if (data.coverage === false) {
+        status.textContent = "Direct search covers indexed APCRDA villages in Guntur. Check the district, mandal and village spelling, or place a manual pin.";
+        return;
+      }
       status.textContent = data.features.length ? "Select a matching survey, check the boundary, then confirm the pin." :
         "No regional match. Check BhuNaksha and select your farm on the map.";
       for (const feature of data.features) {
         const button = document.createElement("button");
         button.type = "button";
-        button.textContent = feature.properties.rvillage + " · " + feature.properties.parcel_num;
+        button.textContent = village + " · " + feature.properties.parcel_num;
         button.onclick = () => {
           if (outline) map.removeLayer(outline);
           outline = L.geoJSON(feature).addTo(map);
