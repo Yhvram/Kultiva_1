@@ -101,6 +101,8 @@ def test_granted_developer_and_farmer_isolation(client, monkeypatch):
     assert len(client.get(dev + "farmers").json()) == 2
     farm = post(client, "developer/farms", farm={"name":"West"},password=password).json()["id"]
     assert post(client, "developer/assign", assignment=dict(user_id=first,farm_id=farm),password=password).status_code == 200
+    assert client.post(api+f"admin/memberships/{farm}/{first}/remove",headers=bearer(admin),json={}).status_code==404
+    assert post(client, "developer/monitor", farm_id=farm, admin_id=admin, password=password).status_code == 200
     path = api + f"farms/{farm}/crop"
     assert post(client, f"farms/{farm}/crop", crop="Rice").status_code == 403
     assert post(client, "developer/crop", farm_id=farm, change={"crop":"Rice"},password=password).status_code == 200
@@ -117,3 +119,30 @@ def test_granted_developer_and_farmer_isolation(client, monkeypatch):
     assert client.post(api+f"admin/accounts/{admin}",headers=bearer(admin),json={"active":False}).status_code==404
     assert client.post(api+f"admin/accounts/{first}",headers=bearer(admin),json={"active":False}).status_code==200
     assert client.get(api+"auth/me",headers=bearer(first)).status_code==401
+
+
+def test_parcel_monitoring_and_role_changes(client, monkeypatch):
+    from app.models import AccountLink, Farm, FarmMembership, utcnow
+    enroll(client, monkeypatch, ["farms"])
+    grower = account("farmer", "grower@example.org")
+    staff = account("farmer", "monitor@example.org")
+    with SessionLocal.begin() as db:
+        db.add(AccountLink(user_id=staff, email="monitor@example.org", pending=False, verified_at=utcnow(), issued_at=utcnow()))
+    submission = dict(district="Guntur", mandal="Test", village="Village", survey="12/3",
+                      land_use="Vegetable cultivation", latitude=16.3, longitude=80.4, confirmed=True)
+    farm = client.post(api+"parcels", headers=bearer(grower), json=submission).json()["id"]
+    assert client.post(api+"parcels", headers=bearer(grower), json=submission).json()["id"] == farm
+    results = client.get(dev+"staff-search", params={"q":"monitor@"}).json()
+    assert [u["id"] for u in results] == [staff]
+    change = dict(user_id=staff, enabled=True, password=password)
+    assert post(client, "developer/admin-access", **change).status_code == 200
+    assert client.get(api+"admin/farms", headers=bearer(staff)).status_code == 403
+    assert post(client, "developer/monitor", farm_id=farm, admin_id=staff, password=password).status_code == 200
+    with SessionLocal.begin() as db:
+        db.get(User, staff).mfa_enabled = True
+    visible = client.get(api+"admin/farms", headers=bearer(staff)).json()
+    assert len(visible) == 1 and visible[0]["parcel"]["survey"] == "12/3"
+    assert post(client, "developer/admin-access", **dict(change,enabled=False)).status_code == 200
+    with SessionLocal() as db:
+        assert db.get(Farm, farm).monitor_id is None
+        assert db.query(FarmMembership).filter_by(user_id=grower, farm_id=farm).count() == 1

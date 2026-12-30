@@ -95,6 +95,7 @@ el("proof").onsubmit = event => {
     await api("developer/" + path, {...data, password});
     if (path === "farms") el("create").reset();
     await refresh(true);
+    if (path === "admin-access") await searchStaff();
     await events("audit");
     el("status").textContent = translate("Changes saved.");
     el("status").scrollIntoView({block:"nearest"});
@@ -110,11 +111,12 @@ el("policy").onsubmit = event => {
 };
 async function loadFarms() {
   const selected = el("farm").value;
-  const [list,people] = await Promise.all([api("farms"),api("developer/farmers")]);
+  const [list,people,admins] = await Promise.all([api("farms"),api("developer/farmers"),api("developer/monitors")]);
   farms = list;
   const option = item => new Option(item.name + " (#" + item.id + ")",item.id);
   el("farm").replaceChildren(new Option(translate("Select a farm"),""),...list.map(option));
   el("farmer").replaceChildren(new Option(translate("Select a farmer"),""),...people.map(option));
+  el("monitor").replaceChildren(new Option("Unassigned", ""), ...admins.map(option));
   el("farm").value = selected;
   el("farm").onchange();
 }
@@ -123,6 +125,16 @@ el("farm").onchange = () => {
   el("selected-farm").hidden = !farm;
   el("crop").elements.crop.value = farm?.crop || "";
   el("plan").textContent = "";
+  el("monitor").value = farm?.monitor_id || "";
+  el("farm-location").textContent = farm?.location || "";
+  if (farm?.parcel) {
+    const link = document.createElement("a");
+    link.href = "https://www.openstreetmap.org/?mlat=" + farm.parcel.latitude + "&mlon=" + farm.parcel.longitude;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = " · View submitted location ↗";
+    el("farm-location").append(link);
+  }
 };
 el("create").onsubmit = event => {
   event.preventDefault();
@@ -142,6 +154,16 @@ el("crop").onsubmit = event => {
 el("estimate").onclick = () => run(async () => {
   const id = el("farm").value;
   el("plan").textContent = "";
+  el("monitor").value = farm?.monitor_id || "";
+  el("farm-location").textContent = farm?.location || "";
+  if (farm?.parcel) {
+    const link = document.createElement("a");
+    link.href = "https://www.openstreetmap.org/?mlat=" + farm.parcel.latitude + "&mlon=" + farm.parcel.longitude;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = " · View submitted location ↗";
+    el("farm-location").append(link);
+  }
   const data = await api("farms/" + id + "/recommendations");
   if (el("farm").value === id) el("plan").textContent = [data.source, data.model_version,
     new Date(data.expires_at).toLocaleString(), ...data.zones.map(z => z.zone + " " + z.hours + " h")].join(" · ");
@@ -175,3 +197,26 @@ run(async () => { await refresh(true); await events("audit"); });
 setInterval(() => {
   if (!document.hidden && !leaving) refresh().catch(() => { if (!leaving) el("checked").textContent = "Connection lost. Refresh to retry."; });
 }, 60000);
+
+async function searchStaff() {
+  const list = el("staff-results");
+  list.replaceChildren();
+  const users = await api("developer/staff-search?q=" + encodeURIComponent(el("staff-search").elements.q.value.trim()));
+  if (!users.length) list.textContent = "No matching accounts.";
+  for (const user of users) {
+    const row = document.createElement("p");
+    const label = user.full_name + " · " + user.email;
+    const button = document.createElement("button");
+    const enabled = user.role !== "admin";
+    button.textContent = enabled ? "Grant admin access" : "Remove admin access";
+    button.onclick = () => review("admin-access", {user_id:user.id, enabled}, button.textContent + " · " + label);
+    row.append(label + " ", button);
+    list.append(row);
+  }
+}
+el("staff-search").onsubmit = event => { event.preventDefault(); run(searchStaff); };
+el("monitor-form").onsubmit = event => {
+  event.preventDefault();
+  review("monitor",{farm_id:Number(el("farm").value), admin_id:Number(el("monitor").value) || null},
+    el("farm").selectedOptions[0].text + " → " + el("monitor").selectedOptions[0].text);
+};

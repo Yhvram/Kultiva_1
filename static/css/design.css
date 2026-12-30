@@ -298,3 +298,6 @@ details p,#welcome p{line-height:1.6;color:var(--muted)}
 #quote textarea {box-sizing:border-box;width:100%;max-width:100%;min-width:0;resize:vertical;font-size:1rem;line-height:1.5}
 .main-nav a[hidden] {display:none}
 .main-nav .nav-login {max-width:20ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.survey-map {height: min(48vh,350px);min-height:220px;width:100%;background:var(--cream);isolation:isolate}
+#parcel-form {max-width:44rem}
+#parcel-form input[type=checkbox] {width:auto}

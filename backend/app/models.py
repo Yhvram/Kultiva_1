@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import event, BigInteger, Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint, Text, Index, func, false, true
+from sqlalchemy import event, JSON, BigInteger, Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint, Text, Index, func, false, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 
@@ -49,6 +49,9 @@ class User(Base):
 
 class Farm(Base):
     __tablename__ = "farms"
+    monitor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), index=True)
+    parcel: Mapped[dict | None] = mapped_column(JSON)
+    submission_key: Mapped[str | None] = mapped_column(String(64), unique=True)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     name: Mapped[str] = mapped_column(String(160), nullable=False)

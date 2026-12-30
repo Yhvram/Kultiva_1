@@ -20,7 +20,9 @@ def farm_reader(user: User = Depends(staff_or_farmer)):
 
 def accessible_farms(user: User):
     query = select(Farm)
-    if user.role in {"admin", "developer"}:
+    if user.role == "admin":
+        return query.where(Farm.monitor_id == user.id)
+    if user.role == "developer":
         return query
     return query.join(FarmMembership).where(FarmMembership.user_id == user.id)
 

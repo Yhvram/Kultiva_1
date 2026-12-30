@@ -9,7 +9,7 @@ from app.database import get_db
 from app.models import AccountLink, User, PlatformControls
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
-from app.routers import accounts, admin, auth, brain, external, farms, public, developer, workspace
+from app.routers import accounts, admin, auth, brain, external, farms, public, developer, workspace, parcels
 
 from contextlib import asynccontextmanager
 from app.database import SessionLocal
@@ -65,6 +65,7 @@ async def security_headers(request, call_next):
         response.headers["Cache-Control"] = "no-store"
     return response
 
+app.include_router(parcels.router, prefix="/api/v1")
 app.include_router(developer.router, prefix="/api/v1")
 app.include_router(workspace.router, prefix="/api/v1")
 app.include_router(accounts.router, prefix="/api/v1")

@@ -51,7 +51,8 @@ def test_farmer_only_sees_assigned_farms(client):
 
     admin_farms = client.get("/api/v1/farms", headers=auth_header(admin_id))
     assert admin_farms.status_code == 200
-    assert len(admin_farms.json()) == 2
+    assert admin_farms.json() == []
+    assert client.get(f"/api/v1/farms/{other_id}", headers=auth_header(admin_id)).status_code == 404
 
 
 def test_farmer_cannot_create_farm(client):

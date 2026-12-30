@@ -33,12 +33,12 @@ class Signup(Contact):
 
 # Decimal strings keep the browser and API on the same conversion factor and bounds.
 AREA_POLICY = {
-    "ac": {"factor": "1", "min": "1", "max": "1000000", "places": 2},
-    "ha": {"factor": "2.4710538147", "min": "1", "max": "404685.64224", "places": 5},
-    "sqyd": {"factor": "1", "divisor": "4840", "min": "1", "max": "4840000000", "places": 5},
-    "gunta": {"factor": "1", "divisor": "40", "min": "1", "max": "40000000", "places": 5},
-    "sqft": {"factor": "1", "divisor": "43560", "min": "1", "max": "43560000000", "places": 5},
-    "cent": {"factor": "1", "divisor": "100", "min": "1", "max": "100000000", "places": 5},
+    "ac": {"factor": "1", "min": "0.1", "max": "1000000", "places": 2},
+    "ha": {"factor": "2.4710538147", "min": "0.1", "max": "404685.64224", "places": 5},
+    "sqyd": {"factor": "1", "divisor": "4840", "min": "0.1", "max": "4840000000", "places": 5},
+    "gunta": {"factor": "1", "divisor": "40", "min": "0.1", "max": "40000000", "places": 5},
+    "sqft": {"factor": "1", "divisor": "43560", "min": "0.1", "max": "43560000000", "places": 5},
+    "cent": {"factor": "1", "divisor": "100", "min": "0.1", "max": "100000000", "places": 5},
 }
 
 

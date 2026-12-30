@@ -1,5 +1,13 @@
 # Cultinex changelog
 
+## 1.0.7
+
+Add fractional pricing, pumping savings, profile editing, Andhra Pradesh survey submissions and scoped farm monitoring.
+
+### Rollback
+
+Keep the additive database columns. Rolling back the server restores the earlier broad administrator farm access; restrict staff access before rollback.
+
 ## 1.0.6
 
 Calculate quotes in the entered units, link profile preferences to pricing, and manage developer grants in the database.
