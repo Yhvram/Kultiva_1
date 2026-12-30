@@ -3,7 +3,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -158,3 +158,14 @@ def monitored_estimate(farm: Farm = Depends(monitored_farm), db: Session = Depen
 def monitored_crop(data: Crop, farm: Farm = Depends(monitored_farm), actor: User = Depends(require_admin),
                    db: Session = Depends(get_db)):
     return save_crop(db, actor, farm, data.crop)
+
+@router.post("/admin/farms/{farm_id}/delete", dependencies=[Depends(writable)])
+def delete_farm(farm_id: int, actor: User = Depends(require_admin), db: Session = Depends(get_db)):
+    farm = db.scalar(select(Farm).where(Farm.id == farm_id, Farm.monitor_id == actor.id).with_for_update())
+    if not farm:
+        raise HTTPException(404, "Assigned farm not found.")
+    db.execute(delete(FarmMembership).where(FarmMembership.farm_id == farm.id))
+    record_audit(db, actor, "farm.deleted", "farm", farm.id)
+    db.delete(farm)
+    db.commit()
+    return {"deleted": True}

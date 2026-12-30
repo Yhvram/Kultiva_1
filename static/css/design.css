@@ -302,7 +302,7 @@ details p,#welcome p{line-height:1.6;color:var(--muted)}
 #parcel-form {max-width:44rem}
 #parcel-form input[type=checkbox] {width:auto}
 #cancel-profile,#parcel-panel button,.map-size {background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:.5em .8em}
-#parcel-panel summary {color:var(--ink);cursor:pointer}
+
 #parcel-form label:has([name=confirmed]) {display:flex;align-items:center;gap:.6em}
 #parcel-form input[name=confirmed] {min-height:0;width:1rem;height:1rem;padding:0;flex:none}
 .survey-map.expanded-map {height:76vh}

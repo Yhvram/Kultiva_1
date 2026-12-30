@@ -140,9 +140,9 @@ async function dashboard() {
   if ((admin || developer) && !user.mfa_enabled) return show("enroll");
   viewer = user;
   el("back-profile").hidden = !admin;
-  el("back-profile").onclick = () => { el("profile-panel").open = true; };
-  if (location.hash === "#profile-panel") el("profile-panel").open = true;
-  el("parcel-panel").hidden = developer;
+  el("back-profile").onclick = () => { document.querySelector(".preferences").click(); el("profile-panel").open = true; };
+
+  el("parcel-panel").hidden = !admin;
   el("parcel-owner").hidden = !admin;
   el("parcel-farmer").disabled = !admin;
   editProfile(false);
@@ -162,6 +162,9 @@ async function dashboard() {
   el("choices").replaceChildren(new Option(translate("Select a farm"), ""));
   el("heading").textContent = translate("My farms");
   show("dashboard");
+  const settingsDialog = document.querySelector("dialog[aria-labelledby=settings-heading]");
+  if (settingsDialog) for (const id of ["profile-panel","account"]) settingsDialog.insertBefore(el(id), settingsDialog.lastElementChild);
+  if (location.hash === "#profile-panel") { history.replaceState(null, "", location.pathname + location.search); el("back-profile").onclick(); }
   if (developer) {
     el("role").textContent = "DEVELOPER";
     const link = document.createElement("a");
@@ -210,13 +213,40 @@ async function dashboard() {
     crop.innerHTML = '<label><span></span><input name="crop" maxlength="100"></label><button class="nav-login"></button>';
     crop.querySelector("span").textContent = translate("Crop");
     crop.elements.crop.value = farm.crop || "";
-    crop.querySelector("button").textContent = translate("Save crop");
+    const save = crop.querySelector("button");
+    const edit = document.createElement("button"), cancel = document.createElement("button");
+    edit.type = cancel.type = "button";
+    edit.textContent = translate("Edit");
+    cancel.textContent = translate("Cancel");
+    save.textContent = translate("Save crop");
+    crop.append(edit, cancel);
+    function editCrop(editing) {
+      crop.elements.crop.readOnly = !editing;
+      edit.hidden = editing;
+      save.hidden = cancel.hidden = !editing;
+      crop.elements.crop.value = farm.crop || "";
+    }
+    edit.onclick = () => { editCrop(true); crop.elements.crop.focus(); };
+    cancel.onclick = () => editCrop(false);
+    editCrop(false);
     submit(crop, async data => {
+      if (crop.elements.crop.readOnly) return;
       const saved = await api((admin ? "admin/farms/" : "farms/") + farm.id + "/crop", {crop: data.crop.trim() || null});
-      crop.elements.crop.value = saved.crop || "";
+      farm.crop = saved.crop;
+      editCrop(false);
       message("Crop saved.");
     });
     row.append(crop);
+    if (admin) {
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = "Delete farm";
+      remove.onclick = () => {
+        if (window.confirm("Permanently delete " + farm.name + " and its assignments?"))
+          run(async () => { await api("admin/farms/" + farm.id + "/delete", {}); await dashboard(); });
+      };
+      row.append(remove);
+    }
     el("farms").append(row);
     const title = farm.name + " (#" + farm.id + ")";
     el("picker").add(new Option(title, farm.id));
@@ -287,6 +317,7 @@ function submit(form, action) {
 
 submit(el("change"), async data => {
   await api("auth/password/change", data);
+  document.querySelector("dialog[open]")?.close();
   signedOut();
   channel?.postMessage("changed");
   message("Password changed. Sign in again.");
@@ -329,6 +360,7 @@ el("saved").onclick = signedOut;
 el("reload").onclick = () => run(dashboard);
 el("logout").onclick = () => run(async () => {
   await api("auth/logout", {});
+  document.querySelector("dialog[open]")?.close();
   signedOut();
   channel?.postMessage("changed");
   message("Signed out.");

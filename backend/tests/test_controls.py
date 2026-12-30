@@ -130,8 +130,10 @@ def test_parcel_monitoring_and_role_changes(client, monkeypatch):
         db.add(AccountLink(user_id=staff, email="monitor@example.org", pending=False, verified_at=utcnow(), issued_at=utcnow()))
     submission = dict(district="Guntur", mandal="Test", village="Village", survey="12/3",
                       land_use="Vegetable cultivation", latitude=16.3, longitude=80.4, confirmed=True)
-    farm = client.post(api+"parcels", headers=bearer(grower), json=submission).json()["id"]
-    assert client.post(api+"parcels", headers=bearer(grower), json=submission).json()["id"] == farm
+    assert client.post(api+"parcels", headers=bearer(grower), json=submission).status_code == 403
+    creator = account("admin", "creator@example.org")
+    submission["farmer_id"] = grower
+    farm = client.post(api+"parcels", headers=bearer(creator), json=submission).json()["id"]
     results = client.get(dev+"staff-search", params={"q":"monitor@"}).json()
     assert [u["id"] for u in results] == [staff]
     change = dict(user_id=staff, enabled=True)
@@ -164,14 +166,21 @@ def test_account_quote_uses_profile_and_groups_surveys(client):
     assert client.post(api+"account/inquiries", headers=headers, json=quote).status_code == 201
     parcel = dict(district="Guntur", mandal="Test", village="Village", survey="3", land_use="Cultivable",
                   latitude=16.3, longitude=80.4, confirmed=True)
+    staff = account("admin", "manager@example.org")
+    headers = bearer(staff)
+    parcel["farmer_id"] = grower
     farm = client.post(api+"parcels", headers=headers, json=dict(parcel,farm_name="North")).json()["id"]
     extra = dict(parcel, farm_id=farm, survey="4")
     for _ in range(2):
         assert client.post(api+"parcels", headers=headers, json=extra).status_code == 200
     other = account("farmer", "other-farm@example.org")
-    assert client.post(api+"parcels", headers=bearer(other), json=extra).status_code == 404
+    assert client.post(api+"parcels", headers=bearer(other), json=extra).status_code == 403
     with SessionLocal() as db:
         saved = db.get(Farm, farm)
         assert saved.name == "North" and len(saved.parcel["additional"]) == 1
         lead = db.query(PricingInquiry).one()
         assert (lead.account_id, lead.email, lead.contact_phone) == (grower, "quote@example.org", profile["contact_phone"])
+    delete_url = api + f"admin/farms/{farm}/delete"
+    assert client.post(delete_url, headers=bearer(other)).status_code == 403
+    assert client.post(delete_url, headers=bearer(account("admin","separate@example.org"))).status_code == 404
+    assert client.post(delete_url, headers=headers).status_code == 200

@@ -95,6 +95,15 @@ def check(browser, origin, mailbox, width):
     page.click("#mfa summary")
     submit("#login", email=f"admin{width}@example.org", password=password, otp=totp.now())
     page.get_by_text("Crops · Rice", exact=False).first.wait_for()
+    page.click("#parcel-panel summary")
+    page.select_option("#parcel-form [name=district]", "Prakasam")
+    page.wait_for_function("Array.from(document.querySelector('[name=mandal]').options).some(o => o.value === 'Tangutur')")
+    page.select_option("#parcel-form [name=mandal]", "Tangutur")
+    page.select_option("#parcel-form [name=village]", "Konijedu")
+    assert page.locator("#parcel-form [name=land_use]").count() == 0
+    page.select_option("#parcel-form [name=district]", "Guntur")
+    assert page.input_value("#parcel-form [name=village]") == ""
+    page.click("#parcel-panel summary")
     submit("[data-route=farms]", name=f"Farm {width}", location="South")
     page.get_by_text(f"Farm {width}", exact=True).first.wait_for()
     page.select_option("#growers", label="Farm Owner · " + email)
@@ -108,18 +117,12 @@ def check(browser, origin, mailbox, width):
     assert page.locator("#farms article").count() == 1
     assert not page.is_visible("#manage")
     assert not page.locator('#staff-tools a').count()
+    page.get_by_role("button", name="Edit", exact=True).click()
     page.fill("#farms [name=crop]", "Rice")
-    page.click("#farms .crop-form button")
+    page.get_by_role("button", name="Save crop").click()
     page.wait_for_function("document.querySelector('#status').textContent.includes('Crop saved')")
-    page.click("#parcel-panel summary")
-    page.select_option("#parcel-form [name=district]", "Prakasam")
-    page.wait_for_function("Array.from(document.querySelector('[name=mandal]').options).some(o => o.value === 'Tangutur')")
-    page.select_option("#parcel-form [name=mandal]", "Tangutur")
-    page.select_option("#parcel-form [name=village]", "Konijedu")
-    assert page.locator("#parcel-form [name=land_use]").count() == 0
-    page.select_option("#parcel-form [name=district]", "Guntur")
-    assert page.input_value("#parcel-form [name=village]") == ""
-    page.click("#parcel-panel summary")
+    assert page.locator("#parcel-panel").is_hidden()
+    page.click(".preferences")
     page.click("#profile-panel summary")
     assert page.locator("#profile [name=username]").evaluate("x => x.readOnly")
     page.click("#edit-profile")
