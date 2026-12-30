@@ -109,6 +109,7 @@ def check(browser, origin, mailbox, width):
     page.select_option("#parcel-form [name=village]", "Konijedu")
     page.select_option("#parcel-farmer", label="Farm Owner · " + email)
     page.fill("#parcel-form [name=farm_name]", f"Farm {width}")
+    page.route("**/static/data/ap-survey-tiles.json", lambda route: route.fulfill(json=[]))
     page.route("**/parcels/regional-lookup?**", lambda route: route.fulfill(json={"features": []}))
     page.fill("#parcel-form [name=survey]", "101")
     page.wait_for_function("document.querySelector('#parcel-result').textContent.includes('No regional match')")
