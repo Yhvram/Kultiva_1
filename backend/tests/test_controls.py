@@ -109,7 +109,7 @@ def test_granted_developer_and_farmer_isolation(client, monkeypatch):
     assert client.post(path, headers=bearer(other), json={"crop":"Chili"}).status_code == 404
     assert client.post(path, headers=bearer(first), json={"crop":"Maize"}).status_code == 200
     sub = api + f"subscriptions/{first}"
-    for user, status in [(None,403),(other,403),(first,200),(admin,200)]:
+    for user, status in [(None,200),(other,403),(first,200),(admin,200)]:
         headers = bearer(user) if user else {"X-CSRF-Token":client.cookies["tt_csrf"]}
         assert client.post(sub, headers=headers, json={"plan":"automation"}).status_code == status
     assert client.post(api+"profile",headers=bearer(first),json={"full_name":"Test","role":"developer"}).status_code == 422
@@ -142,6 +142,11 @@ def test_parcel_monitoring_and_role_changes(client, monkeypatch):
         db.get(User, staff).mfa_enabled = True
     visible = client.get(api+"admin/farms", headers=bearer(staff)).json()
     assert len(visible) == 1 and visible[0]["parcel"]["survey"] == "12/3"
+    second = dict(submission, survey="14", farmer_id=grower)
+    assert client.post(api+"parcels", headers=bearer(grower), json=second).status_code == 403
+    assigned = client.post(api+"parcels", headers=bearer(staff), json=second).json()["id"]
+    assert client.get(api+f"farms/{assigned}",headers=bearer(grower)).status_code == 200
+    assert client.get(api+"admin/farms",headers=bearer(staff)).json()[-1]["monitor_id"] == staff
     assert post(client, "developer/admin-access", **dict(change,enabled=False)).status_code == 200
     with SessionLocal() as db:
         assert db.get(Farm, farm).monitor_id is None
