@@ -42,9 +42,7 @@ def check(browser, origin, mailbox, width):
     page.wait_for_function("document.querySelector('#monthly').textContent.includes('1,000')")
     page.fill("#quote [name=area]", "0.5")
     assert page.inner_text("#monthly") == "₹50.00"
-    page.fill("#saved-hours", "3")
-    page.fill("#hour-cost", "60")
-    assert "₹180.00" in page.inner_text("#savings")
+    assert "Total ₹150.00" in page.inner_text("#savings")
     page.fill("#quote [name=area]", "10")
     page.check("[value=automation]")
     page.click("#quote summary")

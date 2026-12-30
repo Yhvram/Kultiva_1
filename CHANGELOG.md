@@ -1,5 +1,13 @@
 # Cultinex changelog
 
+## 1.0.8
+
+Claim signup identifiers at verification, improve survey mapping and staff workflows, and show area-based seasonal savings.
+
+### Rollback
+
+Keep the additive schema. Reconcile outstanding verification requests before restoring v1.0.7.
+
 ## 1.0.7
 
 Add fractional pricing, pumping savings, profile editing, Andhra Pradesh survey submissions and scoped farm monitoring.

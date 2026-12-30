@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import event, JSON, BigInteger, Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint, Text, Index, func, false, true
+from sqlalchemy import text as sql_text, event, JSON, BigInteger, Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint, Text, Index, func, false, true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 
@@ -121,8 +121,11 @@ class PricingInquiry(Base):
 
 
 class AccountLink(Base):
+    pending_username: Mapped[str | None] = mapped_column(String(30))
     """One outstanding account action per user, plus email confirmation state."""
     __tablename__ = "account_links"
+    __table_args__ = (Index("uq_pending_signup_email", "email", unique=True,
+                            postgresql_where=sql_text("pending"), sqlite_where=sql_text("pending")),)
 
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     email: Mapped[str] = mapped_column(String(255))

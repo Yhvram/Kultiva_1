@@ -92,8 +92,9 @@
         <a href="#manage" hidden>Manage</a><a href="#inbox" hidden>Inquiries</a>
         <a href="farmer.html">View demo</a>
       </nav>
-      <details class="panel" id="parcel-panel" hidden><summary>Submit Andhra Pradesh land</summary>
+      <details class="panel" id="parcel-panel" hidden><summary>Select your field by survey number</summary>
         <form id="parcel-form">
+          <label id="parcel-owner" hidden>Farmer<select id="parcel-farmer" name="farmer_id" required disabled></select></label>
           <label>District<select name="district" required><option value="">Select district</option><option>Alluri Sitharama Raju</option><option>Anakapalli</option><option>Ananthapur</option><option>Annamayya</option><option>Bapatla</option><option>Chittoor</option><option>Dr B R Ambedkar Konaseema</option><option>East Godavari</option><option>Eluru</option><option>Guntur</option><option>Kakinada</option><option>Krishna</option><option>Kurnool</option><option>Markapuram</option><option>NTR</option><option>Nandyal</option><option>Palnadu</option><option>Parvathipuram Manyam</option><option>Polavaram</option><option>Prakasam</option><option>Sri Potti Sriramulu Nellore</option><option>Sri Sathya Sai</option><option>Srikakulam</option><option>Tirupati</option><option>Visakhapatnam</option><option>Vizianagaram</option><option>West Godavari</option><option>YSR Kadapa</option></select></label>
           <label>Mandal<input name="mandal" required maxlength="65"></label>
           <label>Revenue village<input name="village" required maxlength="65"></label>

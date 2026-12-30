@@ -10,10 +10,10 @@ from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.controls import controls, registration_open, writable
-from app.routers.accounts import issue, send_code
+from app.routers.accounts import issue, send_code, pending_user
 from app.database import get_db
 from app.dependencies import require_admin
-from app.models import AccountLink, PricingInquiry, User
+from app.models import AccountLink, PricingInquiry, User, utcnow
 from app.security import hash_password, verify_password
 
 router = APIRouter(tags=["Registration and pricing"])
@@ -74,37 +74,43 @@ def signup(payload: Signup, tasks: BackgroundTasks, db: Session = Depends(get_db
         hashed = hash_password(payload.password)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
-    user = User(full_name=payload.full_name, username=payload.username, email=payload.email.lower(),
-                password_hash=hashed, role="farmer")
-    verify_email = settings.mail_enabled_for(user.email)
+    email = payload.email.lower()
+    verify_email = settings.mail_enabled_for(email)
     if not verify_email and (settings.environment.lower() == "production" or settings.mail_enabled):
         raise HTTPException(503, "Email verification is unavailable for this address.")
-    issued = None
-    db.add(user)
-    try:
-        db.flush()
-        if verify_email:
-            issued = issue(db, user, "verify", pending=True)
-        db.commit()
-    except IntegrityError as exc:
-        db.rollback()
-        existing = db.scalar(select(User).where(User.email == payload.email.lower()).with_for_update())
-        link = db.get(AccountLink, existing.id) if existing else None
-        if (link and link.pending and existing.is_active and existing.has_password
-                and existing.role == "farmer" and verify_password(payload.password, existing.password_hash)):
-            issued = issue(db, existing, "verify")
+    for attempt in range(2):
+        if db.scalar(select(User.id).where(User.email == email)):
+            raise HTTPException(409, "Account already exists. Please log in.")
+        if payload.username and db.scalar(select(User.id).where(func.lower(User.username) == payload.username.lower())):
+            raise HTTPException(409, "Username already taken. Choose another.")
+        try:
+            user = pending_user(db, email) if verify_email else None
+            if user is None:
+                user = User(full_name=payload.full_name, email=None if verify_email else email,
+                            username=None if verify_email else payload.username, password_hash=hashed, role="farmer")
+                db.add(user)
+                db.flush()
+                if verify_email:
+                    link = AccountLink(user_id=user.id, email=email, pending=True, pending_username=payload.username)
+                    db.add(link)
+                    link.issued_at = utcnow()
+                    db.flush()
+            elif verify_email:
+                link = db.get(AccountLink, user.id)
+                if not verify_password(payload.password, user.password_hash) or link.pending_username != payload.username:
+                    link.issued_at = None
+                    user.password_hash = hashed
+                user.full_name = payload.full_name
+                link.pending_username = payload.username
+            issued = issue(db, user, "verify") if verify_email else None
             db.commit()
-            send_code(existing.email, issued)
-            return {"verification_required": True, "message": "Check your email to verify your account before signing in."}
-        if existing:
-            raise HTTPException(409, "Account already exists. Please log in.") from exc
-        if payload.username and db.scalar(select(User.id).where(
-            func.lower(User.username) == payload.username.lower()
-        )):
-            raise HTTPException(409, "Username already taken. Choose another.") from exc
-        raise HTTPException(409, "Unable to register this email. Try signing in.") from exc
+            break
+        except IntegrityError:
+            db.rollback()
+            if attempt:
+                raise HTTPException(409, "Registration changed. Please retry.") from None
     if verify_email:
-        send_code(user.email, issued)
+        send_code(email, issued)
         return {"verification_required": True, "message": "Check your email to verify your account before signing in."}
     return {"message": "Account created. Sign in to continue."}
 

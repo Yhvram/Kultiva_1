@@ -135,3 +135,18 @@ def test_failed_delivery_keeps_account_pending(client, outbox, monkeypatch):
     monkeypatch.setattr(accounts, "deliver", lambda *args: False)
     assert client.post(AUTH + "signup", json=SIGNUP).status_code == 503
     assert client.post(AUTH + "login", json=LOGIN).status_code == 403
+
+
+def test_corrected_signup_only_claims_verified_identity(client, outbox):
+    from app.models import User
+
+    original = dict(SIGNUP, username="FarmHandle")
+    corrected = dict(original, email="correct@example.org")
+    for signup in (original, corrected):
+        assert client.post(AUTH + "signup", json=signup).status_code == 201
+    with SessionLocal() as db:
+        assert not any(u.email or u.username for u in db.scalars(select(User)))
+    confirm = dict(email=corrected["email"], password=LOGIN["password"], code=outbox[-1][2])
+    assert client.post(AUTH+"verify-email", json=confirm).status_code == 200
+    assert client.post(AUTH+"verify-email", json=dict(confirm,email=original["email"],code=outbox[0][2])).status_code == 409
+    assert client.post(AUTH+"login", json=LOGIN).status_code == 403

@@ -67,6 +67,7 @@ async function refresh(initial = false) {
   }
   el("checked").textContent = new Date().toLocaleString();
   el("release").textContent = [status.environment, "v" + status.version, status.build].join(" · ");
+  await searchStaff();
   if (initial) {
     revision = status.controls.revision;
     const form = el("policy");
@@ -95,7 +96,7 @@ el("proof").onsubmit = event => {
     await api("developer/" + path, {...data, password});
     if (path === "farms") el("create").reset();
     await refresh(true);
-    if (path === "admin-access") await searchStaff();
+
     await events("audit");
     el("status").textContent = translate("Changes saved.");
     el("status").scrollIntoView({block:"nearest"});
@@ -198,23 +199,31 @@ setInterval(() => {
   if (!document.hidden && !leaving) refresh().catch(() => { if (!leaving) el("checked").textContent = "Connection lost. Refresh to retry."; });
 }, 60000);
 
-async function searchStaff() {
-  const list = el("staff-results");
-  list.replaceChildren();
-  const users = await api("developer/staff-search?q=" + encodeURIComponent(el("staff-search").elements.q.value.trim()));
-  if (!users.length) list.textContent = "No matching accounts.";
-  for (const user of users) {
-    const row = document.createElement("p");
-    const label = user.full_name + " · " + user.email;
-    const button = document.createElement("button");
-    const enabled = user.role !== "admin";
-    button.textContent = enabled ? "Grant admin access" : "Remove admin access";
-    button.onclick = () => review("admin-access", {user_id:user.id, enabled}, button.textContent + " · " + label);
-    row.append(label + " ", button);
-    list.append(row);
-  }
+let staffRows = [];
+function renderStaff() {
+  const picker = el("staff-picker"), selected = picker.value;
+  const term = el("staff-filter").value.trim().toLowerCase();
+  const options = staffRows.filter(u => [u.full_name,u.email,u.phone].join(" ").toLowerCase().includes(term));
+  picker.replaceChildren(new Option(options.length ? "Select a registered user" : "No matching users", ""),
+    ...options.map(u => new Option(u.full_name + " · " + (u.email || u.phone || u.id) + " · " + u.role, u.id)));
+  picker.value = options.some(u => String(u.id) === selected) ? selected : "";
+  picker.onchange();
 }
-el("staff-search").onsubmit = event => { event.preventDefault(); run(searchStaff); };
+async function searchStaff() {
+  staffRows = await api("developer/staff-search");
+  renderStaff();
+}
+el("staff-filter").oninput = renderStaff;
+el("staff-picker").onchange = () => {
+  const u = staffRows.find(u => String(u.id) === el("staff-picker").value);
+  el("staff-action").disabled = !u;
+  el("staff-action").textContent = u?.role === "admin" ? "Remove admin access" : "Grant admin access";
+};
+el("staff-action").onclick = () => {
+  const user = staffRows.find(u => String(u.id) === el("staff-picker").value);
+  if (user) review("admin-access",{user_id:user.id,enabled:user.role !== "admin"},
+    el("staff-action").textContent + " · " + user.full_name + " · " + (user.email || user.id));
+};
 el("monitor-form").onsubmit = event => {
   event.preventDefault();
   review("monitor",{farm_id:Number(el("farm").value), admin_id:Number(el("monitor").value) || null},
