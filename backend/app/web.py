@@ -25,7 +25,7 @@ def admin_console():
 
 @app.get("/app/{page}", include_in_schema=False)
 def dashboard(page: str):
-    if page not in {"about.html", "access.html", "signup.html", "workspace.html", "farmer.html"}:
+    if page not in {"profile.html", "change-password.html", "about.html", "access.html", "signup.html", "workspace.html", "farmer.html"}:
         raise HTTPException(404)
     return FileResponse(ROOT / "app" / page, headers={"Cache-Control": "no-store"})
 

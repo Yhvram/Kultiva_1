@@ -16,6 +16,7 @@ class UserCreate(BaseModel):
     email: EmailStr
     full_name: str = Field(min_length=2, max_length=160, pattern=r"\S.*\S")
     password: str = Field(min_length=12, max_length=128)
+    contact_phone: str | None = Field(None, pattern=r"^\+[1-9][0-9]{7,14}$")
     role: str = Field(default="farmer", pattern="^farmer$")
 
 

@@ -1,5 +1,13 @@
 # Cultinex changelog
 
+## 1.0.10
+
+Dedicated account settings pages and streamlined administrator farm and contact controls.
+
+### Rollback
+
+Restore v1.0.9. No database migration is required.
+
 ## 1.0.9
 
 Staging review for account quotes, contact details, live directories and grouped farm surveys.

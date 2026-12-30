@@ -308,3 +308,6 @@ details p,#welcome p{line-height:1.6;color:var(--muted)}
 .survey-map.expanded-map {height:76vh}
 #staff-tools:not(:empty) {display:flex;flex-wrap:wrap;gap:1rem}
 #back-profile {text-decoration:underline;text-underline-offset:3px}
+
+.settings-link {display:block;margin-top:18px;border:1px solid var(--line);border-radius:6px;padding:12px;background:var(--paper);color:var(--ink);font-size:16px}
+.settings-link[hidden]{display:none}

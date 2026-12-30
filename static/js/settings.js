@@ -419,17 +419,14 @@ saved. Thank you for contacting Cultinex.|सहेजी गई। Cultinex स
       <label>Appearance<select name="theme">
         <option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
       </select></label>
+      <a class="settings-link" href="/app/profile.html" hidden>My profile</a>
+      <a class="settings-link" href="/app/change-password.html" hidden>Change password</a>
       <button class="button button-primary">Done</button>`;
     document.body.append(dialog);
     trigger.onclick = () => {
-      const dashboard = document.getElementById("dashboard");
-      for (const id of ["profile-panel", "account"]) {
-        const panel = document.getElementById(id);
-        if (dashboard && panel) {
-          if (!dashboard.hidden) dialog.insertBefore(panel, dialog.lastElementChild);
-          else dashboard.append(panel);
-        }
-      }
+      const links = dialog.querySelectorAll(".settings-link");
+      links[0].hidden = !document.body.dataset.accountSettings;
+      links[1].hidden = document.body.dataset.accountSettings !== "password";
       if (!dialog.open) dialog.showModal();
     };
     document.addEventListener("click", event => {
