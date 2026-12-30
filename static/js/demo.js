@@ -19,3 +19,13 @@ for (const zone of zones) zone.onclick = () => {
 };
 window.addEventListener("kultiva-settings", updateDemo);
 updateDemo();
+
+async function openAssignedFields() {
+  try {
+    const session = await fetch("/api/v1/auth/me", {cache:"no-store"});
+    if (!session.ok || (await session.json()).role !== "farmer") return;
+    const response = await fetch("/api/v1/farms", {cache:"no-store"});
+    if (response.ok && (await response.json()).length) location.replace("/app/workspace.html#directory");
+  } catch { /* The public demo remains available offline. */ }
+}
+window.addEventListener("pageshow", openAssignedFields);

@@ -177,6 +177,10 @@ async function dashboard() {
   el("growers").replaceChildren(new Option(translate("Select a farmer"), ""));
   for (const id of ["count", "places", "updated"]) el(id).textContent = "—";
   const farms = await api(admin ? "admin/farms" : "farms");
+  const assigned = !admin && farms.length > 0;
+  const fieldLink = el("field-link");
+  fieldLink.href = assigned ? "#directory" : "farmer.html";
+  fieldLink.textContent = assigned ? (farms.length === 1 ? farms[0].name : translate("My farms")) : translate("View demo");
   el("count").textContent = farms.length;
   el("places").textContent = new Set(farms.map(f => f.location.trim().toLowerCase()).filter(Boolean)).size || "—";
   el("updated").textContent = new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit"});
