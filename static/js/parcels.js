@@ -5,6 +5,10 @@ function baseMap(container, center, zoom) {
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom:19, attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
   }).addTo(map);
+  const surveys = L.tileLayer("https://apsac.ap.gov.in/gisserver/rest/services/REVENUE/cadastral_ap_cache/MapServer/tile/{z}/{y}/{x}", {
+    minZoom:7, maxNativeZoom:18, maxZoom:19, opacity:0.8, attribution:"Survey parcels: APSAC, Government of Andhra Pradesh"
+  }).addTo(map);
+  L.control.layers({}, {"Government survey parcels":surveys}, {collapsed:false}).addTo(map);
   return map;
 }
 export function appendParcelMap(row, parcel) {

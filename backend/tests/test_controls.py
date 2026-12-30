@@ -127,7 +127,7 @@ def test_parcel_monitoring_and_role_changes(client, monkeypatch):
     grower = account("farmer", "grower@example.org")
     staff = account("farmer", "monitor@example.org")
     with SessionLocal.begin() as db:
-        db.add(AccountLink(user_id=staff, email="monitor@example.org", pending=False, verified_at=utcnow()))
+        db.add(AccountLink(user_id=staff, email="monitor@example.org", pending=False, verified_at=utcnow(), issued_at=utcnow()))
     submission = dict(district="Guntur", mandal="Test", village="Village", survey="12/3",
                       land_use="Vegetable cultivation", latitude=16.3, longitude=80.4, confirmed=True)
     farm = client.post(api+"parcels", headers=bearer(grower), json=submission).json()["id"]
