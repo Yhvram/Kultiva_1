@@ -88,6 +88,9 @@ def _check_csrf(request: Request) -> None:
 def login(payload: LoginRequest, request: Request, response: Response, db: Session = Depends(get_db)):
     email = payload.email.lower()
     user = db.scalar(select(User).where(User.email == email).with_for_update())
+    if user is None:
+        from app.routers.accounts import pending_user
+        user = pending_user(db, email)
     check_password_login(db, user, payload.password)
     if user.role == "developer" and not developer_allowed(user):
         raise HTTPException(403, "Developer access is disabled.")

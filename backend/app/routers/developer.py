@@ -108,7 +108,7 @@ def create(data: CreateFarm, actor: User = Depends(require_developer), db: Sessi
 @router.post("/assign")
 def assign(data: Assign, actor: User = Depends(require_developer), db: Session = Depends(get_db)):
     confirm(db, actor, data, "farms")
-    return admin.assign_farmer(data.assignment, db, actor)
+    return admin.assign_membership(data.assignment, db, actor, scoped=False)
 
 
 @router.post("/crop")
@@ -139,16 +139,15 @@ class Monitor(Confirmation):
 
 
 @router.get("/staff-search")
-def staff_search(q: str = Query(min_length=2, max_length=160), actor: User = Depends(require_developer),
+def staff_search(q: str = Query(default="", max_length=160), actor: User = Depends(require_developer),
                  db: Session = Depends(get_db)):
     term = q.strip().lower()
-    if len(term) < 2:
-        return []
-    return db.execute(select(User.id, User.full_name, User.email, User.role).where(
+    return db.execute(select(User.id, User.full_name, User.email, User.phone, User.role).where(
         User.is_active, User.role.in_(("farmer", "admin")),
+        User.id.not_in(select(AccountLink.user_id).where(AccountLink.pending)),
         (func.lower(User.full_name).contains(term, autoescape=True) |
          func.lower(User.email).contains(term, autoescape=True))
-    ).order_by(User.full_name, User.id).limit(30)).mappings().all()
+    ).order_by(User.full_name, User.id)).mappings().all()
 
 
 @router.post("/admin-access")

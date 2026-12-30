@@ -11,8 +11,8 @@ from app.audit import record_audit
 from app.controls import writable
 from app.database import get_db
 from app.dependencies import require_admin, staff_or_farmer
-from app.models import AuditLog, AuthSession, Farm, FarmMembership, User, utcnow
-from app.routers.farms import get_farm
+from app.models import AccountLink, AuditLog, AuthSession, Farm, FarmMembership, User, utcnow
+from app.routers.farms import get_farm, recommendation
 
 router = APIRouter(tags=["Workspace"])
 Plan = Literal["digital_twin", "automation"]
@@ -63,7 +63,7 @@ def farmer(db, uid):
 @router.post("/subscriptions/{user_id}", dependencies=[Depends(writable)])
 def set_plan(user_id: int, data: PlanChoice, actor: User = Depends(staff_or_farmer),
              db: Session = Depends(get_db)):
-    if actor.role != "admin" and (actor.role != "farmer" or actor.id != user_id):
+    if actor.role not in ("admin", "developer") and (actor.role != "farmer" or actor.id != user_id):
         raise HTTPException(403, "You cannot change this plan.")
     target = farmer(db, user_id)
     target.subscription_plan = data.plan
@@ -92,7 +92,7 @@ def accounts(actor: User = Depends(require_admin), db: Session = Depends(get_db)
     query = (
         select(User.id, User.full_name.label("name"), User.is_active.label("active"),
                User.subscription_plan.label("plan"))
-        .where(User.role == "farmer")
+        .where(User.role == "farmer", User.id.not_in(select(AccountLink.user_id).where(AccountLink.pending)))
         .order_by(User.id)
     )
     return db.execute(query).mappings().all()
@@ -138,3 +138,20 @@ def audit(before: int | None = None, actor: User = Depends(staff_or_farmer), db:
                  target=row.target_type, reference=None if row.target_type == "auth_session" else row.target_id,
                  details=row.details if row.action == "developer.controls" else None)
             for row in db.scalars(query.order_by(AuditLog.id.desc()).limit(50))]
+
+def monitored_farm(farm_id: int, actor: User = Depends(require_admin), db: Session = Depends(get_db)):
+    farm = db.scalar(select(Farm).where(Farm.id == farm_id, Farm.monitor_id == actor.id))
+    if not farm:
+        raise HTTPException(404, "Farm not found.")
+    return farm
+
+
+@router.get("/admin/farms/{farm_id}/recommendations")
+def monitored_estimate(farm: Farm = Depends(monitored_farm), db: Session = Depends(get_db)):
+    return recommendation(farm, db)
+
+
+@router.post("/admin/farms/{farm_id}/crop", dependencies=[Depends(writable)])
+def monitored_crop(data: Crop, farm: Farm = Depends(monitored_farm), actor: User = Depends(require_admin),
+                   db: Session = Depends(get_db)):
+    return save_crop(db, actor, farm, data.crop)

@@ -14,6 +14,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 
 from app.audit import record_audit
 from app.config import settings
@@ -70,13 +71,19 @@ def deliver(address: str, purpose: str, token: str):
         return False
 
 
+def pending_user(db, email):
+    return db.scalar(select(User).join(AccountLink).where(
+        AccountLink.email == email.lower(), AccountLink.pending.is_(True)
+    ).with_for_update())
+
+
 def issue(db, user, purpose, *, pending=False, resend=False):
     now = datetime.now(timezone.utc)
     link = db.get(AccountLink, user.id)
     if link is None:
         link = AccountLink(user_id=user.id, email=user.email, pending=pending)
         db.add(link)
-    elif link.email != user.email or (purpose == "verify" and link.verified_at):
+    elif (not link.pending and link.email != user.email) or (purpose == "verify" and link.verified_at):
         return
     if link.digest and link.issued_at and link.issued_at.replace(tzinfo=timezone.utc) > now - timedelta(minutes=1):
         if purpose == "verify":
@@ -120,11 +127,13 @@ def request_link(payload: RequestLink, tasks: BackgroundTasks, db: Session = Dep
     if not settings.mail_enabled_for(payload.email):
         raise HTTPException(503, "Email delivery is unavailable. Contact your administrator.")
     user = db.scalar(select(User).where(User.email == payload.email.lower()).with_for_update())
+    if payload.purpose == "verify":
+        user = pending_user(db, payload.email)
     if user and user.is_active and user.has_password:
         issued = issue(db, user, payload.purpose)
         db.commit()
         if issued:
-            tasks.add_task(deliver, user.email, *issued)
+            tasks.add_task(deliver, payload.email.lower(), *issued)
     return {"message": "If eligible, you will receive an email. Check your inbox and spam folder."}
 
 
@@ -135,18 +144,18 @@ class ResendCode(BaseModel):
 
 @router.post("/resend-code")
 def resend_code(payload: ResendCode, db: Session = Depends(get_db)):
-    user = db.scalar(select(User).where(User.email == payload.email.lower()).with_for_update())
+    user = pending_user(db, payload.email)
     link = db.get(AccountLink, user.id) if user else None
     if not (link and link.pending and user.is_active and user.has_password
             and verify_password(payload.password, user.password_hash)):
         raise HTTPException(400, "Check your email and signup password.")
-    if not settings.mail_enabled_for(user.email):
+    if not settings.mail_enabled_for(payload.email):
         raise HTTPException(503, "Email delivery is unavailable.")
     issued = issue(db, user, "verify", resend=True)
     if not issued:
         raise HTTPException(429, "Wait one minute before requesting a new code.")
     db.commit()
-    send_code(user.email, issued)
+    send_code(payload.email.lower(), issued)
     return {"message": "Check your inbox and spam folder for the new code."}
 
 
@@ -159,12 +168,12 @@ class VerifyEmail(BaseModel):
 @router.post("/verify-email")
 def verify_email(payload: VerifyEmail, db: Session = Depends(get_db)):
     invalid = HTTPException(400, "Check your code and password or request a new code.")
-    user = db.scalar(select(User).where(User.email == payload.email.lower()).with_for_update())
+    user = pending_user(db, payload.email)
     if not user or not user.is_active or not user.has_password:
         raise invalid
     link = db.get(AccountLink, user.id)
     now = datetime.now(timezone.utc)
-    if (not link or not link.pending or link.verified_at or link.email != user.email or link.purpose not in {"otp", "otp-resend"} or not link.digest
+    if (not link or not link.pending or link.verified_at or link.email != payload.email.lower() or link.purpose not in {"otp", "otp-resend"} or not link.digest
             or link.otp_attempts >= MAX_ATTEMPTS or not link.issued_at
             or link.issued_at.replace(tzinfo=timezone.utc) + OTP_TTL <= now):
         raise invalid
@@ -179,6 +188,14 @@ def verify_email(payload: VerifyEmail, db: Session = Depends(get_db)):
     if db.execute(claim.values(digest=None, purpose=None, verified_at=now,
                                pending=False, otp_attempts=0)).rowcount != 1:
         raise invalid
+    user.email = link.email
+    user.username = link.pending_username or user.username
+    link.pending_username = None
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Email or username already confirmed. Edit your signup details or sign in.") from None
     record_audit(db, user, "auth.email.verify", "user", user.id)
     db.commit()
     return {"verified": True, "message": "Email verified. Sign in to continue."}
@@ -195,7 +212,7 @@ def complete_link(payload: CompleteLink, db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.id == uid).with_for_update())
     link = db.get(AccountLink, uid)
     if (not user or not user.is_active or not user.has_password or not link or link.email != user.email
-            or link.purpose != payload.purpose or link.digest != digest
+            or (link.pending and payload.purpose == "reset") or link.purpose != payload.purpose or link.digest != digest
             or link.issued_at.replace(tzinfo=timezone.utc) + TTL <= now):
         raise invalid
     if payload.purpose == "reset" and verify_password(payload.password, user.password_hash):
