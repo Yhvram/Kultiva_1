@@ -77,6 +77,7 @@ async function refresh(initial = false) {
     el("leads").hidden = !status.grants.includes("inquiries");
     el("farm-tools").hidden = !status.grants.includes("farms");
     if (!el("farm-tools").hidden) await loadFarms();
+    if (!el("leads").hidden) await events("inquiries");
   }
 }
 
@@ -116,7 +117,9 @@ async function loadFarms() {
   farms = list;
   const option = item => new Option(item.name + " (#" + item.id + ")",item.id);
   el("farm").replaceChildren(new Option(translate("Select a farm"),""),...list.map(option));
+  const previousFarmer = el("farmer").value;
   el("farmer").replaceChildren(new Option(translate("Select a farmer"),""),...people.map(option));
+  el("farmer").value = previousFarmer;
   el("monitor").replaceChildren(new Option("Unassigned", ""), ...admins.map(option));
   el("farm").value = selected;
   el("farm").onchange();
@@ -178,7 +181,7 @@ async function events(kind, before) {
     const row = document.createElement("li");
     row.textContent = (audit
       ? [new Date(item.at).toLocaleString(), "User #" + (item.actor || "—"), item.action, item.target, item.reference, item.details]
-      : [item.full_name,item.email,item.plan,item.area ? item.area + " " + item.area_unit : item.acres_hundredths / 100 + " acres", item.message]
+      : [item.full_name,item.email,item.contact_phone,item.plan,item.area ? item.area + " " + item.area_unit : item.acres_hundredths / 100 + " acres", item.message]
     ).filter(Boolean).join(" · ");
     list.append(row);
   }
@@ -199,30 +202,43 @@ setInterval(() => {
   if (!document.hidden && !leaving) refresh().catch(() => { if (!leaving) el("checked").textContent = "Connection lost. Refresh to retry."; });
 }, 60000);
 
+let updatingLists = false;
+async function refreshDirectories() {
+  if (document.hidden || leaving || updatingLists) return;
+  updatingLists = true;
+  try {
+    await searchStaff();
+    if (!el("leads").hidden) await events("inquiries");
+    if (!el("farm-tools").hidden && !el("farm-tools").contains(document.activeElement)) await loadFarms();
+  } catch (error) {
+    if (!leaving) el("status").textContent = error.message;
+  } finally {
+    updatingLists = false;
+  }
+}
+setInterval(refreshDirectories, 15000);
+window.addEventListener("focus", refreshDirectories);
+
 let staffRows = [];
-function renderStaff() {
-  const picker = el("staff-picker"), selected = picker.value;
-  const term = el("staff-filter").value.trim().toLowerCase();
-  const options = staffRows.filter(u => [u.full_name,u.email,u.phone].join(" ").toLowerCase().includes(term));
-  picker.replaceChildren(new Option(options.length ? "Select a registered user" : "No matching users", ""),
-    ...options.map(u => new Option(u.full_name + " · " + (u.email || u.phone || u.id) + " · " + u.role, u.id)));
-  picker.value = options.some(u => String(u.id) === selected) ? selected : "";
-  picker.onchange();
+const staffLabel = u => u.full_name + " · " + (u.email || u.phone || "Account") + " · #" + u.id;
+function selectedStaff() {
+  return staffRows.find(u => staffLabel(u) === el("staff-filter").value);
+}
+function updateStaffAction() {
+  const u = selectedStaff();
+  el("staff-action").disabled = !u || u.role === "developer";
+  el("staff-action").textContent = u?.role === "developer" ? "Developer already has admin access" : u?.role === "admin" ? "Remove admin access" : "Grant admin access";
 }
 async function searchStaff() {
   staffRows = await api("developer/staff-search");
-  renderStaff();
+  el("staff-picker").replaceChildren(...staffRows.map(u => new Option(u.role,staffLabel(u))));
+  updateStaffAction();
 }
-el("staff-filter").oninput = renderStaff;
-el("staff-picker").onchange = () => {
-  const u = staffRows.find(u => String(u.id) === el("staff-picker").value);
-  el("staff-action").disabled = !u;
-  el("staff-action").textContent = u?.role === "admin" ? "Remove admin access" : "Grant admin access";
-};
+el("staff-filter").oninput = updateStaffAction;
 el("staff-action").onclick = () => {
-  const user = staffRows.find(u => String(u.id) === el("staff-picker").value);
-  if (user) review("admin-access",{user_id:user.id,enabled:user.role !== "admin"},
-    el("staff-action").textContent + " · " + user.full_name + " · " + (user.email || user.id));
+  const user = selectedStaff();
+  if (user && user.role !== "developer") review("admin-access",{user_id:user.id,enabled:user.role !== "admin"},
+    el("staff-action").textContent + " · " + staffLabel(user));
 };
 el("monitor-form").onsubmit = event => {
   event.preventDefault();

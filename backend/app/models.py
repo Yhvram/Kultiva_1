@@ -15,6 +15,7 @@ class User(Base):
     email: Mapped[str | None] = mapped_column(String(255), unique=True, index=True)
     username: Mapped[str | None] = mapped_column(String(30))
     __table_args__ = (Index("ux_users_username", func.lower(username), unique=True),)
+    contact_phone: Mapped[str | None] = mapped_column(String(16))
     subscription_plan: Mapped[str | None] = mapped_column(String(24))
     phone: Mapped[str | None] = mapped_column(String(16), unique=True)
     external_id: Mapped[str | None] = mapped_column(String(255), unique=True)
@@ -105,11 +106,13 @@ class AuditLog(Base):
 
 
 class PricingInquiry(Base):
+    account_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    contact_phone: Mapped[str | None] = mapped_column(String(16))
     __tablename__ = "pricing_inquiries"
 
     id: Mapped[int] = mapped_column(primary_key=True)
     full_name: Mapped[str] = mapped_column(String(160))
-    email: Mapped[str] = mapped_column(String(255))
+    email: Mapped[str | None] = mapped_column(String(255))
     area: Mapped[str | None] = mapped_column(String(32))
     area_unit: Mapped[str | None] = mapped_column(String(8))
     monthly_paise: Mapped[int | None] = mapped_column(BigInteger)

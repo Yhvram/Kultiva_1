@@ -143,7 +143,7 @@ def staff_search(q: str = Query(default="", max_length=160), actor: User = Depen
                  db: Session = Depends(get_db)):
     term = q.strip().lower()
     return db.execute(select(User.id, User.full_name, User.email, User.phone, User.role).where(
-        User.is_active, User.role.in_(("farmer", "admin")),
+        User.role.in_(("farmer", "admin", "developer")),
         User.id.not_in(select(AccountLink.user_id).where(AccountLink.pending)),
         (func.lower(User.full_name).contains(term, autoescape=True) |
          func.lower(User.email).contains(term, autoescape=True))
