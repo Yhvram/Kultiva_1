@@ -32,6 +32,7 @@ class Submission(BaseModel):
     latitude: float = Field(ge=12.5, le=19.95)
     longitude: float = Field(ge=76.7, le=85)
     confirmed: Literal[True]
+    regional_parcel_id: int | None = Field(None, gt=0)
     farm_id: int | None = Field(None, gt=0)
     farm_name: str | None = Field(None, min_length=1, max_length=160)
     farmer_id: int | None = Field(None, gt=0)
@@ -53,7 +54,7 @@ def submit_parcel(data: Submission, user: User = Depends(staff_or_farmer), db: S
         raise HTTPException(403, "Farmer access required.")
     parts = (str(user.id), data.district, data.mandal, data.village, data.survey)
     key = sha256("\x00".join(p.casefold() for p in parts).encode()).hexdigest()
-    details = data.model_dump(exclude={"confirmed", "farmer_id", "farm_id", "farm_name"})
+    details = data.model_dump(exclude_none=True, exclude={"confirmed", "farmer_id", "farm_id", "farm_name"})
     if data.farm_id:
         farm = db.scalar(select(Farm).join(FarmMembership).where(Farm.id == data.farm_id,
                          FarmMembership.user_id == user.id).with_for_update())
