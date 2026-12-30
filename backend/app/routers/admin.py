@@ -21,7 +21,7 @@ def create_farmer(payload: UserCreate, db: Session = Depends(get_db), admin: Use
         password_hash = hash_password(payload.password)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    user = User(email=email, full_name=payload.full_name, password_hash=password_hash, role="farmer")
+    user = User(email=email, contact_phone=payload.contact_phone, full_name=payload.full_name, password_hash=password_hash, role="farmer")
     db.add(user)
     db.flush()
     record_audit(db, admin, "user.created", "user", user.id, f"Created farmer account {email}")
