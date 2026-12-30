@@ -43,8 +43,8 @@
       <button class="button button-primary">Review changes</button>
     </form>
     <section class="panel"><h2>Administrator access</h2>
-      <label>Filter by name or email<input id="staff-filter" maxlength="160" type="search"></label>
-      <label>Registered user<select id="staff-picker"></select></label>
+      <label>Registered account<input id="staff-filter" list="staff-picker" type="search" autocomplete="off" placeholder="Search by name or email"></label>
+      <datalist id="staff-picker"></datalist>
       <button id="staff-action" class="nav-login" disabled>Change admin access</button>
       </section>
     <section class="panel" id="farm-tools" hidden>

@@ -220,29 +220,25 @@ setInterval(refreshDirectories, 15000);
 window.addEventListener("focus", refreshDirectories);
 
 let staffRows = [];
-function renderStaff() {
-  const picker = el("staff-picker"), selected = picker.value;
-  const term = el("staff-filter").value.trim().toLowerCase();
-  const options = staffRows.filter(u => [u.full_name,u.email,u.phone].join(" ").toLowerCase().includes(term));
-  picker.replaceChildren(new Option(options.length ? "Select a registered user" : "No matching users", ""),
-    ...options.map(u => new Option(u.full_name + " · " + (u.email || u.phone || u.id) + " · " + u.role, u.id)));
-  picker.value = options.some(u => String(u.id) === selected) ? selected : "";
-  picker.onchange();
+const staffLabel = u => u.full_name + " · " + (u.email || u.phone || "Account") + " · #" + u.id;
+function selectedStaff() {
+  return staffRows.find(u => staffLabel(u) === el("staff-filter").value);
+}
+function updateStaffAction() {
+  const u = selectedStaff();
+  el("staff-action").disabled = !u || u.role === "developer";
+  el("staff-action").textContent = u?.role === "developer" ? "Developer already has admin access" : u?.role === "admin" ? "Remove admin access" : "Grant admin access";
 }
 async function searchStaff() {
   staffRows = await api("developer/staff-search");
-  renderStaff();
+  el("staff-picker").replaceChildren(...staffRows.map(u => new Option(u.role,staffLabel(u))));
+  updateStaffAction();
 }
-el("staff-filter").oninput = renderStaff;
-el("staff-picker").onchange = () => {
-  const u = staffRows.find(u => String(u.id) === el("staff-picker").value);
-  el("staff-action").disabled = !u || u.role === "developer";
-  el("staff-action").textContent = u?.role === "developer" ? "Developer already has admin access" : u?.role === "admin" ? "Remove admin access" : "Grant admin access";
-};
+el("staff-filter").oninput = updateStaffAction;
 el("staff-action").onclick = () => {
-  const user = staffRows.find(u => String(u.id) === el("staff-picker").value);
-  if (user) review("admin-access",{user_id:user.id,enabled:user.role !== "admin"},
-    el("staff-action").textContent + " · " + user.full_name + " · " + (user.email || user.id));
+  const user = selectedStaff();
+  if (user && user.role !== "developer") review("admin-access",{user_id:user.id,enabled:user.role !== "admin"},
+    el("staff-action").textContent + " · " + staffLabel(user));
 };
 el("monitor-form").onsubmit = event => {
   event.preventDefault();

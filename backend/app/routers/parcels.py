@@ -32,7 +32,7 @@ class Submission(BaseModel):
     mandal: Text
     village: Text
     survey: Text
-    land_use: Literal["Cultivable", "Vegetable cultivation"]
+    land_use: Literal["Cultivable", "Vegetable cultivation"] | None = None
     latitude: float = Field(ge=12.5, le=19.95)
     longitude: float = Field(ge=76.7, le=85)
     confirmed: Literal[True]
