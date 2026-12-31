@@ -165,7 +165,6 @@ def check(browser, origin, mailbox, width):
     page.click('#staff-tools a[href="workspace.html?admin"]')
     page.wait_for_selector("#manage")
     page.click("#back-profile")
-    page.click('main a[href="workspace.html"]')
     page.click('#staff-tools a[href="/developer"]')
     page.wait_for_function("document.querySelector('#staff-picker').options.length > 1")
     page.wait_for_selector("#policy")

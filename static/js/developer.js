@@ -77,14 +77,14 @@ async function refresh(initial = false) {
     el("leads").hidden = !status.grants.includes("inquiries");
     el("farm-tools").hidden = !status.grants.includes("farms");
     if (!el("farm-tools").hidden) await loadFarms();
-    if (!el("leads").hidden) await events("inquiries");
+    await refreshReports();
   }
 }
 
 function review(path, data, description) {
   pending = {path, data};
   const password = el("proof").elements.password;
-  password.disabled = path === "admin-access";
+  password.disabled = ["admin-access","developer-access"].includes(path);
   password.closest("label").hidden = password.disabled;
   el("description").textContent = description;
   el("approval").showModal();
@@ -194,7 +194,7 @@ async function events(kind, before) {
   next.hidden = items.length < (audit ? 50 : 25);
   next.onclick = () => run(() => events(kind,items.at(-1).id));
 }
-for (const kind of ["audit","inquiries"]) el("load-" + kind).onclick = () => run(() => events(kind));
+el("load-audit").onclick = () => run(() => events("audit"));
 el("logout").onclick = () => run(async () => {
   await api("auth/logout",{});
   channel?.postMessage("changed");
@@ -212,7 +212,7 @@ async function refreshDirectories() {
   updatingLists = true;
   try {
     await searchStaff();
-    if (!el("leads").hidden) await events("inquiries");
+    await refreshReports();
     if (!el("farm-tools").hidden && !el("farm-tools").contains(document.activeElement)) await loadFarms();
   } catch (error) {
     if (!leaving) el("status").textContent = error.message;
@@ -230,6 +230,7 @@ function selectedStaff() {
 }
 function updateStaffAction() {
   const u = selectedStaff();
+  el("developer-action").disabled = !u || u.role === "developer";
   el("staff-action").disabled = !u || u.role === "developer";
   el("staff-action").textContent = u?.role === "developer" ? "Developer already has admin access" : u?.role === "admin" ? "Remove admin access" : "Grant admin access";
 }
@@ -249,3 +250,51 @@ el("monitor-form").onsubmit = event => {
   review("monitor",{farm_id:Number(el("farm").value), admin_id:Number(el("monitor").value) || null},
     el("farm").selectedOptions[0].text + " → " + el("monitor").selectedOptions[0].text);
 };
+
+el("developer-action").onclick = () => {
+  const user = selectedStaff();
+  if (user) review("developer-access",{user_id:user.id},"Grant developer console access to " + staffLabel(user) + "?");
+};
+
+async function refreshReports() {
+  el("registered-users").hidden = false;
+  await Promise.all([...document.querySelectorAll("[data-report]")].filter(section => !section.hidden)
+    .map(section => renderReport(section)));
+}
+async function renderReport(section) {
+  const query = new URLSearchParams(section.dataset.filters || "");
+  const page = Number(section.dataset.page || 1);
+  const path = "developer/reports/" + section.dataset.report;
+  const token = String(Number(section.dataset.request || 0) + 1);
+  section.dataset.request = token;
+  const data = await api(path + "?" + query + "&page=" + page);
+  if (section.dataset.request !== token) return;
+  const table = document.createElement("table");
+  if (data.rows.length) {
+    const header = table.createTHead().insertRow();
+    for (const key of Object.keys(data.rows[0])) {
+      const th = document.createElement("th"); th.textContent = key; header.append(th);
+    }
+    const body = table.createTBody();
+    for (const record of data.rows) {
+      const row = body.insertRow();
+      for (const value of Object.values(record)) row.insertCell().textContent = value;
+    }
+  }
+  section.querySelector(".report-scroll").replaceChildren(table);
+  section.querySelector("p").textContent = data.total + " matches · Page " + page;
+  section.querySelector(".export-report").href = "/api/v1/" + path + "?" + query + "&export=true";
+  for (const [selector,delta] of [[".prev",-1],[".next",1]]) {
+    const button = section.querySelector(selector);
+    button.disabled = delta < 0 ? page <= 1 : page * 25 >= data.total;
+    button.onclick = () => { section.dataset.page = page + delta; run(() => renderReport(section)); };
+  }
+}
+for (const section of document.querySelectorAll("[data-report]")) {
+  section.querySelector("form").onsubmit = event => {
+    event.preventDefault();
+    section.dataset.filters = new URLSearchParams(new FormData(event.target)).toString();
+    section.dataset.page = 1;
+    run(() => renderReport(section));
+  };
+}

@@ -46,6 +46,7 @@
       <label>Registered account<input id="staff-filter" list="staff-picker" type="search" autocomplete="off" placeholder="Search by name or email"></label>
       <datalist id="staff-picker"></datalist>
       <button id="staff-action" class="nav-login" disabled>Change admin access</button>
+      <button id="developer-action" class="nav-login" disabled>Grant developer access</button>
       </section>
     <section class="panel" id="farm-tools" hidden>
       <h2>Farm access</h2>
@@ -70,11 +71,17 @@
         <p id="plan"></p>
       </div>
     </section>
-    <section class="panel" id="leads" hidden>
-      <h2>Pricing inquiries</h2>
-      <button class="nav-login" id="load-inquiries">View latest</button>
-      <ol class="events" id="inquiries"></ol>
-      <button class="nav-login" id="older-inquiries" hidden>Older inquiries</button>
+    <section class="panel" id="leads" data-report="enquiries" hidden>
+      <h2>Pricing enquiries</h2><form class="report-filters"><label>Name<input name="name" type="search"></label><label>Land area and unit<input name="area" type="search"></label><label>Subscription model<input name="subscription" type="search"></label><label>Crop<input name="crop" type="search"></label><label>Date enquired (UTC)<input name="day" type="date"></label><button>Apply filters</button></form>
+      <a class="nav-login export-report">Export filtered results (.xlsx)</a>
+      <div class="report-scroll"></div><p role="status"></p>
+      <button type="button" class="prev">Previous</button><button type="button" class="next">Next</button>
+    </section>
+    <section class="panel" id="registered-users" data-report="users" hidden>
+      <h2>Registered users</h2><form class="report-filters"><label>Name<input name="name" type="search"></label><label>Subscription model<input name="subscription" type="search"></label><label>Crop<input name="crop" type="search"></label><label>Registration date (UTC)<input name="day" type="date"></label><button>Apply filters</button></form>
+      <a class="nav-login export-report">Export filtered results (.xlsx)</a>
+      <div class="report-scroll"></div><p role="status"></p>
+      <button type="button" class="prev">Previous</button><button type="button" class="next">Next</button>
     </section>
     <section class="panel">
       <div class="panel-heading"><h2>Audit log</h2><button class="nav-login" id="load-audit">Refresh</button></div>
