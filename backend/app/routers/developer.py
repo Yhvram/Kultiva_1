@@ -156,25 +156,38 @@ def staff_search(q: str = Query(default="", max_length=160), actor: User = Depen
 
 @router.post("/admin-access")
 def admin_access(data: AdminAccess, actor: User = Depends(require_developer), db: Session = Depends(get_db)):
+    return change_staff_role(data.user_id, "admin" if data.enabled else "farmer", actor, db)
+
+
+class DeveloperAccess(BaseModel):
+    user_id: int = Field(gt=0)
+
+
+@router.post("/developer-access")
+def developer_access(data: DeveloperAccess, actor: User = Depends(require_developer), db: Session = Depends(get_db)):
+    return change_staff_role(data.user_id, "developer", actor, db)
+
+
+def change_staff_role(user_id, role, actor, db):
     writable(db)
     db.refresh(actor, with_for_update=True)
     require_developer(actor)
-    user = db.scalar(select(User).where(User.id == data.user_id).with_for_update())
+    user = db.scalar(select(User).where(User.id == user_id).with_for_update())
     if not user or not user.is_active or user.role not in ("farmer", "admin"):
         raise HTTPException(404, "Account unavailable.")
-    role = "admin" if data.enabled else "farmer"
     if user.role == role:
         return {"role": role}
     link = db.get(AccountLink, user.id)
-    if data.enabled and (not user.has_password or not link or link.pending or not link.verified_at
+    if role != "farmer" and (not user.has_password or not link or link.pending or not link.verified_at
                          or link.email != user.email):
         raise HTTPException(409, "A verified password account is required.")
-    if not data.enabled:
+    if role == "farmer":
         db.execute(update(Farm).where(Farm.monitor_id == user.id).values(monitor_id=None))
     user.role = role
-    user.developer_grants = None
-    user.mfa_enabled = False
-    user.mfa_secret_encrypted = user.mfa_recovery_codes = None
+    user.developer_grants = 0 if role == "developer" else None
+    if role != "developer":
+        user.mfa_enabled = False
+        user.mfa_secret_encrypted = user.mfa_recovery_codes = None
     if link:
         link.digest = link.purpose = None
     db.execute(update(AuthSession).where(AuthSession.user_id == user.id,
