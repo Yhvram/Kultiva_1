@@ -166,7 +166,7 @@ def check(browser, origin, mailbox, width):
     page.wait_for_selector("#manage")
     page.click("#back-profile")
     page.click('#staff-tools a[href="/developer"]')
-    page.wait_for_function("document.querySelector('#staff-picker').options.length > 1")
+    page.wait_for_function("document.querySelector('#staff-picker')?.options.length > 1")
     page.wait_for_selector("#policy")
     page.wait_for_selector("#farm-tools")
     page.fill("#policy [name=model_version]", "browser-test")
