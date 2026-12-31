@@ -184,3 +184,25 @@ def test_account_quote_uses_profile_and_groups_surveys(client):
     assert client.post(delete_url, headers=bearer(other)).status_code == 403
     assert client.post(delete_url, headers=bearer(account("admin","separate@example.org"))).status_code == 404
     assert client.post(delete_url, headers=headers).status_code == 200
+
+
+def test_developer_promotion_and_filtered_workbook(client, monkeypatch):
+    from io import BytesIO
+    from zipfile import ZipFile
+    from app.models import AccountLink, utcnow
+
+    enroll(client, monkeypatch)
+    assert client.get(dev+"reports/enquiries?export=true").status_code == 403
+    selected = account("farmer", "report@example.org")
+    with SessionLocal.begin() as db:
+        db.get(User,selected).full_name = "Report grower"
+        db.add(AccountLink(user_id=selected,email="report@example.org",pending=False,verified_at=utcnow()))
+    assert post(client,"developer/developer-access",user_id=selected).status_code == 200
+    with SessionLocal() as db:
+        assert db.get(User,selected).developer_grants == 0
+    assert client.get(dev+"reports/users?name=Report").json()["total"] == 1
+    result = client.get(dev+"reports/users?name=Report&export=true")
+    assert "Registered-users_" in result.headers["content-disposition"]
+    with ZipFile(BytesIO(result.content)) as workbook:
+        strings = workbook.read("xl/sharedStrings.xml")
+        assert b"Report grower" in strings and b"Time zone" in strings and b"Test user" not in strings
