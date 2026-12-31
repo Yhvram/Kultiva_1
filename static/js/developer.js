@@ -291,6 +291,11 @@ async function renderReport(section) {
   }
 }
 for (const section of document.querySelectorAll("[data-report]")) {
+  section.querySelector("form").onreset = () => {
+    section.dataset.filters = "";
+    section.dataset.page = 1;
+    run(() => renderReport(section));
+  };
   section.querySelector("form").onsubmit = event => {
     event.preventDefault();
     section.dataset.filters = new URLSearchParams(new FormData(event.target)).toString();
