@@ -196,7 +196,7 @@ def test_developer_promotion_and_filtered_workbook(client, monkeypatch):
     selected = account("farmer", "report@example.org")
     with SessionLocal.begin() as db:
         db.get(User,selected).full_name = "Report grower"
-        db.add(AccountLink(user_id=selected,email="report@example.org",pending=False,verified_at=utcnow()))
+        db.add(AccountLink(user_id=selected,email="report@example.org",pending=False,verified_at=utcnow(),issued_at=utcnow()))
     assert post(client,"developer/developer-access",user_id=selected).status_code == 200
     with SessionLocal() as db:
         assert db.get(User,selected).developer_grants == 0
