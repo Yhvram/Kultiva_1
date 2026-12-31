@@ -316,6 +316,10 @@ details p,#welcome p{line-height:1.6;color:var(--muted)}
 .console-card{display:block;padding:1.4rem;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600}
 .console-card small{display:block;margin-top:.6rem;font-weight:400}
 .console-card:hover,.console-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.report-filters{display:flex;gap:.7rem;flex-wrap:wrap}.report-filters label{flex:1 1 9rem}
+.report-filters{display:flex;align-items:end;gap:.7rem;flex-wrap:wrap}
+.report-filters label{flex:1 1 9rem;min-width:0}
+.report-filters input{width:100%;min-width:0;box-sizing:border-box}
+.report-filters .button-primary{background:var(--accent);color:var(--on-action)}
+.export-report{display:flex;width:fit-content;max-width:100%;box-sizing:border-box;align-items:center;margin:1rem 0;padding:.6rem .9rem;white-space:normal}
 .report-scroll{overflow:auto}.report-scroll table{border-collapse:collapse}.report-scroll td,.report-scroll th{padding:.5rem;text-align:left;border-bottom:1px solid var(--line)}
 @media(max-width:600px){#staff-tools:not(:empty){grid-template-columns:1fr}}
