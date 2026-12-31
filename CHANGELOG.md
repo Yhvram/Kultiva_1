@@ -1,5 +1,13 @@
 # Cultinex changelog
 
+## 1.0.11
+
+Console selection cards, developer access management, filtered reports and Excel exports.
+
+### Rollback
+
+Restore v1.0.10. No schema migration is required.
+
 ## 1.0.10
 
 Dedicated account settings pages and streamlined administrator farm and contact controls.

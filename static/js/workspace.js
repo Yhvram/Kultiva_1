@@ -142,6 +142,10 @@ async function dashboard() {
   viewer = user;
   document.body.dataset.accountSettings = user.has_password ? "password" : "profile";
   el("back-profile").hidden = !admin;
+  if (adminView) {
+    el("back-profile").href = "workspace.html#staff-tools";
+    el("back-profile").textContent = "← Back to consoles";
+  }
 
   el("parcel-panel").hidden = !admin;
   el("parcel-owner").hidden = !admin;
@@ -168,7 +172,13 @@ async function dashboard() {
     const adminLink = link.cloneNode();
     adminLink.href = "workspace.html?admin";
     adminLink.textContent = "Open admin console";
-    el("staff-tools").append(link, adminLink);
+    for (const [card,description] of [[link,"Manage staff access and reports."],[adminLink,"Manage farmers and assigned fields."]]) {
+      card.className = "console-card";
+      const detail = document.createElement("small");
+      detail.textContent = description;
+      card.append(detail);
+      el("staff-tools").append(card);
+    }
     return;
   }
   for (const link of document.querySelectorAll('#sections a[href="#manage"]')) link.hidden = !admin;
