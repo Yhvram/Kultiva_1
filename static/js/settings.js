@@ -423,11 +423,15 @@ saved. Thank you for contacting Cultinex.|सहेजी गई। Cultinex स
       <a class="settings-link" href="/app/change-password.html" hidden>Change password</a>
       <button class="button button-primary">Done</button>`;
     document.body.append(dialog);
-    trigger.onclick = () => {
+    trigger.onclick = async () => {
       const links = dialog.querySelectorAll(".settings-link");
-      links[0].hidden = !document.body.dataset.accountSettings;
-      links[1].hidden = document.body.dataset.accountSettings !== "password";
+      for (const link of links) link.hidden = !document.body.dataset.accountSettings;
       if (!dialog.open) dialog.showModal();
+      try {
+        const response = await fetch("/api/v1/auth/me", {cache:"no-store",credentials:"same-origin"});
+        if (response.ok || response.status === 401)
+          for (const link of links) link.hidden = !response.ok;
+      } catch { /* Keep the current page's known session state while offline. */ }
     };
     document.addEventListener("click", event => {
       const box = event.target;
