@@ -1,21 +1,22 @@
 :root{
-  --paper:#f7f5ef; --surface:#fffdf8; --ink:#1d2b25; --muted:#505c54;
-  --line:#c8cec3; --cream:#eeeee4; --accent:#226344; --on-action:#fff;
+  --paper:#f7f5ee; --surface:#fff; --ink:#182b22; --muted:#4d5e53;
+  --line:#d7ded6; --cream:#e8f2ea; --accent:#205e40; --on-action:#fff;
   --green:var(--ink); --green2:var(--cream);
   --display:Georgia,"Times New Roman",serif;
-  --body:"Avenir Next","Segoe UI",Arial,sans-serif;
+  --body:system-ui,"Noto Sans Telugu","Noto Sans Devanagari",sans-serif;
+  --control:#728477; --focus:#155fad;
   --gutter:max(5vw,(100vw - 1320px)/2);
   color-scheme:light;
 }
 :root[data-mode=dark]{
-  color-scheme:dark; --paper:#17211d; --surface:#202e27; --cream:#283930;
+  color-scheme:dark; --control:#92a59a; --focus:#94c6ff; --paper:#17211d; --surface:#202e27; --cream:#283930;
   --line:#47594f; --ink:#f7f3e8; --muted:#c1cbbf; --accent:#a7d4ae; --on-action:#15241b;
 }
 body,.app-body{background:var(--paper);font-family:var(--body);color:var(--ink)}
 button,input,select,textarea{font-family:inherit;color:inherit}
 button{cursor:pointer}
 button:hover{box-shadow:none}
-:focus-visible{outline:3px solid currentColor;outline-offset:4px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .site-header,.app-topbar{background:var(--paper);padding:0 var(--gutter);height:82px;gap:24px;position:relative}
 .brand{font: bold 34px var(--display);letter-spacing:-.055em;color:var(--ink)}
 .brand-mark{display:none}
@@ -336,3 +337,45 @@ details p,#welcome p{line-height:1.6;color:var(--muted)}
 .pilot-form input,.pilot-form textarea{width:100%;padding:.75rem;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px}
 
 .terrasense-device{display:block;width:100%;height:auto;margin-top:1.25rem;border-radius:12px}
+
+/* Pricing and farmer preview */
+.hero h1,html:not([lang=en]) .hero h1 {font-size:clamp(40px,5vw,56px)}
+.section h2,#pricing h2 {font-size:clamp(28px,3.3vw,36px)}
+#pricing {display:grid;grid-template-columns:minmax(0,1fr);gap:32px;padding-block:64px}
+#pricing h2,#pricing h3 {margin:0}
+#quote {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:32px;padding:0}
+#pricing .panel,.farmer-demo .panel {border-radius:12px;box-shadow:none}
+#quote .panel {display:grid;gap:16px;min-width:0;padding:24px;margin:0}
+#quote .plans {border:0;padding:0;margin:0;min-width:0;gap:8px}
+#quote legend {font-weight:600;padding:0;margin-bottom:8px}
+#quote .plans label {display:flex;gap:12px;align-items:flex-start;padding:16px}
+#quote .plans input {width:18px;height:18px;min-height:0;padding:0;margin-top:4px;accent-color:var(--accent)}
+#quote .plans span {display:block;min-width:0}
+#quote .plans small,#quote .plans b {display:block;margin-top:4px}
+#quote .plans label:has(:checked) {border-color:var(--accent);background:var(--cream)}
+.plan-state {display:inline-block;margin-inline-start:8px;padding:0 8px;border:1px solid var(--control);border-radius:12px;font:500 14px/1.6 var(--body);color:var(--accent)}
+.plan-state.planned {border-style:dashed;color:var(--muted)}
+#quote input,#quote select,#quote textarea {border-color:var(--control);font:400 16px/1.5 var(--body);max-width:100%}
+#quote .totals {margin:8px 0 0;padding:16px 0 0;gap:4px;font-variant-numeric:tabular-nums}
+#quote #monthly {font:600 clamp(32px,4vw,48px)/1.2 var(--body);font-variant-numeric:tabular-nums}
+#quote #area-basis {color:var(--ink);line-height:1.55;overflow-wrap:anywhere}
+#quote #annual,#quote small,.farmer-demo :is(.stat-card small,.stat-card span,.small-muted,.state-tag,.soft-tag,.demo-pill) {font-size:14px;line-height:1.5;color:var(--muted)}
+#quote small:empty {display:none}
+#quote #selected {padding:0;border:0;font:28px/1.3 var(--display)}
+#quote :is(button,summary),#quote .crops label:has(input),.farmer-demo :is(button,.button,.dock a) {min-height:44px;white-space:normal;overflow-wrap:anywhere}
+#pricing > .panel {padding:24px;margin:0;line-height:1.6}
+#pricing output {font-variant-numeric:tabular-nums}
+.farmer-demo #reading {margin-block:8px;font:600 clamp(24px,3vw,36px)/1.35 var(--body);color:var(--ink)}
+.farmer-demo .stat-grid {gap:16px;margin-block:16px 32px;padding:16px 0;border-block:1px solid var(--line)}
+.farmer-demo .stat-card {border:0;border-radius:0;background:none;box-shadow:none;padding:0;align-content:start;gap:4px}
+.farmer-demo .stat-card strong {font-size:22px;font-variant-numeric:tabular-nums}
+.farmer-demo .panel:not(.map-panel) {border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;padding:24px 0}
+.farmer-demo .dashboard > .panel,.farmer-demo .two-col {margin-bottom:32px}
+@media(max-width:920px) {
+  #quote {grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:650px) {
+  #pricing {padding:48px 16px}
+  #quote .panel,#pricing > .panel {padding:16px}
+  .farmer-demo .stat-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+}

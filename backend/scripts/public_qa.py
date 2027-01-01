@@ -50,13 +50,13 @@ def check(browser, origin, evidence):
     page.select_option("[name=language]", "te")
     page.click("dialog button")
     page.goto(origin + "/app/farmer.html")
-    page.wait_for_load_state("networkidle")
+    page.wait_for_selector("#reading:not(:empty)")
     if evidence:
         page.screenshot(path=evidence / "telugu.png", full_page=True)
     print("Round trip", values, "invalid", invalid, "demo", page.inner_text("#simulation-result"),
           "English labels", [s for s in ("Soil node", "Example") if s in page.inner_text("body")], flush=True)
-    assert values[-1] == "1.5" and invalid[0] == "—" and invalid[1] != "—"
-    for width in [320, 1280]:
+    assert values[-1] == "1.5" and invalid[0] == "—" and invalid[1] == "—"
+    for width in [320, 390, 1280]:
         page.set_viewport_size({"width": width, "height": 850})
         for lang in ["te", "hi", "en"]:
             page.click(".preferences")
@@ -72,6 +72,28 @@ def check(browser, origin, evidence):
                 page.locator(".field-map button").nth(n).click()
                 assert str(hours) in page.inner_text("#reading")
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            page.goto(origin + "/#pricing")
+            page.wait_for_function("!document.querySelector('#unit').disabled")
+            unit.select_option("ha")
+            area.fill("0.01")
+            assert monthly.inner_text() == "—"
+            area.fill("0.1")
+            assert monthly.inner_text() == "₹24.71"
+            unit.select_option("ac")
+            assert area.input_value() == "0.2471053815" and monthly.inner_text() == "₹24.71"
+            unit.select_option("ha")
+            assert area.input_value() == "0.1"
+            unit.focus()
+            page.keyboard.press("Tab")
+            assert area.evaluate("el => el === document.activeElement")
+            # On macOS WebKit, Option-Tab includes non-text form controls.
+            page.keyboard.press("Alt+Tab" if browser.browser_type.name == "webkit" else "Tab")
+            assert page.locator('[value=digital_twin]').evaluate("el => el === document.activeElement")
+            page.keyboard.press("ArrowDown")
+            assert monthly.inner_text() == "₹61.78"
+            assert page.inner_text("#selected") == page.inner_text("#quote .button-primary")
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            page.goto(origin + "/app/farmer.html")
     for path in ["/", "/app/about.html"]:
         page.goto(origin + path)
         descriptions, intros = set(), set()
@@ -118,6 +140,7 @@ def check(browser, origin, evidence):
             assert monthly.inner_text() == "—" and page.inner_text("#area-error")
     for key, equivalent in [("ac", "1"), ("sqft", "43560"), ("sqyd", "4840"),
                             ("gunta", "40"), ("cent", "100")]:
+        area.fill("1")
         unit.select_option(key)
         area.fill(equivalent)
         page.check('input[value="digital_twin"]')
@@ -129,7 +152,16 @@ def check(browser, origin, evidence):
         assert payloads[-1]["area_unit"] == key and payloads[-1]["area"] == equivalent
     area.fill("1.50")
     unit.select_option("gunta")
-    assert area.input_value() == "1.50" and monthly.inner_text() == "₹3.75"
+    assert area.input_value() == "60" and monthly.inner_text() == "₹150.00"
+    page.check('[value=automation]')
+    page.fill("[name=full_name]", "Local QA")
+    page.fill("[name=email]", "local@example.org")
+    page.click("#quote .button-primary")
+    page.wait_for_function("document.querySelector('#feedback').textContent.includes('123')")
+    assert payloads[-1]["area"] == "1.50" and payloads[-1]["area_unit"] == "ac"
+    for plan in ["digital_twin", "automation"]:
+        for event in ["pricing_valid_estimate", "pricing_inquiry_success"]:
+            assert page.evaluate("key => sessionStorage.getItem(key)", f"cultinex.{event}.{plan}") == "1"
     assert not errors, errors
     print("PASS", browser.browser_type.name, len(payloads), "mocked inquiries", flush=True)
 
