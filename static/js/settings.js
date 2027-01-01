@@ -309,6 +309,24 @@ Monitoring for ground vehicles and drones is planned.|वाहनों और 
 Plan around your acreage.|रकबे के अनुसार योजना चुनें।|విస్తీర్ణాన్ని బట్టి పథకం ఎంచుకోండి.
 Compare monthly subscriptions for your farm. Rates are temporary examples in Indian rupees. Hardware, installation and taxes are excluded.|मासिक योजनाओं की तुलना करें। भारतीय रुपये में दरें अस्थायी हैं। उपकरण, स्थापना और कर अलग हैं।|నెలవారీ పథకాలను పోల్చండి. రూపాయల్లో చూపిన ధరలు తాత్కాలికం. పరికరాలు, అమరిక, పన్నులు అదనం.
 Digital Twin|डिजिटल ट्विन|డిజిటల్ ట్విన్
+Automation|स्वचालन|ఆటోమేషన్
+Zone A|क्षेत्र A|జోన్ A
+Zone B|क्षेत्र B|జోన్ B
+Zone C|क्षेत्र C|జోన్ C
+{zone} · {duration} estimated|{zone} · अनुमानित अवधि {duration}|{zone} · అంచనా వ్యవధి {duration}
+Available|उपलब्ध|అందుబాటులో ఉంది
+Choose a plan|योजना चुनें|పథకాన్ని ఎంచుకోండి
+Optional. Send your details for a response from Cultinex.|वैकल्पिक। Cultinex से जवाब पाने के लिए अपना विवरण भेजें।|ఐచ్ఛికం. Cultinex నుంచి సమాధానం కోసం మీ వివరాలను పంపండి.
+Request a Digital Twin quote|डिजिटल ट्विन की कीमत पूछें|డిజిటల్ ట్విన్ ధర వివరాలు అడగండి
+Register interest in Automation|स्वचालन में रुचि दर्ज करें|ఆటోమేషన్‌పై ఆసక్తి నమోదు చేయండి
+Digital Twin quote request|डिजिटल ट्विन मूल्य अनुरोध|డిజిటల్ ట్విన్ ధర అభ్యర్థన
+Automation interest|स्वचालन में रुचि|ఆటోమేషన్‌పై ఆసక్తి
+Example rates. The estimate uses the entered area and rounds to the nearest paise. Hardware, installation and taxes are excluded.|दरें उदाहरण हैं। दर्ज रकबे से शुल्क की गणना कर निकटतम पैसे तक पूर्णांकित किया जाता है। उपकरण, स्थापना और कर अलग हैं।|ఇవి ఉదాహరణ ధరలు. నమోదు చేసిన విస్తీర్ణంతో ధరను లెక్కించి సమీప పైసాకు సవరిస్తాం. పరికరాలు, అమరిక, పన్నులు అదనం.
+Estimated seasonal savings|मौसमी बचत का अनुमान|సీజన్‌లో అంచనా ఆదా
+Illustrative savings per acre per growing season: ₹100 on pesticides and ₹200 on labour. Actual savings depend on the crop and farm.|प्रति एकड़ प्रति मौसम अनुमानित बचत कीटनाशकों पर ₹100 और मज़दूरी पर ₹200 है। वास्तविक बचत फसल और खेत पर निर्भर करती है।|ఒక సీజన్‌లో ఎకరాకు పురుగుమందులపై ₹100, కూలీపై ₹200 ఆదా ఉదాహరణ. నిజమైన ఆదా పంట, పొలంపై ఆధారపడుతుంది.
+Pesticides|कीटनाशक|పురుగుమందులు
+Labour|मज़दूरी|కూలీ
+Total|कुल|మొత్తం
 Review irrigation recommendations and water your fields yourself.|सिंचाई के सुझाव देखकर अपने खेत में खुद पानी दें।|సూచనలు చూసి మీరే పొలానికి నీరు పెట్టండి.
 Automation · Planned|स्वचालन · प्रस्तावित|ఆటోమేషన్ · ప్రణాళికలో
 Automation (planned)|स्वचालन (प्रस्तावित)|ఆటోమేషన్ (ప్రణాళికలో)

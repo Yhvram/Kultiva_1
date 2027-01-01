@@ -3,7 +3,7 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Farmer workspace preview | Cultinex</title><link rel="stylesheet" href="../static/css/styles.css">  <link rel="stylesheet" href="../static/css/design.css">
   <script src="../static/js/settings.js"></script>
 </head>
-<body class="app-body">
+<body class="app-body farmer-demo">
   <header class="app-topbar"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">C</span><span>Cultinex</span></a><div class="topbar-right"><span class="demo-pill">SIMULATED DATA</span><span class="avatar">F</span></div></header>
   <div class="app-layout">
     <aside class="sidebar"><p class="side-label">FARM WORKSPACE</p><a class="side-link active" href="farmer.html">Overview</a><a class="side-link" href="#fields">My fields</a><a class="side-link" href="#irrigation">Irrigation plans</a><a class="side-link" href="#devices">My devices</a><a class="side-link" href="#reports">Reports</a><div class="sidebar-bottom"><a href="/">← Public website</a></div></aside>
@@ -11,9 +11,8 @@
       <div class="page-heading"><div><p class="eyebrow">FARMER WORKSPACE</p><h1 id="greeting">Good morning</h1><p>Here is an overview of your assigned farm workspace.</p></div><span class="demo-pill">PREVIEW ONLY</span></div>
       <div class="notice"><strong>Prototype notice</strong><span>This screen uses illustrative sample data. No real farm, sensor or device data is connected.</span><a class="nav-login" href="workspace.html">Open workspace</a></div>
       <section class="panel map-panel">
-        <div><p class="eyebrow">North Field Farm · DEMO</p><h2>Field overview</h2>
+        <div><p class="eyebrow">North Field Farm · <span>SIMULATED DATA</span></p><p class="reading-label">Irrigation estimate</p><h2 id="reading" aria-live="polite"></h2>
           <p>28 °C · 34% soil moisture</p>
-          <p id="reading" aria-live="polite"></p>
           <a href="signup.html" class="button button-primary">Create an account</a>
         </div>
         <div class="field-map"><button aria-pressed="false">Zone A</button><button aria-pressed="true">Zone B</button><button aria-pressed="false">Zone C</button></div>

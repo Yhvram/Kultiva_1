@@ -1,5 +1,13 @@
 # Cultinex changelog
 
+## 1.1.0
+
+The pricing calculator shows the area and rate behind each estimate, retains the entered area when switching units, and distinguishes quote requests from planned Automation interest. The farmer demo leads with the selected zone’s irrigation estimate.
+
+### Rollback
+
+Redeploy the verified v1.0.12 build and verify its health and version. This UI update requires no database rollback.
+
 ## 1.0.12
 
 Google staff MFA, report deletion and pagination, signed-in homepage navigation and TerraSense buyer information.

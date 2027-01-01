@@ -21,6 +21,50 @@ function rememberArea() {
   source = { text: area.value, unit: unit.value };
 }
 
+// Events contain only the plan. Count each stage once per plan in a tab session.
+const recordedPricingEvents = new Set();
+function recordPricingEvent(event, plan) {
+  const key = "cultinex." + event + "." + plan;
+  if (recordedPricingEvents.has(key)) return;
+  try {
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, "1");
+  } catch { /* Use in-memory deduplication when storage is unavailable. */ }
+  recordedPricingEvents.add(key);
+  (window.dataLayer ||= []).push({event, plan});
+}
+
+function unitLabel(key) {
+  return unit.querySelector(`option[value="${key}"]`).textContent;
+}
+
+function updateInquiryAction() {
+  const planned = quote.elements.plan.value === "automation";
+  const action = translate(planned ? "Register interest in Automation" : "Request a Digital Twin quote");
+  document.querySelector("#selected").textContent = action;
+  quote.querySelector(".button-primary").textContent = action;
+}
+
+// Convert only the display. Pricing and submission always use the entered decimal.
+function displayArea() {
+  if (area.validationMessage) {
+    unit.value = source.unit;
+    return;
+  }
+  if (unit.value === source.unit) {
+    area.value = source.text;
+    return;
+  }
+  const from = policy[source.unit], to = policy[unit.value];
+  const value = decimal(source.text), sourceFactor = decimal(from.factor), targetFactor = decimal(to.factor);
+  const n = value.n * sourceFactor.n * targetFactor.d * BigInt(to.divisor || 1);
+  const d = value.d * sourceFactor.d * targetFactor.n * BigInt(from.divisor || 1);
+  const scale = 10000000000n;
+  const scaled = roundRatio(n * scale, d);
+  const fraction = String(scaled % scale).padStart(10, "0").replace(/0+$/, "");
+  area.value = String(scaled / scale) + (fraction ? "." + fraction : "");
+}
+
 function calculate() {
   const rule = policy[source.unit];
   const text = source.text;
@@ -48,7 +92,11 @@ function calculate() {
     hundredths = Number(roundRatio(n * 100n, d));
     numerator = n;
     denominator = d;
-    basis.textContent = text + " " + unit.selectedOptions[0].textContent;
+    const acreage = new Intl.NumberFormat(document.documentElement.lang + "-IN", {maximumFractionDigits: 10});
+    const approximate = (n * 10000000000n) % d !== 0n;
+    basis.textContent = (approximate ? "≈ " : "") + acreage.format(Number(n) / Number(d)) +
+      " " + unitLabel("ac") + " × " + money.format(rates[quote.elements.plan.value] / 100) +
+      translate("/acre/month");
 
   }
   area.setCustomValidity(error);
@@ -56,21 +104,18 @@ function calculate() {
   document.querySelector("#area-error").textContent = error;
   const plan = quote.elements.plan.value;
   const price = (key, months = 1) => Number(roundRatio(numerator * BigInt(rates[key] * months), denominator));
-  const perUnit = new Intl.NumberFormat("en-IN", {style: "currency", currency: "INR", maximumFractionDigits: 6});
   for (const key of ["digital_twin", "automation"]) {
-    document.getElementById(key).textContent = perUnit.format(rates[key] * Number(rule.factor) / (100 * Number(rule.divisor || 1))) + "/" + unit.selectedOptions[0].textContent + translate("/month") +
-      (!error ? " · " + money.format(price(key) / 100) + translate("/month") : "");
+    document.getElementById(key).textContent = money.format(rates[key] / 100) + translate("/acre/month");
   }
   const saving = rupees => money.format(Number(roundRatio(numerator * BigInt(rupees * 100), denominator)) / 100);
-  document.querySelector("#savings").textContent = error ? "Enter a valid area." :
-    "Pesticides " + saving(100) + " · Labour " + saving(200) + " · Total " + saving(300);
+  document.querySelector("#savings").textContent = error ? translate("Enter a valid area") :
+    [translate("Pesticides") + " " + saving(100), translate("Labour") + " " + saving(200),
+     translate("Total") + " " + saving(300)].join(" · ");
   const paise = price(plan);
   document.querySelector("#monthly").textContent = !error ? money.format(paise / 100) : "—";
   document.querySelector("#annual").textContent = !error
     ? money.format(price(plan, 12) / 100) + " " + translate("per year") : translate("Enter a valid area");
-  document.querySelector("#selected").textContent =
-    translate(plan === "automation" ? "Automation (planned)" : "Digital Twin") +
-    (!error ? " · " + money.format(paise / 100) + translate("/month") : "");
+  if (!error) recordPricingEvent("pricing_valid_estimate", plan);
 }
 
 if (quote) {
@@ -88,9 +133,15 @@ if (quote) {
     if (rates) calculate();
   };
   unit.disabled = true;
-  unit.onchange = area.oninput;
+  unit.onchange = () => {
+    displayArea();
+    calculate();
+  };
   for (const radio of document.querySelectorAll('[name="plan"]')) {
-    radio.onchange = () => { if (rates) calculate(); };
+    radio.onchange = () => {
+      updateInquiryAction();
+      if (rates) calculate();
+    };
   }
   function unavailable() {
     for (const id of ["digital_twin", "automation", "annual"]) {
@@ -100,6 +151,7 @@ if (quote) {
     document.querySelector("#monthly").textContent = "—";
   }
   window.addEventListener("kultiva-settings", () => {
+    updateInquiryAction();
     if (rates) calculate();
     else if (!retry.hidden) unavailable();
   });
@@ -191,9 +243,11 @@ form.addEventListener("submit", async event => {
       next.hidden = false;
       next.focus();
     } else {
+      recordPricingEvent("pricing_inquiry_success", data.plan);
       rememberArea();
+      updateInquiryAction();
       calculate();
-      feedback.textContent = translate("Inquiry") + " #" + result.id + " " + translate("saved. Thank you for contacting Cultinex.");
+      feedback.textContent = translate(data.plan === "automation" ? "Automation interest" : "Digital Twin quote request") + " #" + result.id + " " + translate("saved. Thank you for contacting Cultinex.");
     }
   } catch (error) {
     feedback.classList.add("error");

@@ -11,7 +11,9 @@ function updateDemo() {
   const hour = new Date().getHours();
   document.querySelector("#greeting").textContent = translate(hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening");
   const selected = [...zones].findIndex(button => button.getAttribute("aria-pressed") === "true");
-  document.querySelector("#reading").textContent = zones[selected].textContent + " · " + translate("Irrigation estimate") + " · " + duration.format([2,1,0][selected]);
+  document.querySelector("#reading").textContent = translate("{zone} · {duration} estimated")
+    .replace("{zone}", zones[selected].textContent)
+    .replace("{duration}", duration.format([2, 1, 0][selected]));
 }
 for (const zone of zones) zone.onclick = () => {
   for (const button of zones) button.setAttribute("aria-pressed", String(button === zone));
