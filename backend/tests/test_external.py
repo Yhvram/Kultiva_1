@@ -91,3 +91,26 @@ def test_link_protection(client, credential, state):
     payload = {**credential(), "action": "link", "password": "Example12345"}
     assert client.post(endpoint, json=payload).status_code == 403
     assert client.get("/api/v1/auth/me").status_code == 401
+
+
+@pytest.mark.parametrize("role", ["admin","developer"])
+def test_google_staff_requires_authenticator(client, credential, role):
+    import pyotp
+    from app.database import SessionLocal
+    from app.models import User
+    payload = credential()
+    uid = client.post(endpoint,json=payload).json()["user"]["id"]
+    with SessionLocal.begin() as db:
+        u = db.get(User,uid)
+        u.role = role
+        u.developer_grants = 2 if role == "developer" else None
+    client.cookies.clear()
+    assert client.post(endpoint,json=payload).json()["mfa_setup_required"]
+    headers = {"X-CSRF-Token":client.cookies["tt_csrf"]}
+    secret = client.post("/api/v1/auth/mfa/setup",json={},headers=headers).json()["secret"]
+    code = pyotp.TOTP(secret).now()
+    assert client.post("/api/v1/auth/mfa/enable",json={"code":code},headers=headers).status_code == 200
+    assert client.post(endpoint,json=payload).status_code == 401
+    assert client.get("/api/v1/admin/farms").status_code == 401
+    assert client.post(endpoint,json={**payload,"otp":code}).status_code == 200
+    assert client.get("/api/v1/admin/farms").status_code == 200
