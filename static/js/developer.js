@@ -297,7 +297,7 @@ async function renderReport(section) {
     }
   }
   section.querySelector(".report-scroll").replaceChildren(table);
-  section.querySelector("p").textContent = data.total + " matches · Page " + page;
+  section.querySelector("p").textContent = (data.total ? (page-1)*size+1 : 0) + "–" + Math.min(page*size,data.total) + " of " + data.total;
   section.querySelector(".export-report").href = "/api/v1/" + path + "?" + query + "&export=true";
   for (const [selector,delta] of [[".prev",-1],[".next",1]]) {
     const button = section.querySelector(selector);

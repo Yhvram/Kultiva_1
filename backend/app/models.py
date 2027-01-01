@@ -37,8 +37,7 @@ class User(Base):
 
     @property
     def granted_permissions(self):
-        return {name for name, bit in (("farms", 1), ("inquiries", 2))
-                if self.developer_grants in range(4) and self.developer_grants & bit}
+        return {"farms", "inquiries"} if self.role == "developer" and self.developer_grants in range(4) else set()
 
     @property
     def google_linked(self) -> bool:

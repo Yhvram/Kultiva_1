@@ -67,8 +67,8 @@ def test_private_console(client, role):
 
 def test_developer_reauth_and_controls(client, monkeypatch):
     uid = enroll(client, monkeypatch)
-    assert client.get(api + "farms").status_code == 403
-    assert client.get(dev + "inquiries").status_code == 403
+    assert client.get(api + "farms").status_code == 200
+    assert client.get(dev + "inquiries").status_code == 200
     assert client.get(api + "admin/accounts").status_code == 200
     policy = client.get(dev + "status").json()["controls"]
     policy.update(maintenance=True, model_version="v2")
@@ -192,14 +192,14 @@ def test_developer_promotion_and_filtered_workbook(client, monkeypatch):
     from app.models import AccountLink, utcnow
 
     enroll(client, monkeypatch)
-    assert client.get(dev+"reports/enquiries?export=true").status_code == 403
+    assert client.get(dev+"reports/enquiries?export=true").status_code == 200
     selected = account("farmer", "report@example.org")
     with SessionLocal.begin() as db:
         db.get(User,selected).full_name = "Report grower"
         db.add(AccountLink(user_id=selected,email="report@example.org",pending=False,verified_at=utcnow(),issued_at=utcnow()))
     assert post(client,"developer/developer-access",user_id=selected).status_code == 200
     with SessionLocal() as db:
-        assert db.get(User,selected).developer_grants == 0
+        assert db.get(User,selected).developer_grants == 3
     assert client.get(dev+"reports/users?name=Report").json()["total"] == 1
     result = client.get(dev+"reports/users?name=Report&export=true")
     assert "Registered-users_" in result.headers["content-disposition"]

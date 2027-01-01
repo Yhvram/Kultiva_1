@@ -41,8 +41,7 @@ async function refreshAccountLink() {
     signup.hidden = Boolean(name);
     const heroAction = document.querySelector(".hero .button-primary");
     if (heroAction) {
-      heroAction.href = name ? "app/workspace.html" : "app/signup.html";
-      heroAction.textContent = translate(name ? "Open my workspace" : "Create an account");
+      heroAction.hidden = Boolean(name);
     }
     if (name) account.textContent = name;
     else if (account.hasAttribute("data-authenticated")) location.reload();
