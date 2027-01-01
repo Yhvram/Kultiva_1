@@ -334,3 +334,5 @@ details p,#welcome p{line-height:1.6;color:var(--muted)}
 .pilot-form{display:grid;gap:1rem;max-width:38rem}
 .pilot-form label{display:grid;gap:.35rem}
 .pilot-form input,.pilot-form textarea{width:100%;padding:.75rem;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px}
+
+.terrasense-device{display:block;width:100%;height:auto;margin-top:1.25rem;border-radius:12px}
