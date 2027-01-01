@@ -96,21 +96,24 @@ def login(payload: LoginRequest, request: Request, response: Response, db: Sessi
     if user.role == "developer" and not developer_allowed(user):
         raise HTTPException(403, "Developer access is disabled.")
 
+    check_staff_mfa(db, user, payload.otp)
+    if payload.contact_phone:
+        user.contact_phone = payload.contact_phone
+    return finish_login(db, user, response, mfa_verified=user.mfa_enabled)
+
+
+def check_staff_mfa(db, user, otp):
     if user.role in {"admin", "developer"} and user.mfa_enabled:
-        accepted = bool(payload.otp and user.mfa_secret_encrypted and verify_totp(user.mfa_secret_encrypted, payload.otp))
-        if not accepted and payload.otp and user.mfa_recovery_codes:
-            remaining = consume_recovery_code(payload.otp, user.mfa_recovery_codes)
+        accepted = bool(otp and user.mfa_secret_encrypted and verify_totp(user.mfa_secret_encrypted, otp))
+        if not accepted and otp and user.mfa_recovery_codes:
+            remaining = consume_recovery_code(otp, user.mfa_recovery_codes)
             if remaining is not None:
                 user.mfa_recovery_codes = remaining
                 accepted = True
         if not accepted:
-            if payload.otp:
+            if otp:
                 failed_login(db, user)
             raise HTTPException(status_code=401, detail="A valid staff MFA code is required")
-
-    if payload.contact_phone:
-        user.contact_phone = payload.contact_phone
-    return finish_login(db, user, response, mfa_verified=user.mfa_enabled)
 
 
 def failed_login(db: Session, user: User):
@@ -123,7 +126,7 @@ def failed_login(db: Session, user: User):
     db.commit()
 
 
-def check_password_login(db: Session, user: User | None, password: str):
+def check_lock(user):
     now = datetime.now(timezone.utc)
     if user:
         locked = user.locked_until
@@ -132,6 +135,9 @@ def check_password_login(db: Session, user: User | None, password: str):
         if locked and locked > now:
             raise HTTPException(status_code=429, detail="Too many failed login attempts. Try again later.")
 
+
+def check_password_login(db: Session, user: User | None, password: str):
+    check_lock(user)
     valid = user is not None and user.is_active and verify_password(password, user.password_hash)
     if not valid:
         if user:

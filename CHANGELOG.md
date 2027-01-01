@@ -1,5 +1,13 @@
 # Cultinex changelog
 
+## 1.0.12
+
+Google staff MFA, report deletion and pagination, signed-in homepage navigation and TerraSense buyer information.
+
+### Rollback
+
+Restore v1.0.11 after reviewing Google-only staff access. Restoring application code cannot recover deleted records.
+
 ## 1.0.11
 
 Console selection cards, developer access management, filtered reports and Excel exports.

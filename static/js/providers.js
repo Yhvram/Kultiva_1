@@ -125,6 +125,11 @@ async function submitIdentity(payload, address) {
   });
   if (!response.ok) {
     const result = await response.json();
+    if (response.status === 401 && payload.provider === "google.com" && result.detail === "A valid staff MFA code is required" && !payload.otp) {
+      const otp = window.prompt("Enter your authenticator code or a saved recovery code.");
+      if (otp?.trim()) return submitIdentity({...payload,otp:otp.trim()},address);
+      return;
+    }
     if (response.status === 409 && payload.provider === "google.com" && payload.action !== "link") {
       showLink({token: payload.token, email: address});
       return;

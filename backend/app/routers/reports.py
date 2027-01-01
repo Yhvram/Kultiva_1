@@ -2,12 +2,14 @@ from datetime import date, datetime, timezone
 from io import BytesIO
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query, Response
-from sqlalchemy import or_, select
+from fastapi import HTTPException, APIRouter, Depends, Query, Response
+from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 from xlsxwriter import Workbook
 
 from app.database import get_db
+from app.audit import record_audit
+from app.controls import writable
 from app.dependencies import grant, require_developer
 from app.models import AccountLink, Farm, FarmMembership, PricingInquiry, User
 
@@ -38,8 +40,10 @@ def report_rows(db, kind):
 
 @router.get("/{kind}")
 def report(kind: Literal["enquiries","users"], name: str = "", area: str = "", subscription: str = "",
-           crop: str = "", day: date | None = None, page: int = Query(1, ge=1), export: bool = False,
+           crop: str = "", day: date | None = None, page: int = Query(1, ge=1), size: int = 10, export: bool = False,
            actor: User = Depends(require_developer), db: Session = Depends(get_db)):
+    if size not in (10,20,40):
+        raise HTTPException(422,"Choose 10, 20 or 40 rows.")
     if kind == "enquiries":
         grant(actor, "inquiries")
     filters = {"Name":name, "Area":area, "Subscription":subscription, "Crop":crop}
@@ -52,7 +56,7 @@ def report(kind: Literal["enquiries","users"], name: str = "", area: str = "", s
             continue
         if any(value.strip().casefold() not in str(row.get(key) or MISSING).casefold() for key,value in filters.items()):
             continue
-        if export or (page-1)*25 <= count < page*25:
+        if export or (page-1)*size <= count < page*size:
             row[when] = row.pop("Date").strftime("%Y-%m-%d %H:%M:%S")
             rows.append({k:v if v not in ("",None) else MISSING for k,v in row.items()})
         count += 1
@@ -77,3 +81,27 @@ def report(kind: Literal["enquiries","users"], name: str = "", area: str = "", s
     filename = f"{title.replace(' ', '-')}_{stamp:%Y%m%dT%H%M%SZ}.xlsx"
     return Response(output.getvalue(),media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers={"Content-Disposition":f'attachment; filename="{filename}"'})
+
+@router.post("/{kind}/{record_id}/delete", dependencies=[Depends(writable)])
+def delete_record(kind: Literal["users","enquiries"], record_id: int,
+                  actor: User = Depends(require_developer), db: Session = Depends(get_db)):
+    if kind == "enquiries":
+        grant(actor,"inquiries")
+        model = PricingInquiry
+    else:
+        model = User
+        if record_id == actor.id:
+            raise HTTPException(409,"You cannot delete your signed-in developer account.")
+        # Serialize developer removal, including concurrent requests by different developers.
+        developers = list(db.scalars(select(User).where(User.role=="developer").order_by(User.id).with_for_update()))
+        if not any(u.id == actor.id and u.is_active for u in developers):
+            raise HTTPException(403,"Developer access required.")
+        if any(u.id == record_id for u in developers) and not any(
+                u.id != record_id and u.is_active and u.developer_grants in range(4) for u in developers):
+            raise HTTPException(409,"Keep at least one active developer.")
+    removed = db.execute(delete(model).where(model.id==record_id))
+    if not removed.rowcount:
+        raise HTTPException(404,"Record unavailable.")
+    record_audit(db,actor,"report.record.deleted",kind,record_id)
+    db.commit()
+    return {"deleted":True}
