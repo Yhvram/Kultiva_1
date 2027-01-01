@@ -325,3 +325,12 @@ details p,#welcome p{line-height:1.6;color:var(--muted)}
 @media(max-width:600px){#staff-tools:not(:empty){grid-template-columns:1fr}}
 
 [data-report] .prev,[data-report] .next{background:var(--surface);color:var(--ink);padding:.5rem .9rem}[data-report] .prev:disabled,[data-report] .next:disabled{color:var(--muted);opacity:1;cursor:default}
+.hero .button[hidden]{display:none}
+.product-nav{font-weight:600;font-size:.9rem}
+.report-pager{display:flex;align-items:center;justify-content:flex-end;gap:.7rem;flex-wrap:wrap;margin-top:.8rem}
+.report-pager label{display:inline-flex;align-items:center;gap:.4rem;margin:0}
+.report-pager .rows-per-page{width:auto;min-height:2rem;padding:.15rem .35rem}
+.report-pager p{margin:0}
+.pilot-form{display:grid;gap:1rem;max-width:38rem}
+.pilot-form label{display:grid;gap:.35rem}
+.pilot-form input,.pilot-form textarea{width:100%;padding:.75rem;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px}

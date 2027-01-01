@@ -13,7 +13,7 @@
 </head>
 <body class="app-body">
   <header class="app-topbar">
-    <a class="brand" href="/app/workspace.html">Cultinex</a>
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">C</span><span>Cultinex</span></a><a class="product-nav" href="/app/terrasense.html">TerraSense</a>
     <button class="nav-login" id="logout">Sign out</button>
   </header>
   <main id="console">
@@ -74,16 +74,14 @@
     <section class="panel" id="leads" data-report="enquiries" hidden>
       <h2>Pricing enquiries</h2><form class="report-filters"><label>Name<input name="name" type="search"></label><label>Land area and unit<input name="area" type="search"></label><label>Subscription model<input name="subscription" type="search"></label><label>Crop<input name="crop" type="search"></label><label>Date enquired (UTC)<input name="day" type="date"></label><button class="button button-primary" type="submit">Apply filters</button><button type="reset" class="button nav-login">Clear filters</button></form>
       <a class="nav-login export-report">Export filtered results (.xlsx)</a>
-      <div class="report-scroll"></div><p role="status"></p>
-      <label>Rows per page<select class="rows-per-page"><option>10</option><option>20</option><option>40</option></select></label>
-      <button type="button" class="prev nav-login">Previous</button><button type="button" class="next nav-login">Next</button>
+      <div class="report-scroll"></div><div class="report-pager"><label>Rows per page<select class="rows-per-page"><option>10</option><option>20</option><option>40</option></select></label><p role="status"></p>
+      <button type="button" class="prev nav-login">Previous</button><button type="button" class="next nav-login">Next</button></div>
     </section>
     <section class="panel" id="registered-users" data-report="users" hidden>
       <h2>Registered users</h2><form class="report-filters"><label>Name<input name="name" type="search"></label><label>Subscription model<input name="subscription" type="search"></label><label>Crop<input name="crop" type="search"></label><label>Registration date (UTC)<input name="day" type="date"></label><button class="button button-primary" type="submit">Apply filters</button><button type="reset" class="button nav-login">Clear filters</button></form>
       <a class="nav-login export-report">Export filtered results (.xlsx)</a>
-      <div class="report-scroll"></div><p role="status"></p>
-      <label>Rows per page<select class="rows-per-page"><option>10</option><option>20</option><option>40</option></select></label>
-      <button type="button" class="prev nav-login">Previous</button><button type="button" class="next nav-login">Next</button>
+      <div class="report-scroll"></div><div class="report-pager"><label>Rows per page<select class="rows-per-page"><option>10</option><option>20</option><option>40</option></select></label><p role="status"></p>
+      <button type="button" class="prev nav-login">Previous</button><button type="button" class="next nav-login">Next</button></div>
     </section>
     <section class="panel">
       <div class="panel-heading"><h2>Audit log</h2><button class="nav-login" id="load-audit">Refresh</button></div>

@@ -12,10 +12,10 @@
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="/"><span class="brand-mark">C</span><span>Cultinex</span></a>
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">C</span><span>Cultinex</span></a>
     <button class="menu-toggle" aria-label="Toggle navigation" aria-controls="main-navigation" aria-expanded="false">☰</button>
     <nav id="main-navigation" class="main-nav" aria-label="Main navigation">
-      <a href="/#platform">Platform</a><a href="/#pricing">Pricing</a><a href="about.html">About Us</a><a href="signup.html">Sign up</a>
+      <a href="/#platform">Platform</a><a href="/app/terrasense.html">TerraSense</a><a href="/#pricing">Pricing</a><a href="about.html">About Us</a><a href="signup.html">Sign up</a>
       <a class="nav-login" href="workspace.html">Sign in</a>
     </nav>
   </header>
@@ -32,8 +32,16 @@
       <h3>Choose the question first</h3><p>Identify the crop, field size, irrigation pattern and one decision you want the readings to support. A useful first trial might compare a fast-drying edge with the centre of the same field.</p>
       <h3>Agree on the installation</h3><p>Tell us how many locations you want to compare and who can visit them. Discuss probe selection, power, weather protection, calibration and maintenance with the team before placing equipment outdoors.</p>
       <h3>Confirm what is available</h3><p>The documented prototype includes basic board checks. Field calibration, outdoor protection and sensor software require further validation. Ask which measurements, dashboard connections and support are available for your proposed trial.</p>
-      <h3>Request a proposal</h3><p>Include your district, crop, acreage, desired measurements and trial duration. Ask for an itemised quote covering probes, installation, servicing and any recurring costs.</p>
-      <a class="button button-primary" href="/#quote">Enquire about a TerraSense pilot</a></div></section>
+      </div></section>
+    <section class="section story" id="pilot"><div><p class="eyebrow">TerraSense</p><h2>Request a pilot proposal</h2><p>Tell us about your site and the measurements you want to trial. The team can use these details to scope probes, installation and support.</p></div>
+      <form class="pilot-form" id="pilot-request">
+        <label>Your name<input name="full_name" autocomplete="name" required minlength="2" maxlength="160"></label>
+        <label>Email<input name="email" type="email" autocomplete="email" required maxlength="255"></label>
+        <label>District or site location<input name="site" required maxlength="120"></label>
+        <label>What would you like to measure?<textarea name="goals" required maxlength="1000" rows="4" placeholder="For example, moisture at two depths in a tomato field"></textarea></label>
+        <button class="button button-primary">Request TerraSense proposal</button><p role="status"></p>
+      </form></section>
+    <script defer src="/static/js/terrasense.js"></script>
   </main>
   <footer class="site-footer"><a class="brand" href="/"><span class="brand-mark">C</span><span>Cultinex</span></a><a href="/#quote">Contact</a><a href="/#faq">FAQs</a><span>© <span id="year"></span> Cultinex</span></footer>
   <script src="../static/js/main.js"></script>

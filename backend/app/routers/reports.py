@@ -23,7 +23,7 @@ def report_rows(db, kind):
             message = r.message or ""
             crop = message.splitlines()[0][8:] if message.startswith("Crops · ") else None
             yield dict(ID=r.id, Name=r.full_name, Email=r.email, Mobile=r.contact_phone,
-                       Area=f"{r.area} {r.area_unit}" if r.area else f"{r.acres_hundredths / 100:g} acres",
+                       Area=f"{r.area} {r.area_unit}" if r.area else (f"{r.acres_hundredths / 100:g} acres" if r.acres_hundredths else None),
                        Subscription=r.plan, Crop=crop, Date=r.created_at, Message=message)
     else:
         crops = {}

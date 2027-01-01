@@ -155,3 +155,20 @@ def save_quote(payload, db, full_name, email, account_id=None, contact_phone=Non
     db.add(inquiry)
     db.commit()
     return {"id": inquiry.id, "monthly_paise": monthly}
+
+
+class PilotRequest(Contact):
+    site: str = Field(min_length=1,max_length=120,pattern=r"^[^\x00]+$")
+    goals: str = Field(min_length=1,max_length=1000,pattern=r"^[^\x00]+$")
+
+
+@router.post("/terrasense/proposals", status_code=201)
+def request_pilot(payload: PilotRequest, db: Session = Depends(get_db)):
+    writable(db)
+    if not controls(db).inquiries:
+        raise HTTPException(503, "Proposal requests are temporarily paused.")
+    inquiry = PricingInquiry(full_name=payload.full_name, email=str(payload.email), plan="terrasense_pilot",
+                            acres_hundredths=0, rate_paise=0, message=f"Site: {payload.site}\n{payload.goals}")
+    db.add(inquiry)
+    db.commit()
+    return {"id":inquiry.id}
