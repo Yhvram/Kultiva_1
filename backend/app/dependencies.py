@@ -80,7 +80,7 @@ def require_admin(user: User = Depends(get_current_user)) -> User:
 
 
 def developer_allowed(user: User) -> bool:
-    return (user.role == "developer" and user.has_password
+    return (user.role == "developer" and (user.has_password or user.google_linked)
             and bool(user.email) and user.developer_grants in range(4))
 
 

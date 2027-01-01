@@ -13,7 +13,7 @@ from app.database import get_db
 from app.dependencies import grant, require_developer
 from app.models import AccountLink, AuthSession, Farm, PlatformControls, PricingInquiry, User, utcnow
 from app.routers import admin, workspace
-from app.routers.auth import check_password_login
+from app.routers.auth import check_password_login, check_lock, check_staff_mfa
 from app.schemas import FarmCreate, MembershipCreate
 
 router = APIRouter(prefix="/developer", include_in_schema=False)
@@ -52,7 +52,11 @@ def confirm(db, actor, data, permission=None):
         grant(actor, permission)
         writable(db)
     require_developer(actor)
-    check_password_login(db, actor, data.password)
+    if actor.has_password:
+        check_password_login(db, actor, data.password)
+    else:
+        check_lock(actor)
+        check_staff_mfa(db, actor, data.password)
     actor.failed_login_attempts = 0
     record_audit(db, actor, "developer.reauthenticated", "user", actor.id)
 
@@ -71,7 +75,7 @@ def status(actor: User = Depends(require_developer), db: Session = Depends(get_d
     directory = settings.brain_plan_dir
     return dict(database="connected", latency_ms=elapsed, version=settings.app_version,
                 build=settings.render_git_commit[:12] or "local", environment="staging" if settings.staging_mode else settings.environment,
-                grants=sorted(actor.granted_permissions),
+                has_password=actor.has_password, grants=sorted(actor.granted_permissions),
                 subscriptions={plan or "none": total for plan, total in plans},
                 controls=policy(controls(db)), plans_available=bool(directory and directory.is_dir()),
                 evaluation_available=bool(settings.brain_evaluation_file and settings.brain_evaluation_file.is_file()))
@@ -178,7 +182,7 @@ def change_staff_role(user_id, role, actor, db):
     if user.role == role:
         return {"role": role}
     link = db.get(AccountLink, user.id)
-    if role != "farmer" and (not user.has_password or not link or link.pending or not link.verified_at
+    if role != "farmer" and not user.google_linked and (not user.has_password or not link or link.pending or not link.verified_at
                          or link.email != user.email):
         raise HTTPException(409, "A verified password account is required.")
     if role == "farmer":

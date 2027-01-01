@@ -323,3 +323,5 @@ details p,#welcome p{line-height:1.6;color:var(--muted)}
 .export-report{display:flex;width:fit-content;max-width:100%;box-sizing:border-box;align-items:center;margin:1rem 0;padding:.6rem .9rem;white-space:normal}
 .report-scroll{overflow:auto}.report-scroll table{border-collapse:collapse}.report-scroll td,.report-scroll th{padding:.5rem;text-align:left;border-bottom:1px solid var(--line)}
 @media(max-width:600px){#staff-tools:not(:empty){grid-template-columns:1fr}}
+
+[data-report] .prev,[data-report] .next{background:var(--surface);color:var(--ink);padding:.5rem .9rem}[data-report] .prev:disabled,[data-report] .next:disabled{color:var(--muted);opacity:1;cursor:default}

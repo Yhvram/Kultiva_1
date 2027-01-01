@@ -15,7 +15,7 @@ from app.config import settings
 from app.controls import registration_open
 from app.database import get_db
 from app.models import User
-from app.routers.auth import check_password_login, finish_login, LoginResponse
+from app.routers.auth import check_lock, check_staff_mfa, check_password_login, finish_login, LoginResponse
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 keys = jwt.PyJWKClient(
@@ -25,6 +25,7 @@ keys = jwt.PyJWKClient(
 
 
 class Exchange(BaseModel):
+    otp: str | None = Field(None, max_length=64)
     token: str = Field(min_length=1, max_length=8192)
     provider: Literal["google.com", "phone"]
     action: Literal["signup", "login", "link"]
@@ -87,11 +88,15 @@ def exchange(payload: Exchange, response: Response, db: Session = Depends(get_db
     identity = f"{settings.firebase_project_id}:{payload.provider}:{subject}"
     user = db.scalar(select(User).where(User.external_id == identity).with_for_update())
     if user:
-        if user.role == "developer":
-            raise HTTPException(403, "Use your Cultinex password and staff sign-in code.")
-        if (not user.is_active or user.role != "farmer" or user.mfa_enabled
-                or user.email != email or user.phone != phone):
+        if (not user.is_active or user.email != email or user.phone != phone
+                or (user.role != "farmer" and payload.provider != "google.com")):
             raise HTTPException(403, "Use your original sign-in method or contact your administrator.")
+        if user.role in {"admin", "developer"}:
+            check_lock(user)
+            check_staff_mfa(db, user, payload.otp)
+            return finish_login(db,user,response,mfa_verified=user.mfa_enabled)
+        if user.role != "farmer" or user.mfa_enabled:
+            raise HTTPException(403, "Account unavailable.")
         return finish_login(db, user, response)
 
     if email:

@@ -42,6 +42,7 @@ let revision, farms = [], pending;
 const flags = ["maintenance","registration","recommendations","inquiries"];
 async function refresh(initial = false) {
   const status = await api("developer/status");
+  el("proof").elements.password.closest("label").firstChild.textContent = status.has_password ? "Current password" : "Authenticator code";
   const checks = await Promise.all(["/health","/health/ready"].map(async url => {
     try { return (await fetch(url, {cache:"no-store",signal:AbortSignal.timeout?.(8000)})).status; }
     catch { return "offline"; }
@@ -264,21 +265,35 @@ async function refreshReports() {
 async function renderReport(section) {
   const query = new URLSearchParams(section.dataset.filters || "");
   const page = Number(section.dataset.page || 1);
+  const size = Number(section.querySelector(".rows-per-page").value);
   const path = "developer/reports/" + section.dataset.report;
   const token = String(Number(section.dataset.request || 0) + 1);
   section.dataset.request = token;
-  const data = await api(path + "?" + query + "&page=" + page);
+  const data = await api(path + "?" + query + "&page=" + page + "&size=" + size);
   if (section.dataset.request !== token) return;
+  if (page > 1 && !data.rows.length) {
+    section.dataset.page = Math.max(1,Math.ceil(data.total/size));
+    return renderReport(section);
+  }
   const table = document.createElement("table");
   if (data.rows.length) {
     const header = table.createTHead().insertRow();
     for (const key of Object.keys(data.rows[0])) {
       const th = document.createElement("th"); th.textContent = key; header.append(th);
     }
+    header.insertCell().textContent = "Action";
     const body = table.createTBody();
     for (const record of data.rows) {
       const row = body.insertRow();
       for (const value of Object.values(record)) row.insertCell().textContent = value;
+      const remove = document.createElement("button");
+      remove.type = "button"; remove.className = "nav-login"; remove.textContent = "Delete";
+      remove.onclick = () => {
+        const label = section.dataset.report === "users" ? "registered account" : "pricing enquiry";
+        if (window.confirm("Permanently delete " + label + " #" + record.ID + " for " + record.Name + " (" + record.Email + ")?"))
+          run(async () => { await api(path + "/" + record.ID + "/delete",{}); await renderReport(section); await searchStaff(); });
+      };
+      row.insertCell().append(remove);
     }
   }
   section.querySelector(".report-scroll").replaceChildren(table);
@@ -286,11 +301,12 @@ async function renderReport(section) {
   section.querySelector(".export-report").href = "/api/v1/" + path + "?" + query + "&export=true";
   for (const [selector,delta] of [[".prev",-1],[".next",1]]) {
     const button = section.querySelector(selector);
-    button.disabled = delta < 0 ? page <= 1 : page * 25 >= data.total;
+    button.disabled = delta < 0 ? page <= 1 : page * size >= data.total;
     button.onclick = () => { section.dataset.page = page + delta; run(() => renderReport(section)); };
   }
 }
 for (const section of document.querySelectorAll("[data-report]")) {
+  section.querySelector(".rows-per-page").onchange = () => { section.dataset.page = 1; run(() => renderReport(section)); };
   section.querySelector("form").onreset = () => {
     section.dataset.filters = "";
     section.dataset.page = 1;

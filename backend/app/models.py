@@ -41,6 +41,10 @@ class User(Base):
                 if self.developer_grants in range(4) and self.developer_grants & bit}
 
     @property
+    def google_linked(self) -> bool:
+        return bool(self.email and self.external_id and self.external_id.split(":", 2)[1:2] == ["google.com"])
+
+    @property
     def has_password(self) -> bool:
         return self.password_hash != "!"
 
