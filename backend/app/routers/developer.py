@@ -188,7 +188,7 @@ def change_staff_role(user_id, role, actor, db):
     if role == "farmer":
         db.execute(update(Farm).where(Farm.monitor_id == user.id).values(monitor_id=None))
     user.role = role
-    user.developer_grants = 0 if role == "developer" else None
+    user.developer_grants = 3 if role == "developer" else None
     if role != "developer":
         user.mfa_enabled = False
         user.mfa_secret_encrypted = user.mfa_recovery_codes = None

@@ -17,6 +17,7 @@ LIMITS = {
     "/api/v1/auth/complete-link": 10,
     "/api/v1/auth/mfa/enable": 10,
     "/api/v1/auth/password/change": 10,
+    "/api/v1/terrasense/proposals": 10,
     "/api/v1/inquiries": 10,
 }
 
