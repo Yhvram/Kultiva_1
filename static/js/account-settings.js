@@ -32,6 +32,19 @@ try {
     document.getElementById("cancel-profile").onclick = () => edit(false);
   }
   form.hidden = !profile && !user.has_password;
+  if (!profile && !user.has_password) {
+    status.textContent = user.email ? "You sign in through Google. Manage your password in your Google Account." :
+      "You sign in with a phone verification code. This account has no password.";
+    if (user.email) {
+      const manage = document.createElement("a");
+      manage.href = "https://myaccount.google.com/security";
+      manage.target = "_blank";
+      manage.rel = "noopener noreferrer";
+      manage.className = "button nav-login";
+      manage.textContent = "Open Google Account security";
+      status.after(manage);
+    }
+  }
 } catch (error) { status.textContent = error.message; }
 form.onsubmit = async event => {
   event.preventDefault();
