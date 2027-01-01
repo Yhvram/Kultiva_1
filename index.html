@@ -51,60 +51,63 @@
       <div class="story-copy"><p>Where does moisture linger after irrigation? TerraSense is a field-sensing prototype designed for trials of moisture, temperature, conductivity and sample pH. Explore the measurements and what to discuss before a farm pilot.</p>
       <a class="button button-quiet" href="app/terrasense.html">Explore TerraSense →</a> <a href="/app/terrasense.html#walkthrough">Watch the pilot walkthrough</a></div>
     </section>
-    <section class="split-section" id="pricing">
-      <div>
+    <section class="split-section" id="pricing" aria-labelledby="pricing-title">
+      <h2 id="pricing-title">Plan around your acreage.</h2>
+      <form id="quote" method="post">
+        <div class="panel calculator">
+          <label>Area unit<select id="unit"><option value="ac">Acres</option><option value="ha">Hectares</option><option value="sqyd">Square yards / Gajas</option><option value="gunta">Guntas</option><option value="sqft">Square feet / Chadarapu adugu</option><option value="cent">Cents</option></select></label><label>Farm area<input name="area" type="number" step="any" required value="10" aria-describedby="area-error"></label>
+          <small id="area-error" role="status" aria-atomic="true"></small>
+          <fieldset class="plans"><legend>Choose a plan</legend>
+            <label><input form="quote" type="radio" name="plan" value="digital_twin" checked>
+              <span><strong>Digital Twin</strong><em class="plan-state">Available</em><small>Review irrigation recommendations and water your fields yourself.</small><b id="digital_twin">Loading estimate…</b></span>
+            </label>
+            <label><input form="quote" type="radio" name="plan" value="automation">
+              <span><strong>Automation</strong><em class="plan-state planned">Planned</em><small>Digital Twin insights plus automated irrigation tasks with compatible equipment. Register interest for future availability.</small><b id="automation">Loading estimate…</b></span>
+            </label>
+          </fieldset>
 
-        <h2>Plan around your acreage.</h2>
-        <p id="explain">Compare monthly subscriptions for your farm. Rates are temporary examples in Indian rupees. Hardware, installation and taxes are excluded.</p>
-        <div class="plans">
-          <label><input form="quote" type="radio" name="plan" value="digital_twin" checked>
-            <span><strong>Digital Twin</strong><small>Review irrigation recommendations and water your fields yourself.</small><b id="digital_twin">Loading estimate…</b></span>
-          </label>
-          <label><input form="quote" type="radio" name="plan" value="automation">
-            <span><strong>Automation · Planned</strong><small>Digital Twin insights plus automated irrigation tasks with compatible equipment. Register interest for future availability.</small><b id="automation">Loading estimate…</b></span>
-          </label>
+          <button type="button" id="retry" class="nav-login" hidden>Retry pricing</button>
+          <div class="totals" aria-live="polite" aria-atomic="true">
+            <span>Estimated monthly subscription</span>
+            <strong id="monthly">—</strong>
+            <span id="area-basis"></span>
+            <span id="annual">Enter your details to calculate</span>
+          </div>
+          <small id="explain">Example rates. The estimate uses the entered area and rounds to the nearest paise. Hardware, installation and taxes are excluded.</small>
         </div>
+        <section class="panel inquiry" aria-labelledby="selected">
+          <h3 id="selected">Request a Digital Twin quote</h3>
+          <small>Optional. Send your details for a response from Cultinex.</small>
+          <details><summary>What do you grow?</summary><fieldset class="crops">
 
-        <div class="totals" aria-live="polite" aria-atomic="true">
-          <span>Estimated monthly subscription</span><span id="monthly">—</span>
-          <span id="annual">Enter your details to calculate</span>
-        </div>
+            <small>Select all that apply. Pricing uses your total acreage.</small>
+            <div>
+              <label><input type="checkbox" name="crop" value="Rice">Rice</label>
+              <label><input type="checkbox" name="crop" value="Wheat">Wheat</label>
+              <label><input type="checkbox" name="crop" value="Maize">Maize</label>
+              <label><input type="checkbox" name="crop" value="Cotton">Cotton</label>
+              <label><input type="checkbox" name="crop" value="Sugarcane">Sugarcane</label>
+              <label><input type="checkbox" name="crop" value="Millets">Millets</label>
+              <label><input type="checkbox" name="crop" value="Pulses">Pulses</label>
+              <label><input type="checkbox" name="crop" value="Groundnut">Groundnut</label>
+              <label><input type="checkbox" name="crop" value="Vegetables">Vegetables</label>
+              <label><input type="checkbox" name="crop" value="Fruits">Fruits</label>
+            </div>
+            <label>Other crop (optional)<input id="other-crop" maxlength="60" placeholder="e.g. Turmeric"></label>
+          </fieldset></details>
+          <label>Full name<input name="full_name" required minlength="2" maxlength="160" autocomplete="name"></label>
+          <label>Email<input name="email" required type="email" maxlength="255" autocomplete="email"></label>
+          <label>Farm needs (optional)<textarea name="message" maxlength="1500" rows="3" placeholder="Location or questions"></textarea></label>
+          <small>Cultinex saves your contact and farm details so our team can respond to your request.</small>
+          <button disabled class="button button-primary">Request a Digital Twin quote</button>
+          <div id="feedback" role="status"></div>
+        </section>
+      </form>
       <section class="panel" aria-labelledby="savings-title">
         <h3 id="savings-title">Estimated seasonal savings</h3>
         <p>Illustrative savings per acre per growing season: ₹100 on pesticides and ₹200 on labour. Actual savings depend on the crop and farm.</p>
         <output id="savings" aria-live="polite">Enter a valid area.</output>
       </section>
-      </div>
-      <form id="quote" method="post" class="panel">
-        <label>Area unit<select id="unit"><option value="ac">Acres</option><option value="ha">Hectares</option><option value="sqyd">Square yards / Gajas</option><option value="gunta">Guntas</option><option value="sqft">Square feet / Chadarapu adugu</option><option value="cent">Cents</option></select></label><label>Farm area<input name="area" type="number" step="any" required value="10" aria-describedby="area-error area-basis"></label>
-        <small id="area-error" role="status" aria-atomic="true"></small>
-        <small id="area-basis" role="status"></small>
-        <button type="button" id="retry" class="nav-login" hidden>Retry pricing</button><strong id="selected"></strong>
-        <details><summary>What do you grow?</summary><fieldset class="crops">
-
-          <small>Select all that apply. Pricing uses your total acreage.</small>
-          <div>
-            <label><input type="checkbox" name="crop" value="Rice">Rice</label>
-            <label><input type="checkbox" name="crop" value="Wheat">Wheat</label>
-            <label><input type="checkbox" name="crop" value="Maize">Maize</label>
-            <label><input type="checkbox" name="crop" value="Cotton">Cotton</label>
-            <label><input type="checkbox" name="crop" value="Sugarcane">Sugarcane</label>
-            <label><input type="checkbox" name="crop" value="Millets">Millets</label>
-            <label><input type="checkbox" name="crop" value="Pulses">Pulses</label>
-            <label><input type="checkbox" name="crop" value="Groundnut">Groundnut</label>
-            <label><input type="checkbox" name="crop" value="Vegetables">Vegetables</label>
-            <label><input type="checkbox" name="crop" value="Fruits">Fruits</label>
-          </div>
-          <label>Other crop (optional)<input id="other-crop" maxlength="60" placeholder="e.g. Turmeric"></label>
-        </fieldset></details>
-        <h3>Request a quote</h3>
-        <label>Full name<input name="full_name" required minlength="2" maxlength="160" autocomplete="name"></label>
-        <label>Email<input name="email" required type="email" maxlength="255" autocomplete="email"></label>
-        <label>Farm needs (optional)<textarea name="message" maxlength="1500" rows="3" placeholder="Location or questions"></textarea></label>
-        <small>Cultinex saves your contact and farm details so our team can respond to your request.</small>
-        <button disabled class="button button-primary">Send inquiry →</button>
-        <div id="feedback" role="status"></div>
-      </form>
     </section>
     <section class="section" id="faq">
       <h2>FAQs</h2>

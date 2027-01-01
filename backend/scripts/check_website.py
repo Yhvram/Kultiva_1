@@ -132,7 +132,7 @@ def check(browser, origin, mailbox, width):
     assert page.locator("#parcel-panel").is_hidden()
     page.click(".preferences")
     page.click('dialog a[href="/app/profile.html"]')
-    assert page.locator("#profile [name=username]").evaluate("x => x.readOnly")
+    page.wait_for_function("document.querySelector('#profile [name=username]')?.readOnly")
     page.click("#edit-profile")
     page.fill("#profile [name=username]", "TrialHandle")
     page.click("#cancel-profile")
