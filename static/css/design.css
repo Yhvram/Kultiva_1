@@ -379,3 +379,7 @@ details p,#welcome p{line-height:1.6;color:var(--muted)}
   #quote .panel,#pricing > .panel {padding:16px}
   .farmer-demo .stat-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+.pilot-chapters{display:flex;flex-wrap:wrap;gap:.5rem;margin:.8rem 0}
+.pilot-chapters button{border:1px solid var(--line);border-radius:8px;padding:.55rem .85rem;background:var(--surface);color:var(--ink);cursor:pointer}
+.pilot-chapters button[aria-pressed=true]{background:var(--accent);color:var(--on-action)}

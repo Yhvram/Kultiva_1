@@ -16,3 +16,20 @@ pilot.onsubmit = async event => {
     status.textContent = "Your request could not be confirmed. Please try again.";
   } finally { button.disabled = false; }
 };
+
+const video = document.getElementById("pilot-video");
+const chapters = document.querySelectorAll(".pilot-chapters button");
+function highlightChapter() {
+  for (const chapter of chapters) {
+    const start = Number(chapter.dataset.time);
+    chapter.setAttribute("aria-pressed", String(video.currentTime >= start && video.currentTime < start + 8));
+  }
+}
+for (const chapter of chapters) {
+  chapter.onclick = () => {
+    video.currentTime = Number(chapter.dataset.time);
+    video.play().catch(() => {});
+  };
+}
+video.addEventListener("timeupdate", highlightChapter);
+highlightChapter();
